@@ -4,6 +4,7 @@ import {
   loadOgFonts,
   OgBayerDotBackdrop,
   OgContentRatedBadge,
+  OgCorePillarIcon,
   OgCornerCrosshair,
   OgDiagonalGutters,
   OgGhostMark,
@@ -295,7 +296,6 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
                 color: "#a69e92",
               }}
             >
-              <OgRegistrationStar size={14} />
               {CORE_PILLARS.map((tech, idx) => (
                 <div key={tech} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                   {idx > 0 ? (
@@ -308,7 +308,10 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
                       }}
                     />
                   ) : null}
-                  <span>{tech}</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <OgCorePillarIcon name={tech} />
+                    <span>{tech}</span>
+                  </div>
                 </div>
               ))}
             </div>

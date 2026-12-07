@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import GhostIcon from "@/components/icons/ghost";
 import { RetroArrowDownRight } from "@/components/icons/retro-ui-icons";
+import { TechIcon } from "@/components/icons/tech-icons";
 import { DitherBackdrop } from "@/components/retro/dither-backdrop";
 import {
   ContentRatedBadge,
@@ -130,15 +131,20 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
             {/* Subtle technical stack footer inside viewport */}
             <div
               style={{ "--he-delay": "425ms", "--he-dur": "440ms" } as CSSProperties}
-              className="hero-enter-drop text-muted-foreground mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] tracking-[0.06em] uppercase"
+              className="hero-enter-drop text-muted-foreground mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[11px] tracking-[0.06em] uppercase"
             >
-              <RegistrationStarSvg className="text-foreground/45 size-3.5 shrink-0" />
               {CORE_PILLARS.map((item, idx) => (
                 <span key={item} className="inline-flex items-center gap-3">
                   {idx > 0 ? (
                     <span aria-hidden="true" className="bg-accent-orange/70 size-1 shrink-0" />
                   ) : null}
-                  <span>{item}</span>
+                  <span className="group/pillar hover:text-foreground inline-flex items-center gap-1.5 transition-colors duration-150">
+                    <TechIcon
+                      name={item}
+                      className="text-foreground/75 group-hover/pillar:text-accent-orange h-3 w-3 shrink-0 transition-colors duration-150"
+                    />
+                    <span>{item}</span>
+                  </span>
                 </span>
               ))}
             </div>
