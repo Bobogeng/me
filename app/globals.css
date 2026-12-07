@@ -595,28 +595,61 @@ body *::-webkit-scrollbar-thumb {
   border-color: var(--accent-orange);
 }
 
-/* Non-occluding CRT Phosphor Scan-Beam Ignition (~440ms, zero LCP delay) */
-@keyframes crt-scan-beam-sweep {
-  0% {
-    transform: translate3d(0, -10vh, 0);
-    opacity: 0;
+/* CRT Phosphor Power-On Sweep (Board 02 Option A — Single-Seam Sync) */
+:root {
+  --boot-offset: 460ms;
+}
+
+@keyframes crt-shutter-up {
+  0%,
+  28% {
+    transform: translateY(0%);
   }
-  12% {
-    opacity: 0.95;
-  }
-  84% {
-    opacity: 0.85;
-  }
+  96%,
   100% {
-    transform: translate3d(0, 108vh, 0);
+    transform: translateY(-102%);
+  }
+}
+
+@keyframes crt-shutter-down {
+  0%,
+  28% {
+    transform: translateY(0%);
+  }
+  96%,
+  100% {
+    transform: translateY(102%);
+  }
+}
+
+/* Center beam ignites horizontally while shutters are closed, then vanishes at 28%
+   right before the shutters part — zero overlap over revealed Hero content */
+@keyframes crt-beam-sweep {
+  0% {
+    transform: scaleX(0.015);
+    opacity: 0.9;
+  }
+  24% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  28%,
+  100% {
+    transform: scaleX(1);
     opacity: 0;
   }
 }
 
-@keyframes crt-veil-fade {
-  0% {
-    opacity: 0.24;
+/* Leading 1px amber edge on shutters takes over seamlessly at 27% and fades as shutters exit */
+@keyframes crt-shutter-edge {
+  0%,
+  24% {
+    opacity: 0;
   }
+  27% {
+    opacity: 0.78;
+  }
+  86%,
   100% {
     opacity: 0;
   }
@@ -631,32 +664,59 @@ body *::-webkit-scrollbar-thumb {
   }
 }
 
-.crt-boot-veil {
-  background: radial-gradient(
-    ellipse 80% 60% at 50% 40%,
-    rgba(255, 102, 0, 0.14) 0%,
-    rgba(11, 10, 9, 0.28) 100%
-  );
-  animation: crt-veil-fade 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.crt-boot-shutter-top {
+  animation: crt-shutter-up 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.crt-boot-scan-beam {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 102, 0, 0.88) 18%,
-    #ff8533 50%,
-    rgba(255, 102, 0, 0.88) 82%,
-    transparent 100%
-  );
-  box-shadow:
-    0 0 18px rgba(255, 102, 0, 0.55),
-    0 -28px 36px rgba(255, 102, 0, 0.14);
-  animation: crt-scan-beam-sweep 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.crt-boot-shutter-bottom {
+  animation: crt-shutter-down 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.crt-boot-beam {
+  animation: crt-beam-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.crt-boot-edge {
+  animation: crt-shutter-edge 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .crt-suspense-bar {
   animation: crt-suspense-slide 1.1s steps(12, end) infinite;
+}
+
+/* Post-Boot Hero Top-to-Bottom Entrance Choreography (no curtain on Hero; zero CLS) */
+@keyframes hero-enter-drop-kf {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-enter-shutter-kf {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+.hero-enter-drop {
+  animation: hero-enter-drop-kf var(--he-dur, 520ms) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--boot-offset, 460ms) + var(--he-delay, 0ms)) both;
+}
+
+.hero-enter-shutter {
+  animation: hero-enter-shutter-kf var(--he-dur, 580ms) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--boot-offset, 460ms) + var(--he-delay, 0ms)) both;
 }
 
 /* Compact CSS classes for RollingText (eliminates per-character inline style bloat) */
@@ -950,10 +1010,6 @@ body *::-webkit-scrollbar-thumb {
 
   html {
     scroll-behavior: auto;
-  }
-
-  .crt-boot-root {
-    display: none !important;
   }
 
   .nav-menu-images-col:first-child,

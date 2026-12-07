@@ -7,7 +7,9 @@ interface TechIconProps extends SVGProps<SVGSVGElement> {
 
 interface BrandSpriteSpec {
   id: string;
+  /** Outer <svg> viewBox MUST start at (0, 0) so <use> at (0, 0) never crops symbols with non-zero min-y. */
   viewBox?: string;
+  useHeight?: string;
   extraClassName?: string;
 }
 
@@ -27,11 +29,15 @@ function resolveBrandSprite(key: string): BrandSpriteSpec | null {
   if (key === "dart") return { id: "dart" };
   if (key.includes("laravel")) return { id: "laravel" };
   if (key.includes("react")) return { id: "react" };
-  if (key.includes("odoo")) return { id: "odoo", viewBox: "0 7.4 24 9.2", extraClassName: "w-5" };
+  if (key.includes("odoo")) {
+    return { id: "odoo", viewBox: "0 0 24 9.2", useHeight: "9.2", extraClassName: "w-5" };
+  }
   if (key.includes("python")) return { id: "python" };
   if (key.includes("typescript")) return { id: "typescript" };
   if (key.includes("javascript")) return { id: "javascript" };
-  if (key === "php") return { id: "php", viewBox: "0 5.4 24 13.2", extraClassName: "w-4.5" };
+  if (key === "php") {
+    return { id: "php", viewBox: "0 0 24 13.2", useHeight: "13.2", extraClassName: "w-4.5" };
+  }
   if (key.includes("postgres")) return { id: "postgresql" };
   if (key.includes("mysql")) return { id: "mysql" };
   if (key.includes("docker")) return { id: "docker" };
@@ -48,7 +54,9 @@ function resolveBrandSprite(key: string): BrandSpriteSpec | null {
   if (key.includes("html")) return { id: "html" };
   if (key.includes("css")) return { id: "css" };
   if (key.includes("adobe")) return { id: "adobe" };
-  if (key === "pwa") return { id: "pwa", viewBox: "0 7.1 24 9.8", extraClassName: "w-5" };
+  if (key === "pwa") {
+    return { id: "pwa", viewBox: "0 0 24 9.8", useHeight: "9.8", extraClassName: "w-5" };
+  }
   return null;
 }
 
@@ -71,7 +79,13 @@ export function TechIcon({ name, className, ...props }: TechIconProps): React.JS
         className={brand.extraClassName ? cn(className, brand.extraClassName) : className}
         {...props}
       >
-        <use href={`/icons/tech-sprite.svg#${brand.id}`} />
+        <use
+          href={`/icons/tech-sprite.svg#${brand.id}`}
+          x="0"
+          y="0"
+          width="24"
+          height={brand.useHeight ?? "24"}
+        />
       </svg>
     );
   }

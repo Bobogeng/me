@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import GhostIcon from "@/components/icons/ghost";
 import { RetroArrowDownRight } from "@/components/icons/retro-ui-icons";
 import { DitherBackdrop } from "@/components/retro/dither-backdrop";
@@ -31,7 +32,10 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
       innerClassName="relative flex min-h-[calc(100svh-4rem)] flex-col justify-between"
     >
       {/* Top solid telemetry bezel so availability text always has maximum contrast */}
-      <div className="border-border bg-surface-deep/95 relative z-10 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2.5 sm:px-10">
+      <div
+        style={{ "--he-delay": "0ms", "--he-dur": "420ms" } as CSSProperties}
+        className="hero-enter-drop border-border bg-surface-deep/95 relative z-10 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2.5 sm:px-10"
+      >
         <div className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0 rounded-full" />
           <span className="text-foreground font-mono text-xs">{profile.availabilityLabel}</span>
@@ -74,7 +78,10 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
           {/* Left: Identity, Kinetic Dot-Matrix Display Title, Value Statement & Actions */}
           <div className="flex min-w-0 flex-col items-start text-left">
             {/* Identity + Interactive Discipline Ticker */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div
+              style={{ "--he-delay": "70ms", "--he-dur": "480ms" } as CSSProperties}
+              className="hero-enter-drop flex flex-wrap items-center gap-x-4 gap-y-2"
+            >
               <p className="text-text-secondary font-mono text-xs tracking-[0.04em] uppercase sm:text-[13px]">
                 {profile.fullName}, {profile.degreeSuffix}
               </p>
@@ -82,22 +89,34 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
             </div>
 
             {/* Massive Interactive Kinetic Dot-Matrix Display Wordmark */}
-            <div className="mt-4">
+            <div
+              style={{ "--he-delay": "140ms", "--he-dur": "560ms" } as CSSProperties}
+              className="hero-enter-shutter mt-4"
+            >
               <HeroKineticTitle text={profile.brandName} />
             </div>
 
             {/* Sharp Editorial Value Statement (non-repetitive single-line lead above CMS tagline) */}
-            <p className="text-foreground mt-4 max-w-2xl text-lg leading-snug font-medium tracking-[-0.015em] sm:text-[1.35rem]">
+            <p
+              style={{ "--he-delay": "220ms", "--he-dur": "520ms" } as CSSProperties}
+              className="hero-enter-drop text-foreground mt-4 max-w-2xl text-lg leading-snug font-medium tracking-[-0.015em] sm:text-[1.35rem]"
+            >
               End-to-End Software <span className="text-accent-orange">{"//"}</span> Built for Real
               Operations.
             </p>
 
-            <p className="text-text-secondary mt-2.5 max-w-xl text-sm leading-relaxed sm:text-[15px] sm:leading-6">
+            <p
+              style={{ "--he-delay": "285ms", "--he-dur": "520ms" } as CSSProperties}
+              className="hero-enter-drop text-text-secondary mt-2.5 max-w-xl text-sm leading-relaxed sm:text-[15px] sm:leading-6"
+            >
               {profile.tagline}
             </p>
 
             {/* Primary CTA Cluster + Core Stack Spec Readout */}
-            <div className="mt-7 flex flex-wrap items-center gap-4">
+            <div
+              style={{ "--he-delay": "350ms", "--he-dur": "480ms" } as CSSProperties}
+              className="hero-enter-drop mt-7 flex flex-wrap items-center gap-4"
+            >
               <RetroButton href="#projects" variant="primary" size="lg">
                 <span>View projects</span>
                 <RetroArrowDownRight className="size-4" />
@@ -109,7 +128,10 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
             </div>
 
             {/* Subtle technical stack footer inside viewport */}
-            <div className="text-muted-foreground mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] tracking-[0.06em] uppercase">
+            <div
+              style={{ "--he-delay": "410ms", "--he-dur": "460ms" } as CSSProperties}
+              className="hero-enter-drop text-muted-foreground mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] tracking-[0.06em] uppercase"
+            >
               <RegistrationStarSvg className="text-foreground/45 size-3.5 shrink-0" />
               {CORE_PILLARS.map((item, idx) => (
                 <span key={item} className="inline-flex items-center gap-3">
@@ -136,7 +158,8 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
           {/* Right: Desktop Hardware Packaging Spec Rail + Content Rated By Bobogeng ESRB SVG */}
           <aside
             aria-label="Portfolio rating and technical edition marks"
-            className="border-border/75 hidden h-full flex-col items-end justify-between gap-6 border-l py-1 pl-8 lg:flex"
+            style={{ "--he-delay": "240ms", "--he-dur": "600ms" } as CSSProperties}
+            className="hero-enter-shutter border-border/75 hidden h-full flex-col items-end justify-between gap-6 border-l py-1 pl-8 lg:flex"
           >
             {/* Upper technical vector marks (converted from E:\Assets Shapes 17/32/59) */}
             <div className="flex w-[104px] flex-col items-end gap-2.5 text-right">
@@ -170,8 +193,12 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
           aria-label="Engineering metrics"
           className="divide-border grid grid-cols-2 divide-x divide-y lg:grid-cols-4 lg:divide-y-0"
         >
-          {profile.statistics.map((stat) => (
-            <li key={stat.id} className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
+          {profile.statistics.map((stat, idx) => (
+            <li
+              key={stat.id}
+              style={{ "--he-delay": `${430 + idx * 55}ms`, "--he-dur": "460ms" } as CSSProperties}
+              className="hero-enter-drop flex flex-col justify-between gap-2 px-5 py-4 sm:px-6"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
                   {stat.index}
@@ -198,7 +225,10 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
       </div>
 
       {/* Bottom telemetry bar — 3-track grid keeps social links aligned to exact 50% center */}
-      <div className="border-border bg-surface-deep relative z-10 flex flex-wrap items-center justify-between gap-4 border-t px-6 py-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-10">
+      <div
+        style={{ "--he-delay": "580ms", "--he-dur": "440ms" } as CSSProperties}
+        className="hero-enter-drop border-border bg-surface-deep relative z-10 flex flex-wrap items-center justify-between gap-4 border-t px-6 py-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-10"
+      >
         <div className="inline-flex items-center gap-2.5 justify-self-start leading-none">
           <GhostIcon className="text-accent-orange size-5 shrink-0" />
           <span className="text-text-secondary font-mono text-xs leading-none">

@@ -88,7 +88,10 @@ export function ProjectDetailView({
         innerClassName="relative flex flex-col justify-between"
       >
         {/* Top solid breadcrumb & telemetry bezel */}
-        <div className="border-border bg-surface-deep/95 relative z-10 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2.5 font-mono text-xs sm:px-10">
+        <div
+          style={{ "--he-delay": "0ms", "--he-dur": "420ms" } as CSSProperties}
+          className="hero-enter-drop border-border bg-surface-deep/95 relative z-10 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2.5 font-mono text-xs sm:px-10"
+        >
           <Link
             href="/#projects"
             className="text-text-secondary hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-2 rounded-sm transition-colors duration-150 outline-none focus-visible:ring-2"
@@ -127,7 +130,10 @@ export function ProjectDetailView({
           <div className="relative z-10 grid grid-cols-1 items-center gap-8 px-6 py-10 sm:px-10 lg:grid-cols-12 lg:gap-10 lg:py-14">
             {/* Left: Module identifier, Display Title, Summary, CTAs */}
             <div className="flex flex-col items-start lg:col-span-6">
-              <div className="border-border-strong bg-surface-deep/90 inline-flex items-center gap-2.5 border px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] uppercase tabular-nums">
+              <div
+                style={{ "--he-delay": "70ms", "--he-dur": "460ms" } as CSSProperties}
+                className="hero-enter-drop border-border-strong bg-surface-deep/90 inline-flex items-center gap-2.5 border px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] uppercase tabular-nums"
+              >
                 <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
                 <span className="text-accent-orange">{moduleCode}</span>
                 <span aria-hidden="true" className="text-muted-foreground">
@@ -136,15 +142,24 @@ export function ProjectDetailView({
                 <span className="text-foreground">{project.category} SYSTEM</span>
               </div>
 
-              <h1 className="font-display text-foreground mt-4 text-3xl leading-[1.02] font-semibold tracking-[-0.02em] sm:text-4xl lg:text-[2.85rem]">
+              <h1
+                style={{ "--he-delay": "140ms", "--he-dur": "560ms" } as CSSProperties}
+                className="hero-enter-shutter font-display text-foreground mt-4 text-3xl leading-[1.02] font-semibold tracking-[-0.02em] sm:text-4xl lg:text-[2.85rem]"
+              >
                 {project.title}
               </h1>
 
-              <p className="text-text-secondary mt-4 max-w-xl text-[15px] leading-7 sm:text-base">
+              <p
+                style={{ "--he-delay": "225ms", "--he-dur": "500ms" } as CSSProperties}
+                className="hero-enter-drop text-text-secondary mt-4 max-w-xl text-[15px] leading-7 sm:text-base"
+              >
                 {project.summary}
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3.5">
+              <div
+                style={{ "--he-delay": "300ms", "--he-dur": "480ms" } as CSSProperties}
+                className="hero-enter-drop mt-7 flex flex-wrap items-center gap-3.5"
+              >
                 <RetroButton href="#screens" variant="primary" size="md">
                   <span>{hasRealScreens ? "Inspect screens" : "View screen slots"}</span>
                   <RetroArrowDownRight className="size-4" />
@@ -172,7 +187,10 @@ export function ProjectDetailView({
             </div>
 
             {/* Right: Chamfered CRT Showcase Bay */}
-            <div className="lg:col-span-6">
+            <div
+              style={{ "--he-delay": "190ms", "--he-dur": "600ms" } as CSSProperties}
+              className="hero-enter-shutter lg:col-span-6"
+            >
               <RetroPanel
                 chamfer="md"
                 footerRule
@@ -196,7 +214,10 @@ export function ProjectDetailView({
         </div>
 
         {/* Bottom Project Facts Bar (Coding Folks DetailHero rhythm + centered tick rail) */}
-        <div className="border-border bg-surface-deep/95 relative z-10 border-t">
+        <div
+          style={{ "--he-delay": "360ms", "--he-dur": "480ms" } as CSSProperties}
+          className="hero-enter-drop border-border bg-surface-deep/95 relative z-10 border-t"
+        >
           <dl
             aria-label="Project specifications"
             className="divide-border grid grid-cols-2 divide-x divide-y lg:grid-cols-4 lg:divide-y-0"
