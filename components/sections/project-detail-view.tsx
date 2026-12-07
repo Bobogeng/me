@@ -5,6 +5,7 @@ import {
   RetroArrowUpRight,
   RetroCodeIcon,
 } from "@/components/icons/retro-ui-icons";
+import { AdjacentProjectsNav } from "@/components/retro/adjacent-projects-nav";
 import { DitherBackdrop } from "@/components/retro/dither-backdrop";
 import { RegistrationStarSvg } from "@/components/retro/hero-detail-marks";
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
@@ -530,58 +531,7 @@ export function ProjectDetailView({
           />
         </ScrollReveal>
 
-        <nav aria-label="Adjacent projects" className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {[
-            { label: "← PREVIOUS MODULE", item: previous, align: "left" as const },
-            { label: "NEXT MODULE →", item: next, align: "right" as const },
-          ].map(({ label, item }, cardIdx) => (
-            <ScrollReveal
-              key={label}
-              variant="chassis-drop"
-              delay={cardIdx === 0 ? 220 : 320}
-              driftX={cardIdx === 0 ? -10 : 10}
-            >
-              <Link
-                href={`/projects/${item.slug}`}
-                className="focus-visible:ring-accent-orange block h-full outline-none focus-visible:ring-2"
-              >
-                <RetroPanel
-                  chamfer="md"
-                  interactive
-                  footerRule
-                  className="h-full"
-                  headerLeft={
-                    <span className="text-accent-orange font-mono text-[11px]">{label}</span>
-                  }
-                  headerRight={
-                    <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
-                      {item.category.toUpperCase()} · {item.year}
-                    </span>
-                  }
-                >
-                  <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
-                    <div>
-                      <h3 className="text-foreground group-hover/panel:text-accent-orange text-lg font-medium tracking-[-0.01em] transition-colors duration-150">
-                        {item.title}
-                      </h3>
-                      <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
-                        {item.summary}
-                      </p>
-                    </div>
-
-                    <div className="border-border mt-5 flex items-center justify-between gap-3 border-t border-dashed pt-4 font-mono text-xs">
-                      <span className="text-muted-foreground truncate">{item.slug}</span>
-                      <span className="text-accent-orange inline-flex shrink-0 items-center gap-1">
-                        <span>Open dossier</span>
-                        <RetroArrowUpRight className="size-3.5" />
-                      </span>
-                    </div>
-                  </div>
-                </RetroPanel>
-              </Link>
-            </ScrollReveal>
-          ))}
-        </nav>
+        <AdjacentProjectsNav previous={previous} next={next} />
       </SectionFrame>
 
       {/* Shared Contact / Direct Channels Footer */}

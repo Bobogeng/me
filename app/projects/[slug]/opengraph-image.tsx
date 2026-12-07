@@ -6,13 +6,14 @@ import {
 } from "@/lib/content/repository";
 import {
   loadOgFonts,
-  loadPublicImageDataUri,
+  loadOgShotAsset,
   OgBayerDotBackdrop,
   OgBlueprintGrid,
   OgCornerCrosshair,
   OgDiagonalGutters,
   OgGhostMark,
   OgRegistrationStar,
+  OgScanlineOverlay,
   OgSpecBarcode,
   OgTickRule,
 } from "@/lib/og-assets";
@@ -64,9 +65,31 @@ export default async function ProjectOpenGraphImage({
     project?.architectureStack ?? [{ layer: "STACK", detail: project?.architectureNote ?? "" }]
   ).slice(0, 4);
 
-  const previewDataUri = await loadPublicImageDataUri(
-    project?.shots?.front ?? project?.previewImage
-  );
+  const frontPublicPath = project?.shots?.front ?? project?.previewImage;
+  const backPublicPath = project?.shots?.back ?? frontPublicPath;
+  const [frontShot, backShot] = await Promise.all([
+    loadOgShotAsset(frontPublicPath, "front"),
+    loadOgShotAsset(backPublicPath, "back"),
+  ]);
+  const hasTwinMedia = Boolean(frontShot);
+  const resolvedBackShot = backShot ?? frontShot;
+  const frontPortrait = frontShot?.orientation === "portrait";
+  const backPortrait = resolvedBackShot?.orientation === "portrait";
+
+  /* Compute crisp uncropped Satori image box heights matching Home TwinWindowPreview */
+  const backWinW = backPortrait ? 192 : 300;
+  const frontWinW = frontPortrait ? 198 : 310;
+  const backImgH =
+    resolvedBackShot && !backPortrait
+      ? Math.min(
+          204,
+          Math.round(((backWinW - 2) * resolvedBackShot.height) / resolvedBackShot.width)
+        )
+      : 216;
+  const frontImgH =
+    frontShot && !frontPortrait
+      ? Math.min(206, Math.round(((frontWinW - 2) * frontShot.height) / frontShot.width))
+      : 220;
 
   return new ImageResponse(
     <div
@@ -262,13 +285,13 @@ export default async function ProjectOpenGraphImage({
             </div>
           </div>
 
-          {/* Right Column: Chamfered-style CRT Hardware Monitor Preview */}
+          {/* Right Column: Twin Staggered Hardware Window CRT Monitor (matches Home thumbnail bay) */}
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              width: "420px",
-              height: "336px",
+              width: "452px",
+              height: "338px",
               backgroundColor: "#0b0a09",
               border: "1px solid rgba(245, 240, 230, 0.22)",
               boxShadow: "5px 5px 0px #060504",
@@ -301,36 +324,41 @@ export default async function ProjectOpenGraphImage({
                 />
                 <span style={{ color: "#f5f0e6" }}>{`PREVIEW // ${slug}`}</span>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "3px" }}>
-                <div
-                  style={{
-                    display: "flex",
-                    width: "1px",
-                    height: "10px",
-                    backgroundColor: "rgba(245,240,230,0.4)",
-                  }}
-                />
-                <div
-                  style={{
-                    display: "flex",
-                    width: "1px",
-                    height: "10px",
-                    backgroundColor: "rgba(245,240,230,0.4)",
-                  }}
-                />
-                <div
-                  style={{
-                    display: "flex",
-                    width: "1px",
-                    height: "10px",
-                    backgroundColor: "rgba(245,240,230,0.4)",
-                  }}
-                />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span style={{ color: "#a69e92", fontSize: "9.5px" }}>
+                  {category.toUpperCase()}
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "3px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      width: "1px",
+                      height: "10px",
+                      backgroundColor: "rgba(245,240,230,0.4)",
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      width: "1px",
+                      height: "10px",
+                      backgroundColor: "rgba(245,240,230,0.4)",
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      width: "1px",
+                      height: "10px",
+                      backgroundColor: "rgba(245,240,230,0.4)",
+                    }}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Monitor Viewport: Real screenshot OR layered CRT Architecture Blueprint */}
-            {previewDataUri ? (
+            {/* Monitor Viewport: Twin Staggered Hardware Windows OR CRT Architecture Blueprint */}
+            {hasTwinMedia && frontShot && resolvedBackShot ? (
               <div
                 style={{
                   display: "flex",
@@ -340,14 +368,176 @@ export default async function ProjectOpenGraphImage({
                   backgroundColor: "#0b0a09",
                 }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={previewDataUri}
-                  alt={title}
+                {/* Technical 24px drafting grid + warm bottom CRT phosphor glow */}
+                <OgBlueprintGrid width={450} height={304} />
+                <div
                   style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
+                    display: "flex",
+                    position: "absolute",
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    left: 0,
+                    backgroundImage:
+                      "radial-gradient(ellipse 72% 48% at 50% 98%, rgba(255, 102, 0, 0.16) 0%, transparent 72%)",
+                  }}
+                />
+
+                {/* Back staggered hardware window (top-right): {CATEGORY} // VIEW-02 */}
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    position: "absolute",
+                    top: "22px",
+                    right: backPortrait ? "46px" : "20px",
+                    width: `${backWinW}px`,
+                    height: `${backImgH + 22}px`,
+                    backgroundColor: "#181614",
+                    border: "1px solid rgba(245, 240, 230, 0.2)",
+                    boxShadow: "5px 5px 0px #060504",
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      height: "22px",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "0 8px",
+                      backgroundColor: "#0b0a09",
+                      borderBottom: "1px solid rgba(245, 240, 230, 0.12)",
+                      fontSize: "8.5px",
+                      letterSpacing: "0.05em",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          width: "5px",
+                          height: "5px",
+                          backgroundColor: "rgba(245, 240, 230, 0.3)",
+                        }}
+                      />
+                      <div
+                        style={{
+                          display: "flex",
+                          width: "5px",
+                          height: "5px",
+                          backgroundColor: "rgba(245, 240, 230, 0.2)",
+                        }}
+                      />
+                      <div
+                        style={{
+                          display: "flex",
+                          width: "5px",
+                          height: "5px",
+                          backgroundColor: "rgba(255, 102, 0, 0.85)",
+                        }}
+                      />
+                    </div>
+                    <span
+                      style={{ color: "#a69e92" }}
+                    >{`${category.toUpperCase()} // VIEW-02`}</span>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      flex: 1,
+                      position: "relative",
+                      overflow: "hidden",
+                      backgroundColor: "#0b0a09",
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={resolvedBackShot.dataUri}
+                      alt=""
+                      style={{
+                        width: "100%",
+                        height: backPortrait ? "100%" : `${backImgH}px`,
+                        objectFit: "cover",
+                        objectPosition: "top",
+                        opacity: 0.88,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Front staggered hardware window (bottom-left): VIEW-01 / APP */}
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    position: "absolute",
+                    bottom: frontPortrait ? "0px" : "14px",
+                    left: frontPortrait ? "46px" : "20px",
+                    width: `${frontWinW}px`,
+                    height: `${frontImgH + 22}px`,
+                    backgroundColor: "#0b0a09",
+                    border: "1px solid rgba(245, 240, 230, 0.28)",
+                    borderBottom: frontPortrait ? "none" : "1px solid rgba(245, 240, 230, 0.28)",
+                    boxShadow: frontPortrait ? "6px 0px 0px #060504" : "6px 6px 0px #060504",
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      height: "22px",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "0 8px",
+                      backgroundColor: "#181614",
+                      borderBottom: "1px solid rgba(245, 240, 230, 0.14)",
+                      fontSize: "8.5px",
+                      letterSpacing: "0.05em",
+                    }}
+                  >
+                    <span style={{ color: "#ff6600", fontWeight: 600 }}>
+                      {frontPortrait ? "APP" : "VIEW-01"}
+                    </span>
+                    <span style={{ color: "#a69e92" }}>{truncateAtWord(slug, 22)}</span>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      flex: 1,
+                      position: "relative",
+                      overflow: "hidden",
+                      backgroundColor: "#0b0a09",
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={frontShot.dataUri}
+                      alt={title}
+                      style={{
+                        width: "100%",
+                        height: frontPortrait ? "100%" : `${frontImgH}px`,
+                        objectFit: "cover",
+                        objectPosition: "top",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Subtle CRT horizontal scanline overlay */}
+                <OgScanlineOverlay width={450} height={304} />
+
+                {/* 4 Corner Viewfinder Ticks matching Home ProjectMediaBay */}
+                <div
+                  style={{
+                    display: "flex",
+                    position: "absolute",
+                    top: "10px",
+                    left: "10px",
+                    width: "9px",
+                    height: "9px",
+                    borderTop: "1px solid rgba(245, 240, 230, 0.36)",
+                    borderLeft: "1px solid rgba(245, 240, 230, 0.36)",
                   }}
                 />
                 <div
@@ -355,26 +545,37 @@ export default async function ProjectOpenGraphImage({
                     display: "flex",
                     position: "absolute",
                     top: "10px",
-                    left: "10px",
-                    padding: "3px 8px",
-                    backgroundColor: "rgba(11, 10, 9, 0.88)",
-                    border: "1px solid rgba(255, 102, 0, 0.65)",
-                    fontSize: "10px",
-                    color: "#f5f0e6",
-                    gap: "6px",
-                    alignItems: "center",
+                    right: "10px",
+                    width: "9px",
+                    height: "9px",
+                    borderTop: "1px solid rgba(245, 240, 230, 0.36)",
+                    borderRight: "1px solid rgba(245, 240, 230, 0.36)",
                   }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      width: "5px",
-                      height: "5px",
-                      backgroundColor: "#ff6600",
-                    }}
-                  />
-                  <span>{`SCR 01/${String(Math.max(1, project?.gallery.length ?? 1)).padStart(2, "0")}`}</span>
-                </div>
+                />
+                <div
+                  style={{
+                    display: "flex",
+                    position: "absolute",
+                    bottom: "10px",
+                    left: "10px",
+                    width: "9px",
+                    height: "9px",
+                    borderBottom: "1px solid rgba(245, 240, 230, 0.36)",
+                    borderLeft: "1px solid rgba(245, 240, 230, 0.36)",
+                  }}
+                />
+                <div
+                  style={{
+                    display: "flex",
+                    position: "absolute",
+                    bottom: "10px",
+                    right: "10px",
+                    width: "9px",
+                    height: "9px",
+                    borderBottom: "1px solid rgba(245, 240, 230, 0.36)",
+                    borderRight: "1px solid rgba(245, 240, 230, 0.36)",
+                  }}
+                />
               </div>
             ) : (
               <div

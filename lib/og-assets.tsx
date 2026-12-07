@@ -36,36 +36,112 @@ export function loadOgFonts(): Promise<OgFontDescriptor[]> {
   return cachedFontsPromise;
 }
 
+export interface OgShotAsset {
+  dataUri: string;
+  width: number;
+  height: number;
+  orientation: "portrait" | "landscape";
+}
+
+/** Reads pixel dimensions directly from a JPEG (SOF0/SOF2) or PNG (IHDR) buffer without native deps. */
+function readImageDimensions(buf: Buffer, ext: string): { width: number; height: number } | null {
+  if (ext === ".png" && buf.length >= 24 && buf.readUInt32BE(0) === 0x89504e47) {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+
+  if (
+    (ext === ".jpg" || ext === ".jpeg") &&
+    buf.length >= 4 &&
+    buf[0] === 0xff &&
+    buf[1] === 0xd8
+  ) {
+    let offset = 2;
+    while (offset + 9 < buf.length) {
+      if (buf[offset] !== 0xff) {
+        offset += 1;
+        continue;
+      }
+      const marker = buf[offset + 1];
+      // SOF0..SOF3, SOF5..SOF7, SOF9..SOF11, SOF13..SOF15
+      const isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf);
+      if (isSof) {
+        return {
+          height: buf.readUInt16BE(offset + 5),
+          width: buf.readUInt16BE(offset + 7),
+        };
+      }
+      if (marker === 0xd9 || marker === 0xda) break;
+      const segLen = buf.readUInt16BE(offset + 2);
+      if (segLen < 2) break;
+      offset += 2 + segLen;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Loads a project screenshot (`front` or `back`) into a Satori-compatible JPEG/PNG data URI
+ * together with its exact natural dimensions & portrait/landscape orientation.
+ */
+export async function loadOgShotAsset(
+  publicPath?: string,
+  slot?: "front" | "back"
+): Promise<OgShotAsset | null> {
+  if (!publicPath || !publicPath.startsWith("/")) return null;
+  const cleanRel = publicPath.replace(/^\/+/, "");
+  const origAbs = path.join(process.cwd(), "public", cleanRel);
+  const origExt = path.extname(cleanRel).toLowerCase();
+  const dir = path.dirname(origAbs);
+
+  const candidates: Array<{ absPath: string; ext: string }> = [];
+  if (origExt === ".webp") {
+    if (slot) candidates.push({ absPath: path.join(dir, `og-${slot}.jpg`), ext: ".jpg" });
+    candidates.push({ absPath: path.join(dir, "og.jpg"), ext: ".jpg" });
+  } else {
+    candidates.push({ absPath: origAbs, ext: origExt });
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const buf = await readFile(candidate.absPath);
+      const mime =
+        candidate.ext === ".png"
+          ? "image/png"
+          : candidate.ext === ".svg"
+            ? "image/svg+xml"
+            : candidate.ext === ".gif"
+              ? "image/gif"
+              : "image/jpeg";
+      const dims = readImageDimensions(buf, candidate.ext) ?? { width: 720, height: 450 };
+      const orientation: "portrait" | "landscape" =
+        dims.width / Math.max(1, dims.height) < 0.72 ? "portrait" : "landscape";
+      return {
+        dataUri: `data:${mime};base64,${buf.toString("base64")}`,
+        width: dims.width,
+        height: dims.height,
+        orientation,
+      };
+    } catch {
+      continue;
+    }
+  }
+
+  return null;
+}
+
 /**
  * Safely reads a local public/ image into a Satori-compatible base64 data URI.
  * Satori does not decode WebP, so `.webp` paths automatically resolve to their
  * pre-generated sibling `og.jpg` cover (or return null to render the CRT blueprint).
  */
 export async function loadPublicImageDataUri(publicPath?: string): Promise<string | null> {
-  if (!publicPath || !publicPath.startsWith("/")) return null;
-  try {
-    const cleanRel = publicPath.replace(/^\/+/, "");
-    let absPath = path.join(process.cwd(), "public", cleanRel);
-    let ext = path.extname(cleanRel).toLowerCase();
-
-    if (ext === ".webp") {
-      absPath = path.join(path.dirname(absPath), "og.jpg");
-      ext = ".jpg";
-    }
-
-    const buf = await readFile(absPath);
-    const mime =
-      ext === ".png"
-        ? "image/png"
-        : ext === ".svg"
-          ? "image/svg+xml"
-          : ext === ".gif"
-            ? "image/gif"
-            : "image/jpeg";
-    return `data:${mime};base64,${buf.toString("base64")}`;
-  } catch {
-    return null;
-  }
+  const shot = await loadOgShotAsset(publicPath);
+  return shot?.dataUri ?? null;
 }
 
 /**
@@ -787,6 +863,34 @@ export function OgBlueprintGrid({
           stroke="rgba(245, 240, 230, 0.05)"
           strokeWidth="1"
         />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * Subtle CRT horizontal phosphor scanlines rendered via crisp SVG rects (100% Satori-safe).
+ */
+export function OgScanlineOverlay({
+  width = 450,
+  height = 304,
+}: {
+  width?: number;
+  height?: number;
+}): React.JSX.Element {
+  const rows: number[] = [];
+  for (let y = 0; y < height; y += 4) rows.push(y);
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      style={{ position: "absolute", top: 0, left: 0 }}
+    >
+      {rows.map((y) => (
+        <rect key={y} x={0} y={y} width={width} height={1} fill="rgba(11, 10, 9, 0.22)" />
       ))}
     </svg>
   );
