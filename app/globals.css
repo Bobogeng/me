@@ -595,57 +595,28 @@ body *::-webkit-scrollbar-thumb {
   border-color: var(--accent-orange);
 }
 
-/* CRT Phosphor Power-On Sweep (Board 02 Option A — Single-Seam Sync) */
-@keyframes crt-shutter-up {
-  0%,
-  28% {
-    transform: translateY(0%);
-  }
-  96%,
-  100% {
-    transform: translateY(-102%);
-  }
-}
-
-@keyframes crt-shutter-down {
-  0%,
-  28% {
-    transform: translateY(0%);
-  }
-  96%,
-  100% {
-    transform: translateY(102%);
-  }
-}
-
-/* Center beam ignites horizontally while shutters are closed, then vanishes at 28%
-   right before the shutters part — zero overlap over revealed Hero content */
-@keyframes crt-beam-sweep {
+/* Non-occluding CRT Phosphor Scan-Beam Ignition (~440ms, zero LCP delay) */
+@keyframes crt-scan-beam-sweep {
   0% {
-    transform: scaleX(0.015);
-    opacity: 0.9;
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
   }
-  24% {
-    transform: scaleX(1);
-    opacity: 1;
+  12% {
+    opacity: 0.95;
   }
-  28%,
+  84% {
+    opacity: 0.85;
+  }
   100% {
-    transform: scaleX(1);
+    transform: translate3d(0, 108vh, 0);
     opacity: 0;
   }
 }
 
-/* Leading 1px amber edge on shutters takes over seamlessly at 27% and fades as shutters exit */
-@keyframes crt-shutter-edge {
-  0%,
-  24% {
-    opacity: 0;
+@keyframes crt-veil-fade {
+  0% {
+    opacity: 0.24;
   }
-  27% {
-    opacity: 0.78;
-  }
-  86%,
   100% {
     opacity: 0;
   }
@@ -660,24 +631,87 @@ body *::-webkit-scrollbar-thumb {
   }
 }
 
-.crt-boot-shutter-top {
-  animation: crt-shutter-up 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.crt-boot-veil {
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 40%,
+    rgba(255, 102, 0, 0.14) 0%,
+    rgba(11, 10, 9, 0.28) 100%
+  );
+  animation: crt-veil-fade 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.crt-boot-shutter-bottom {
-  animation: crt-shutter-down 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.crt-boot-beam {
-  animation: crt-beam-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.crt-boot-edge {
-  animation: crt-shutter-edge 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.crt-boot-scan-beam {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 102, 0, 0.88) 18%,
+    #ff8533 50%,
+    rgba(255, 102, 0, 0.88) 82%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 18px rgba(255, 102, 0, 0.55),
+    0 -28px 36px rgba(255, 102, 0, 0.14);
+  animation: crt-scan-beam-sweep 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .crt-suspense-bar {
   animation: crt-suspense-slide 1.1s steps(12, end) infinite;
+}
+
+/* Compact CSS classes for RollingText (eliminates per-character inline style bloat) */
+.rolling-char-box {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.rolling-char-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  line-height: 1;
+  transition-property: transform;
+  transition-duration: var(--rt-dur, 350ms);
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--rt-d, 0ms);
+}
+
+.rolling-char-top {
+  transform: translate3d(0, 0%, 0);
+}
+
+.rolling-char-bot {
+  transform: translate3d(0, 100%, 0);
+}
+
+.rolling-text[data-hovered="true"] .rolling-char-top {
+  transform: translate3d(0, -100%, 0);
+}
+
+.rolling-text[data-hovered="true"] .rolling-char-bot {
+  transform: translate3d(0, 0%, 0);
+}
+
+/* Crisp static 1-bit Bayer 4x4 graphite backdrop on mobile (< 768px) — zero WebGL bundle/GPU cost */
+@media (max-width: 767px) {
+  .dither-mobile-graphite {
+    background-image: url("data:image/png;base64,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");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+  }
+}
+
+/* Defer layout/paint of below-the-fold sections during initial Hero paint */
+#about,
+#projects,
+#careers,
+#contact {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -685,9 +719,15 @@ body *::-webkit-scrollbar-thumb {
     scroll-behavior: auto;
   }
 
+  .crt-boot-root {
+    display: none !important;
+  }
+
   .nav-menu-images-col:first-child,
   .nav-menu-images-col:last-child,
-  .liquid-wave-drift {
+  .liquid-wave-drift,
+  .liquid-wave-drift-slow,
+  .retro-orbit-spin {
     animation: none;
   }
 }

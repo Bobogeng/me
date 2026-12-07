@@ -265,114 +265,124 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
         )}
       >
         {hasRealMedia ? (
-          <button
-            type="button"
-            onClick={() => openViewerAt(safeIndex)}
-            aria-label={`Inspect ${project.title} screenshots (${images.length} available)`}
-            className="focus-visible:ring-accent-orange absolute inset-0 block h-full w-full cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
-          >
-            {showTwinWindows && project.shots ? (
-              /* Coding Folks-style twin staggered screenshot windows on dark CRT stage */
-              <div className="bg-surface-deep relative h-full w-full overflow-hidden">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
-                  style={{
-                    backgroundImage:
-                      "radial-gradient(ellipse 75% 70% at 50% 100%, rgba(255, 102, 0, 0.18) 0%, transparent 72%)",
-                  }}
-                />
-                {/* Back window */}
-                <div className="border-border-strong/70 bg-card absolute top-[8%] right-[7%] h-[74%] w-[58%] overflow-hidden border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:translate-x-1 group-hover/media:-translate-y-0.5">
-                  <Image
-                    src={project.shots.back}
-                    alt={`${project.title} secondary screenshot`}
-                    fill
-                    sizes="(max-width: 768px) 60vw, 320px"
-                    className="object-cover object-top"
+          <>
+            <button
+              type="button"
+              onClick={() => openViewerAt(safeIndex)}
+              aria-label={`Inspect ${project.title} screenshots (${images.length} available)`}
+              className="focus-visible:ring-accent-orange absolute inset-0 block h-full w-full cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            >
+              {showTwinWindows && project.shots ? (
+                /* Coding Folks-style twin staggered screenshot windows on dark CRT stage */
+                <div className="bg-surface-deep relative h-full w-full overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
+                    style={{
+                      backgroundImage:
+                        "radial-gradient(ellipse 75% 70% at 50% 100%, rgba(255, 102, 0, 0.18) 0%, transparent 72%)",
+                    }}
                   />
+                  {/* Back window */}
+                  <div className="border-border-strong/70 bg-card absolute top-[8%] right-[7%] h-[74%] w-[58%] overflow-hidden border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:translate-x-1 group-hover/media:-translate-y-0.5">
+                    <Image
+                      src={project.shots.back}
+                      alt=""
+                      aria-hidden="true"
+                      fill
+                      sizes="(max-width: 768px) 60vw, 320px"
+                      className="object-cover object-top"
+                    />
+                  </div>
+                  {/* Front window */}
+                  <div className="border-border-strong bg-surface-deep absolute bottom-[-6%] left-[7%] h-[74%] w-[60%] overflow-hidden border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:-translate-x-1 group-hover/media:-translate-y-1">
+                    <Image
+                      src={project.shots.front}
+                      alt=""
+                      aria-hidden="true"
+                      fill
+                      sizes="(max-width: 768px) 60vw, 320px"
+                      className="object-cover object-top"
+                    />
+                  </div>
                 </div>
-                {/* Front window */}
-                <div className="border-border-strong bg-surface-deep absolute bottom-[-6%] left-[7%] h-[74%] w-[60%] overflow-hidden border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:-translate-x-1 group-hover/media:-translate-y-1">
+              ) : (
+                activeImage && (
                   <Image
-                    src={project.shots.front}
-                    alt={`${project.title} primary screenshot`}
+                    src={activeImage.src}
+                    alt=""
+                    aria-hidden="true"
                     fill
-                    sizes="(max-width: 768px) 60vw, 320px"
-                    className="object-cover object-top"
+                    sizes={
+                      variant === "featured"
+                        ? "(max-width: 1024px) 100vw, 560px"
+                        : "(max-width: 768px) 100vw, 520px"
+                    }
+                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.03]"
                   />
-                </div>
-              </div>
-            ) : (
-              activeImage && (
-                <Image
-                  src={activeImage.src}
-                  alt={activeImage.alt}
-                  fill
-                  sizes={
-                    variant === "featured"
-                      ? "(max-width: 1024px) 100vw, 560px"
-                      : "(max-width: 768px) 100vw, 520px"
-                  }
-                  className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.03]"
-                />
-              )
-            )}
+                )
+              )}
 
-            {/* CRT scanlines + diagonal glass glare sheen */}
-            <div
-              aria-hidden="true"
-              className="crt-scanlines-subtle pointer-events-none absolute inset-0 opacity-55"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px_rgba(0,0,0,0.42)]"
-              style={{
-                backgroundImage:
-                  "linear-gradient(135deg, rgba(245, 240, 230, 0.06) 0%, transparent 40%)",
-              }}
-            />
+              {/* CRT scanlines + diagonal glass glare sheen */}
+              <div
+                aria-hidden="true"
+                className="crt-scanlines-subtle pointer-events-none absolute inset-0 opacity-55"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px_rgba(0,0,0,0.42)]"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(135deg, rgba(245, 240, 230, 0.06) 0%, transparent 40%)",
+                }}
+              />
 
-            {/* Viewfinder corner reticles tucked along outer edge so pills never overlap */}
-            <span
-              aria-hidden="true"
-              className="border-foreground/45 pointer-events-none absolute top-2 left-2 size-2 border-t border-l"
-            />
-            <span
-              aria-hidden="true"
-              className="border-foreground/45 pointer-events-none absolute top-2 right-2 size-2 border-t border-r"
-            />
-            <span
-              aria-hidden="true"
-              className="border-foreground/45 pointer-events-none absolute bottom-2 left-2 size-2 border-b border-l"
-            />
-            <span
-              aria-hidden="true"
-              className="border-foreground/45 pointer-events-none absolute right-2 bottom-2 size-2 border-r border-b"
-            />
+              {/* Viewfinder corner reticles tucked along outer edge so pills never overlap */}
+              <span
+                aria-hidden="true"
+                className="border-foreground/45 pointer-events-none absolute top-2 left-2 size-2 border-t border-l"
+              />
+              <span
+                aria-hidden="true"
+                className="border-foreground/45 pointer-events-none absolute top-2 right-2 size-2 border-t border-r"
+              />
+              <span
+                aria-hidden="true"
+                className="border-foreground/45 pointer-events-none absolute bottom-2 left-2 size-2 border-b border-l"
+              />
+              <span
+                aria-hidden="true"
+                className="border-foreground/45 pointer-events-none absolute right-2 bottom-2 size-2 border-r border-b"
+              />
 
-            {/* Top-left screen telemetry badge */}
-            <span className="border-border-strong bg-surface-deep/90 text-foreground absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] tabular-nums">
-              <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+              {/* Top-right inspect / lightbox trigger pill */}
+              <span className="border-border-strong bg-surface-deep/90 text-text-secondary group-hover/media:border-accent-orange group-hover/media:text-foreground absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] transition-colors duration-150">
+                <ExpandIcon className="text-accent-orange size-3" />
+                <span>INSPECT</span>
+              </span>
+            </button>
+
+            {/* Non-interactive telemetry & caption overlays outside button for clean accessible name */}
+            <span
+              aria-hidden="true"
+              className="border-border-strong bg-surface-deep/90 text-foreground pointer-events-none absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] tabular-nums"
+            >
+              <span className="bg-accent-orange size-1.5 shrink-0" />
               <span>
                 SCR {String(safeIndex + 1).padStart(2, "0")}/
                 {String(images.length).padStart(2, "0")}
               </span>
             </span>
 
-            {/* Top-right inspect / lightbox trigger pill */}
-            <span className="border-border-strong bg-surface-deep/90 text-text-secondary group-hover/media:border-accent-orange group-hover/media:text-foreground absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] transition-colors duration-150">
-              <ExpandIcon className="text-accent-orange size-3" />
-              <span>INSPECT</span>
-            </span>
-
-            {/* Bottom caption overlay when present */}
             {activeImage?.caption && variant === "featured" && (
-              <span className="border-border bg-surface-deep/90 text-text-secondary absolute right-3.5 bottom-3.5 left-3.5 truncate border px-2.5 py-1 font-mono text-[10px]">
+              <span
+                aria-hidden="true"
+                className="border-border bg-surface-deep/90 text-text-secondary pointer-events-none absolute right-3.5 bottom-3.5 left-3.5 truncate border px-2.5 py-1 font-mono text-[10px]"
+              >
                 {activeImage.caption}
               </span>
             )}
-          </button>
+          </>
         ) : (
           <div className="absolute inset-0">
             <RetroSchematicPreview category={project.category} slug={project.slug} />
@@ -391,7 +401,7 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
                   key={`${item.src}-${idx}`}
                   type="button"
                   onClick={() => setActiveIndex(idx)}
-                  aria-label={`Preview screenshot ${idx + 1}: ${item.alt}`}
+                  aria-label={`Preview screenshot ${String(idx + 1).padStart(2, "0")}: ${item.alt}`}
                   aria-pressed={selected}
                   className={cn(
                     "relative h-9 w-14 shrink-0 cursor-pointer overflow-hidden border transition-all duration-150",
@@ -409,6 +419,7 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
                     className="object-cover"
                   />
                   <span
+                    aria-hidden="true"
                     className={cn(
                       "bg-surface-deep/85 absolute right-0.5 bottom-0.5 px-1 font-mono text-[8px] leading-tight tabular-nums",
                       selected ? "text-accent-orange" : "text-text-secondary"

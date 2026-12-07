@@ -1,44 +1,49 @@
 "use client";
 
 import { useMemo } from "react";
-import { motion, type Transition } from "motion/react";
 import { cn } from "@/lib/utils";
 
-const CHAR_STYLE: React.CSSProperties = {
-  position: "absolute",
-  inset: 0,
-  display: "block",
-  lineHeight: 1,
-};
+interface RollingTextTransition {
+  duration?: number;
+  delay?: number;
+  ease?: string;
+}
 
 interface RollingTextProps extends Omit<React.ComponentProps<"span">, "children"> {
   text: string;
   hovered: boolean;
-  transition?: Transition;
+  transition?: RollingTextTransition;
 }
 
+/**
+ * Zero-JS-runtime CSS-composited staggered character roll effect using compact
+ * CSS classes (.rolling-char-box / .rolling-char-layer) to minimize SSR HTML bloat.
+ */
 export function RollingText({
   text,
   hovered,
-  transition = { duration: 0.4, delay: 0.03, ease: "easeInOut" },
+  transition = { duration: 0.35, delay: 0.025 },
   className,
   ...props
-}: RollingTextProps) {
+}: RollingTextProps): React.JSX.Element {
   const parts = useMemo(() => text.split(/(\s+)/), [text]);
-  const stepDelay = transition.delay ?? 0;
+  const durationMs = Math.round((transition.duration ?? 0.35) * 1000);
+  const stepDelayMs = Math.round((transition.delay ?? 0.025) * 1000);
 
   let charIdx = 0;
 
   return (
     <span
       data-slot="rolling-text"
-      className={cn("inline-flex items-center leading-none", className)}
+      data-hovered={hovered ? "true" : undefined}
+      className={cn("rolling-text inline-flex items-center leading-none", className)}
+      style={{ "--rt-dur": `${durationMs}ms` } as React.CSSProperties}
       {...props}
     >
       {parts.map((part, wi) => {
         if (/^\s+$/.test(part)) {
           return (
-            <span key={`space-${wi}`} className="whitespace-pre">
+            <span key={`space-${wi}`} aria-hidden="true" className="whitespace-pre">
               {part}
             </span>
           );
@@ -49,48 +54,22 @@ export function RollingText({
         return (
           <span
             key={`word-${wi}`}
-            style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}
+            aria-hidden="true"
+            className="inline-flex items-center whitespace-nowrap"
           >
             {chars.map((char, ci) => {
               const thisIdx = charIdx++;
-              const charDelay = hovered ? thisIdx * stepDelay : 0;
+              const delayStyle =
+                hovered && thisIdx > 0
+                  ? ({ "--rt-d": `${thisIdx * stepDelayMs}ms` } as React.CSSProperties)
+                  : undefined;
               const display = char === " " ? "\u00A0" : char;
 
               return (
-                <span
-                  key={`c-${wi}-${ci}`}
-                  style={{
-                    position: "relative",
-                    display: "block",
-                    overflow: "hidden",
-                    lineHeight: 1,
-                  }}
-                  aria-hidden="true"
-                >
-                  {/* Top layer — slides up on enter, returns on leave */}
-                  <motion.span
-                    style={CHAR_STYLE}
-                    initial={{ y: "0%" }}
-                    animate={{ y: hovered ? "-100%" : "0%" }}
-                    transition={{ ...transition, delay: charDelay }}
-                  >
-                    {display}
-                  </motion.span>
-
-                  {/* Bottom layer — slides in on enter, returns on leave */}
-                  <motion.span
-                    style={CHAR_STYLE}
-                    initial={{ y: "100%" }}
-                    animate={{ y: hovered ? "0%" : "100%" }}
-                    transition={{ ...transition, delay: charDelay }}
-                  >
-                    {display}
-                  </motion.span>
-
-                  {/* Invisible spacer preserves exact character box with zero baseline strut */}
-                  <span style={{ display: "block", visibility: "hidden", lineHeight: 1 }}>
-                    {display}
-                  </span>
+                <span key={`c-${wi}-${ci}`} className="rolling-char-box" style={delayStyle}>
+                  <span className="rolling-char-layer rolling-char-top">{display}</span>
+                  <span className="rolling-char-layer rolling-char-bot">{display}</span>
+                  <span className="invisible block leading-none">{display}</span>
                 </span>
               );
             })}

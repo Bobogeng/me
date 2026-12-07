@@ -50,7 +50,8 @@ function FeaturedProjectCard({ project }: { project: PortfolioProject }): React.
         <>
           <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
           <span className="text-foreground/90 truncate">
-            MOD-01 {"// FEATURED · "}
+            MOD-01 {"// "}
+            <span className="hidden sm:inline">FEATURED · </span>
             {project.category.toUpperCase()}
           </span>
         </>
@@ -76,7 +77,7 @@ function FeaturedProjectCard({ project }: { project: PortfolioProject }): React.
                   <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
                     {credit.label}
                   </dt>
-                  <dd className="text-foreground mt-0.5 truncate font-mono text-[11px]">
+                  <dd className="text-foreground mt-0.5 font-mono text-[11px] leading-snug">
                     {credit.value}
                   </dd>
                 </div>
@@ -195,13 +196,13 @@ function ProjectGridCard({
 
           {/* Compact spec mini-row for credits */}
           {project.credits.length > 0 && (
-            <dl className="border-border bg-surface-deep/60 divide-border mt-4 grid grid-cols-2 divide-x border">
+            <dl className="border-border bg-surface-deep/60 divide-border mt-4 grid grid-cols-1 divide-y border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
               {project.credits.slice(0, 2).map((credit) => (
                 <div key={credit.label} className="px-3 py-2">
                   <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
                     {credit.label}
                   </dt>
-                  <dd className="text-foreground mt-0.5 truncate font-mono text-[11px]">
+                  <dd className="text-foreground mt-0.5 font-mono text-[11px] leading-snug">
                     {credit.value}
                   </dd>
                 </div>
@@ -249,7 +250,7 @@ function ProjectGridCard({
                   </a>
                 ))}
             </div>
-            <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
+            <span className="text-muted-foreground font-mono text-[10px] break-all tabular-nums">
               {project.slug}
             </span>
           </div>
@@ -292,7 +293,7 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): React.JSX.E
       borderBottom
       innerClassName="px-6 py-20 sm:px-10 lg:py-24"
     >
-      <div className="border-border flex flex-col gap-6 border-b pb-6 md:flex-row md:items-end md:justify-between">
+      <div className="border-border flex flex-col gap-6 border-b pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-text-secondary font-mono text-xs tabular-nums">
             <span className="text-accent-orange">02</span> / Projects · CH-02 ARCHIVE [

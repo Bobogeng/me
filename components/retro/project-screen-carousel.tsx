@@ -240,7 +240,7 @@ function PlaceholderScreenCarousel({ project }: { project: PortfolioProject }): 
                 key={slide.slot}
                 aria-roledescription="slide"
                 aria-label={`Placeholder slot ${slide.slot} of ${slides.length}`}
-                className="relative flex aspect-[16/9] w-full shrink-0 snap-start items-center justify-center overflow-hidden p-6 sm:p-10"
+                className="relative flex min-h-[340px] w-full shrink-0 snap-start items-center justify-center overflow-hidden px-4 py-11 sm:aspect-[16/9] sm:min-h-0 sm:p-10"
               >
                 {/* Technical 24px drafting grid */}
                 <div
@@ -266,7 +266,7 @@ function PlaceholderScreenCarousel({ project }: { project: PortfolioProject }): 
                 {/* Dashed safe-area crop guide box */}
                 <div
                   aria-hidden="true"
-                  className="border-border-strong/55 pointer-events-none absolute inset-5 border border-dashed sm:inset-8"
+                  className="border-border-strong/55 pointer-events-none absolute inset-3 border border-dashed sm:inset-8"
                 />
 
                 {/* Subtle CRT scanline sheen */}
@@ -276,8 +276,8 @@ function PlaceholderScreenCarousel({ project }: { project: PortfolioProject }): 
                 />
 
                 {/* Center Hardware Media Spec Plate */}
-                <div className="border-border-strong bg-surface-deep/95 relative z-10 w-full max-w-lg border p-5 shadow-[4px_4px_0px_#060504] sm:p-6">
-                  <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b pb-2.5 font-mono text-[10px] tracking-[0.06em] uppercase tabular-nums">
+                <div className="border-border-strong bg-surface-deep/95 relative z-10 w-full max-w-lg border p-4 shadow-[4px_4px_0px_#060504] sm:p-6">
+                  <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b pb-2 font-mono text-[10px] tracking-[0.06em] uppercase tabular-nums sm:pb-2.5">
                     <span className="text-accent-orange inline-flex items-center gap-1.5">
                       <span aria-hidden="true" className="bg-accent-orange size-1.5" />
                       <span>
@@ -288,46 +288,48 @@ function PlaceholderScreenCarousel({ project }: { project: PortfolioProject }): 
                     <span className="text-text-secondary">{slide.aspect}</span>
                   </div>
 
-                  <p className="font-display text-foreground mt-3.5 text-xl font-semibold tracking-[-0.015em] sm:text-2xl">
+                  <p className="font-display text-foreground mt-3 text-lg font-semibold tracking-[-0.015em] sm:mt-3.5 sm:text-2xl">
                     {slide.resolution}
                   </p>
                   <p className="text-foreground mt-1.5 text-sm font-medium">{slide.title}</p>
-                  <p className="text-text-secondary mt-1 line-clamp-2 text-xs leading-5">
+                  <p className="text-text-secondary mt-1 line-clamp-3 text-xs leading-5 sm:line-clamp-2">
                     {slide.description}
                   </p>
 
-                  <div className="border-border bg-card/85 mt-4 grid grid-cols-1 gap-2 border px-3 py-2 font-mono text-[10px] sm:grid-cols-2">
-                    <div>
+                  <div className="border-border bg-card/85 mt-3.5 grid grid-cols-1 gap-2 border px-3 py-2 font-mono text-[10px] sm:mt-4 sm:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+                    <div className="min-w-0">
                       <span className="text-muted-foreground block uppercase">TARGET PATH</span>
-                      <span className="text-accent-orange block truncate">{slide.filename}</span>
+                      <span className="text-accent-orange block leading-relaxed break-all">
+                        {slide.filename}
+                      </span>
                     </div>
                     <div className="sm:text-right">
                       <span className="text-muted-foreground block uppercase">
                         FORMAT &amp; SIZE
                       </span>
-                      <span className="text-foreground block">{slide.format}</span>
+                      <span className="text-foreground block leading-relaxed">{slide.format}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Top-left & bottom-right frame markers */}
-                <span className="text-muted-foreground pointer-events-none absolute top-7 left-8 font-mono text-[10px] uppercase tabular-nums sm:top-10 sm:left-11">
+                <span className="text-muted-foreground pointer-events-none absolute top-4 left-5 font-mono text-[9px] uppercase tabular-nums sm:top-10 sm:left-11 sm:text-[10px]">
                   SAFE AREA · 16:9
                 </span>
-                <span className="text-muted-foreground pointer-events-none absolute right-8 bottom-7 font-mono text-[10px] uppercase tabular-nums sm:right-11 sm:bottom-10">
+                <span className="text-muted-foreground pointer-events-none absolute right-5 bottom-4 font-mono text-[9px] uppercase tabular-nums sm:right-11 sm:bottom-10 sm:text-[10px]">
                   {project.slug}
                 </span>
               </div>
             ))}
           </div>
 
-          {/* Left / Right step controls */}
+          {/* Left / Right step controls (side arrows on sm+, inline controls below on mobile so zero overlap) */}
           <button
             type="button"
             onClick={() => scrollToSlide(safeIndex - 1)}
             disabled={safeIndex === 0}
             aria-label="Previous placeholder slot"
-            className="border-border-strong bg-surface-deep/90 text-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange absolute top-1/2 left-4 z-20 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center border transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35"
+            className="border-border-strong bg-surface-deep/90 text-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange absolute top-1/2 left-4 z-20 hidden size-9 -translate-y-1/2 cursor-pointer items-center justify-center border transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35 sm:inline-flex"
           >
             <ChevronIcon direction="left" />
           </button>
@@ -336,7 +338,7 @@ function PlaceholderScreenCarousel({ project }: { project: PortfolioProject }): 
             onClick={() => scrollToSlide(safeIndex + 1)}
             disabled={safeIndex === slides.length - 1}
             aria-label="Next placeholder slot"
-            className="border-border-strong bg-surface-deep/90 text-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange absolute top-1/2 right-4 z-20 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center border transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35"
+            className="border-border-strong bg-surface-deep/90 text-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange absolute top-1/2 right-4 z-20 hidden size-9 -translate-y-1/2 cursor-pointer items-center justify-center border transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35 sm:inline-flex"
           >
             <ChevronIcon direction="right" />
           </button>
@@ -362,28 +364,59 @@ function PlaceholderScreenCarousel({ project }: { project: PortfolioProject }): 
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              {slides.map((slide, idx) => {
-                const selected = idx === safeIndex;
-                return (
-                  <button
-                    key={slide.slot}
-                    type="button"
-                    onClick={() => scrollToSlide(idx)}
-                    aria-label={`Jump to placeholder slot ${slide.slot}: ${slide.label}`}
-                    aria-pressed={selected}
-                    className={cn(
-                      "flex h-10 w-16 shrink-0 cursor-pointer flex-col items-center justify-center border font-mono transition-colors duration-150",
-                      selected
-                        ? "border-accent-orange bg-accent-orange/12 text-accent-orange"
-                        : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground"
-                    )}
-                  >
-                    <span className="text-[10px] font-medium tabular-nums">{slide.slot}</span>
-                    <span className="text-[8px] uppercase opacity-80">16:9</span>
-                  </button>
-                );
-              })}
+            <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+              <div className="flex items-center gap-2">
+                {slides.map((slide, idx) => {
+                  const selected = idx === safeIndex;
+                  return (
+                    <button
+                      key={slide.slot}
+                      type="button"
+                      onClick={() => scrollToSlide(idx)}
+                      aria-pressed={selected}
+                      className={cn(
+                        "flex h-10 w-14 shrink-0 cursor-pointer flex-col items-center justify-center border font-mono transition-colors duration-150 sm:w-16",
+                        selected
+                          ? "border-accent-orange bg-accent-orange/12 text-accent-orange"
+                          : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground"
+                      )}
+                    >
+                      <span className="text-[10px] font-medium tabular-nums">{slide.slot} </span>
+                      <span
+                        className={cn(
+                          "text-[8px] uppercase",
+                          selected ? "text-foreground/85" : "text-muted-foreground"
+                        )}
+                      >
+                        16:9
+                      </span>
+                      <span className="sr-only"> — {slide.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Mobile-only step arrows aligned cleanly beside filmstrip */}
+              <div className="flex items-center gap-1.5 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => scrollToSlide(safeIndex - 1)}
+                  disabled={safeIndex === 0}
+                  aria-label="Previous placeholder slot"
+                  className="border-border-strong bg-card text-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex size-10 cursor-pointer items-center justify-center border transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronIcon direction="left" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSlide(safeIndex + 1)}
+                  disabled={safeIndex === slides.length - 1}
+                  aria-label="Next placeholder slot"
+                  className="border-border-strong bg-card text-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex size-10 cursor-pointer items-center justify-center border transition-colors duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronIcon direction="right" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -637,7 +670,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
           <button
             type="button"
             onClick={() => setViewerOpen(true)}
-            aria-label={`Open full-screen inspector for ${project.title}`}
+            aria-label={`Inspect ${project.title} in full-screen`}
             className="border-border-strong bg-surface-deep/90 text-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange absolute top-4 right-4 z-20 inline-flex h-8 cursor-pointer items-center gap-1.5 border px-2.5 font-mono text-[10px] tracking-[0.06em] uppercase transition-colors duration-150 outline-none focus-visible:ring-2"
           >
             <ExpandIcon className="text-accent-orange size-3.5" />
@@ -697,7 +730,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                       key={`${item.src}-thumb-${idx}`}
                       type="button"
                       onClick={() => scrollToSlide(idx)}
-                      aria-label={`Jump to screenshot ${idx + 1}: ${item.alt}`}
+                      aria-label={`Jump to screenshot ${String(idx + 1).padStart(2, "0")}: ${item.alt}`}
                       aria-pressed={selected}
                       className={cn(
                         "relative h-10 w-16 shrink-0 cursor-pointer overflow-hidden border transition-all duration-150",
@@ -715,6 +748,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                         className="object-cover"
                       />
                       <span
+                        aria-hidden="true"
                         className={cn(
                           "bg-surface-deep/90 absolute right-0.5 bottom-0.5 px-1 font-mono text-[9px] leading-tight tabular-nums",
                           selected ? "text-accent-orange" : "text-text-secondary"

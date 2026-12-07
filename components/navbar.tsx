@@ -79,7 +79,7 @@ export function Navbar(): React.JSX.Element {
 
   return (
     /* z-[60] sits above the fullscreen sheet overlay (z-50) */
-    <header className="border-border bg-surface-deep/95 fixed top-0 right-0 left-0 z-[60] h-16 border-b">
+    <header className="border-border bg-surface-deep/98 fixed top-0 right-0 left-0 z-[60] h-16 border-b backdrop-blur-md">
       {/* 3-track grid (1fr auto 1fr) keeps the center nav locked mathematically at 50% */}
       <div className="border-border mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4 min-[1200px]:border-x sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
         {/* Left: Brand mark */}

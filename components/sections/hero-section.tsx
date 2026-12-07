@@ -166,12 +166,12 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
 
       {/* Above-the-fold verified statistics strip anchored inside Hero */}
       <div className="border-border bg-surface-deep/95 relative z-10 border-t">
-        <dl
+        <ul
           aria-label="Engineering metrics"
           className="divide-border grid grid-cols-2 divide-x divide-y lg:grid-cols-4 lg:divide-y-0"
         >
           {profile.statistics.map((stat) => (
-            <div key={stat.id} className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
+            <li key={stat.id} className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
                   {stat.index}
@@ -180,20 +180,18 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
               </div>
 
               <div>
-                <dd className="font-display text-foreground text-3xl leading-none font-semibold tracking-[-0.02em] tabular-nums sm:text-[2.125rem]">
+                <p className="font-display text-foreground text-3xl leading-none font-semibold tracking-[-0.02em] tabular-nums sm:text-[2.125rem]">
                   <span>{stat.value}</span>
                   {stat.accentSuffix ? (
                     <span className="text-accent-orange">{stat.accentSuffix}</span>
                   ) : null}
-                </dd>
-                <dt className="text-foreground mt-2 text-xs font-medium sm:text-sm">
-                  {stat.label}
-                </dt>
+                </p>
+                <p className="text-foreground mt-2 text-xs font-medium sm:text-sm">{stat.label}</p>
                 <p className="text-text-secondary mt-0.5 font-mono text-[11px]">{stat.detail}</p>
               </div>
-            </div>
+            </li>
           ))}
-        </dl>
+        </ul>
 
         {/* Centered recessed hardware ruler seam */}
         <div aria-hidden="true" className="border-border retro-tick-rule h-1.5 w-full border-t" />

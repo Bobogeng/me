@@ -42,58 +42,49 @@ export function HeroKineticTitle({ text, className }: HeroKineticTitleProps): Re
     (initialDelayMs: number) => {
       clearTimers();
       const target = Array.from(text);
+      const totalSteps = target.length + 3;
 
-      target.forEach((char, idx) => {
-        const base = initialDelayMs + idx * 55;
+      const startTimer = window.setTimeout(() => {
+        let step = 0;
+        const tick = (): void => {
+          setDisplayed(
+            target.map((char, idx) => {
+              if (step < idx) return char;
+              if (step === idx) return SCRAMBLE_GLYPHS[(idx * 3 + 1) % SCRAMBLE_GLYPHS.length];
+              if (step === idx + 1) return SCRAMBLE_GLYPHS[(idx * 5 + 4) % SCRAMBLE_GLYPHS.length];
+              return char;
+            })
+          );
+          setLitMask(target.map((_, idx) => step >= idx && step <= idx + 2));
 
-        const t1 = window.setTimeout(() => {
-          const glyph = SCRAMBLE_GLYPHS[(idx * 3 + 1) % SCRAMBLE_GLYPHS.length];
-          setDisplayed((prev) => {
-            const next = [...prev];
-            next[idx] = glyph;
-            return next;
-          });
-          setLitMask((prev) => {
-            const next = [...prev];
-            next[idx] = true;
-            return next;
-          });
-        }, base);
+          step += 1;
+          if (step <= totalSteps) {
+            const nextId = window.setTimeout(tick, 65);
+            timersRef.current.push(nextId);
+          } else {
+            setLitMask(target.map(() => false));
+          }
+        };
 
-        const t2 = window.setTimeout(() => {
-          const glyph = SCRAMBLE_GLYPHS[(idx * 5 + 4) % SCRAMBLE_GLYPHS.length];
-          setDisplayed((prev) => {
-            const next = [...prev];
-            next[idx] = glyph;
-            return next;
-          });
-        }, base + 55);
+        tick();
+      }, initialDelayMs);
 
-        const t3 = window.setTimeout(() => {
-          setDisplayed((prev) => {
-            const next = [...prev];
-            next[idx] = char;
-            return next;
-          });
-        }, base + 115);
-
-        const t4 = window.setTimeout(() => {
-          setLitMask((prev) => {
-            const next = [...prev];
-            next[idx] = false;
-            return next;
-          });
-        }, base + 240);
-
-        timersRef.current.push(t1, t2, t3, t4);
-      });
+      timersRef.current.push(startTimer);
     },
     [clearTimers, text]
   );
 
   useEffect(() => {
-    /* Sync just after the 680ms CRT boot sweep parts so user watches the decode live */
-    runFullSweep(520);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    /* Defer initial decode sweep until browser idle so hydration & LCP stay unblocked on mobile */
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(() => runFullSweep(120), { timeout: 1400 });
+      return () => {
+        window.cancelIdleCallback?.(idleId);
+        clearTimers();
+      };
+    }
+    runFullSweep(650);
     return clearTimers;
   }, [clearTimers, runFullSweep]);
 
@@ -197,6 +188,7 @@ export function HeroDisciplineTicker(): React.JSX.Element {
   const [scrubbing, setScrubbing] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     let swapTimer: number | null = null;
     const interval = window.setInterval(() => {
       setScrubbing(true);
@@ -226,7 +218,7 @@ export function HeroDisciplineTicker(): React.JSX.Element {
     <button
       type="button"
       onClick={handleCycle}
-      aria-label={`Active engineering focus: ${current.label}. Click to cycle focus`}
+      title="Click to cycle engineering focus"
       className="border-border-strong bg-surface-deep/90 hover:border-accent-orange/70 focus-visible:ring-accent-orange inline-flex items-center gap-2.5 border px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] uppercase tabular-nums transition-colors duration-150 outline-none focus-visible:ring-2"
     >
       <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
@@ -242,6 +234,7 @@ export function HeroDisciplineTicker(): React.JSX.Element {
       >
         {current.label}
       </span>
+      <span className="sr-only"> — click to cycle engineering focus</span>
     </button>
   );
 }

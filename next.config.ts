@@ -18,10 +18,6 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           {
-            key: "Document-Policy",
-            value: "js-profiling",
-          },
-          {
             key: "X-Content-Type-Options",
             value: "nosniff",
           },
@@ -44,6 +40,13 @@ export default withSentryConfig(nextConfig, {
   widenClientFileUpload: true,
 
   tunnelRoute: "/monitoring",
+
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
 
   silent: !process.env.CI,
 });

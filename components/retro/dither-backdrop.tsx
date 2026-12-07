@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Dithering } from "@paper-design/shaders-react";
+import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
+
+const LazyDithering = dynamic(
+  () => import("@paper-design/shaders-react").then((mod) => mod.Dithering),
+  { ssr: false }
+);
 
 interface DitherBackdropProps {
   /** "amber" for warm phosphor accent; "graphite" for muted dark-grey monochrome studio panels */
@@ -14,11 +19,11 @@ interface DitherBackdropProps {
 
 /**
  * Interactive WebGL 4x4 Bayer simplex-noise dither backdrop powered by
- * @paper-design/shaders-react.
+ * @paper-design/shaders-react on tablet/desktop (>= 768px).
  *
- * Waits until the WebGL <canvas> mounts and paints its first frame, then
- * gently crossfades from opacity 0 -> target over 1000ms (CRT warm-up feel)
- * so the shader never pops in abruptly.
+ * On mobile viewports (< 768px), skips downloading the 272 KB WebGL shader
+ * bundle and GPU compilation altogether, displaying a 1.6 KB pre-rendered
+ * 1:1 Ashima Simplex + Bayer 4x4 graphite PNG via CSS media query instead.
  */
 export function DitherBackdrop({
   variant = "amber",
@@ -26,9 +31,34 @@ export function DitherBackdrop({
   className,
 }: DitherBackdropProps): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const [mountShader, setMountShader] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    /* Mobile (< 768px) uses the crisp 1.6 KB pre-rendered Bayer PNG — zero WebGL cost */
+    if (window.matchMedia?.("(max-width: 767px)").matches) {
+      return;
+    }
+
+    const activate = (): void => {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        setReducedMotion(true);
+      }
+      setMountShader(true);
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(activate, { timeout: 650 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+
+    const timer = window.setTimeout(activate, 180);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!mountShader) return;
     const host = hostRef.current;
     if (!host) return;
 
@@ -66,7 +96,7 @@ export function DitherBackdrop({
       if (raf1 !== null) cancelAnimationFrame(raf1);
       if (raf2 !== null) cancelAnimationFrame(raf2);
     };
-  }, []);
+  }, [mountShader]);
 
   const isGraphite = variant === "graphite";
   const resolvedSurface = surface ?? (isGraphite ? "deep" : "base");
@@ -83,11 +113,12 @@ export function DitherBackdrop({
         className
       )}
     >
-      {/* Subtle SSR ambient bed that dissolves as WebGL shader warms in */}
+      {/* Subtle SSR ambient bed on tablet/desktop that dissolves as WebGL shader warms in */}
       <div
         className={cn(
           "absolute inset-0 transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
           !isGraphite && "retro-dot-fallback",
+          isGraphite && "hidden md:block",
           ready ? "opacity-0" : "opacity-100"
         )}
         style={
@@ -101,11 +132,21 @@ export function DitherBackdrop({
         }
       />
 
-      {/* Transparent-backed WebGL Bayer dither canvas fading in gently */}
+      {/* Crisp static 1.6 KB Bayer 4x4 graphite raster for mobile (< 768px) */}
+      {isGraphite ? (
+        <div
+          className={cn(
+            "dither-mobile-graphite absolute inset-0 md:hidden",
+            isBaseSurface ? "opacity-[0.46]" : "opacity-[0.42]"
+          )}
+        />
+      ) : null}
+
+      {/* Transparent-backed WebGL Bayer dither canvas on tablet/desktop (>= 768px) */}
       <div
         ref={hostRef}
         className={cn(
-          "absolute inset-0 transition-opacity duration-[1000ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity]",
+          "absolute inset-0 hidden transition-opacity duration-[1000ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity] md:block",
           ready
             ? isGraphite
               ? isBaseSurface
@@ -115,21 +156,23 @@ export function DitherBackdrop({
             : "opacity-0"
         )}
       >
-        <Dithering
-          width="100%"
-          height="100%"
-          colorBack={`${edgeHex}00`}
-          colorFront={isGraphite ? (isBaseSurface ? "#847f78" : "#7a7670") : "#ff6600"}
-          shape="simplex"
-          type="4x4"
-          size={2.5}
-          scale={isGraphite ? 0.8 : 0.75}
-          speed={isGraphite ? 1.1 : 1.25}
-          fit="cover"
-          minPixelRatio={1}
-          maxPixelCount={1920 * 1080}
-          style={{ width: "100%", height: "100%" }}
-        />
+        {mountShader ? (
+          <LazyDithering
+            width="100%"
+            height="100%"
+            colorBack={`${edgeHex}00`}
+            colorFront={isGraphite ? (isBaseSurface ? "#847f78" : "#7a7670") : "#ff6600"}
+            shape="simplex"
+            type="4x4"
+            size={2.5}
+            scale={isGraphite ? 0.8 : 0.75}
+            speed={reducedMotion ? 0 : isGraphite ? 1.1 : 1.25}
+            fit="cover"
+            minPixelRatio={1}
+            maxPixelCount={1280 * 720}
+            style={{ width: "100%", height: "100%" }}
+          />
+        ) : null}
       </div>
 
       {/* Vignette calibrated per variant and surface */}

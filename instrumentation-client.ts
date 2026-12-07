@@ -1,51 +1,108 @@
-import * as Sentry from "@sentry/nextjs";
+type SentryModule = typeof import("@sentry/nextjs");
 
-Sentry.init({
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+let sentryModule: SentryModule | null = null;
+let sentryBootPromise: Promise<SentryModule | null> | null = null;
 
-  environment: process.env.NODE_ENV,
+function initSentryLazy(): Promise<SentryModule | null> {
+  if (!dsn || typeof window === "undefined") return Promise.resolve(null);
+  if (sentryBootPromise) return sentryBootPromise;
 
-  sendDefaultPii: true,
+  sentryBootPromise = import("@sentry/nextjs")
+    .then((Sentry) => {
+      sentryModule = Sentry;
+      Sentry.init({
+        dsn,
+        environment: process.env.NODE_ENV,
 
-  // 100% in dev, 10% in production
-  tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
+        // Lightweight performance tracing in production (no heavy rrweb Replay or 100% CPU profiler)
+        tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
 
-  // Session Replay: 10% of all sessions, 100% of sessions with errors
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1.0,
+        debug: false,
 
-  enableLogs: true,
+        // Filter out noisy non-actionable browser errors
+        beforeSend(event) {
+          const msg = event.exception?.values?.[0]?.value ?? "";
+          const ignored = [
+            "ResizeObserver loop",
+            "Non-Error promise rejection captured",
+            "Network request failed",
+            "Load failed",
+            "Cancelled",
+          ];
 
-  debug: process.env.NODE_ENV === "development",
+          if (ignored.some((pattern) => msg.includes(pattern))) {
+            return null;
+          }
 
-  integrations: [
-    Sentry.replayIntegration(),
-    Sentry.browserProfilingIntegration(),
-    Sentry.feedbackIntegration({ colorScheme: "system" }),
-    Sentry.consoleLoggingIntegration({ levels: ["log", "warn", "error"] }),
-  ],
+          return event;
+        },
+      });
+      return Sentry;
+    })
+    .catch(() => null);
 
-  // Profile 100% of sessions
-  profileSessionSampleRate: 1.0,
+  return sentryBootPromise;
+}
 
-  // Filter out noisy non-actionable errors
-  beforeSend(event) {
-    const msg = event.exception?.values?.[0]?.value ?? "";
-    const ignored = [
-      "ResizeObserver loop", // Browser layout observer noise
-      "Non-Error promise rejection captured", // Unhelpful generic errors
-      "Network request failed", // Offline/flaky network (handled by UX)
-      "Load failed", // Safari fetch failure
-      "Cancelled", // Request cancellation
-    ];
+if (dsn && typeof window !== "undefined") {
+  let triggered = false;
 
-    if (ignored.some((pattern) => msg.includes(pattern))) {
-      return null;
+  const boot = (): void => {
+    if (triggered) return;
+    triggered = true;
+    window.removeEventListener("pointerdown", onInteract);
+    window.removeEventListener("keydown", onInteract);
+    window.removeEventListener("error", onEarlyError);
+    window.removeEventListener("unhandledrejection", onEarlyRejection);
+    void initSentryLazy();
+  };
+
+  const onInteract = (): void => {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(boot, { timeout: 1500 });
+    } else {
+      window.setTimeout(boot, 250);
     }
+  };
 
-    return event;
-  },
-});
+  const onEarlyError = (ev: ErrorEvent): void => {
+    const err = ev.error ?? new Error(ev.message || "Unhandled window error");
+    boot();
+    void initSentryLazy().then((Sentry) => Sentry?.captureException(err));
+  };
 
-// Hook into App Router navigation transitions
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+  const onEarlyRejection = (ev: PromiseRejectionEvent): void => {
+    boot();
+    void initSentryLazy().then((Sentry) => Sentry?.captureException(ev.reason));
+  };
+
+  window.addEventListener("pointerdown", onInteract, { once: true, passive: true });
+  window.addEventListener("keydown", onInteract, { once: true, passive: true });
+  window.addEventListener("error", onEarlyError, { once: true });
+  window.addEventListener("unhandledrejection", onEarlyRejection, { once: true });
+
+  const scheduleDelayedBoot = (): void => {
+    window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(boot, { timeout: 2000 });
+      } else {
+        boot();
+      }
+    }, 4500);
+  };
+
+  if (document.readyState === "complete") {
+    scheduleDelayedBoot();
+  } else {
+    window.addEventListener("load", scheduleDelayedBoot, { once: true });
+  }
+}
+
+// Hook into App Router navigation transitions once Sentry has warmed in
+export function onRouterTransitionStart(
+  href: string,
+  navigationType: string
+): ReturnType<SentryModule["captureRouterTransitionStart"]> | void {
+  return sentryModule?.captureRouterTransitionStart(href, navigationType);
+}

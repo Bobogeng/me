@@ -142,7 +142,6 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
                   >
                     <a
                       href={item.href}
-                      aria-label={`${item.label}: ${item.handle}`}
                       target={isExternal ? "_blank" : undefined}
                       rel={isExternal ? "noopener noreferrer" : undefined}
                       onMouseEnter={() => setHoveredId(item.id)}
@@ -151,17 +150,18 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
                       onBlur={() => setHoveredId(null)}
                       className="text-text-secondary hover:bg-surface-raised/65 hover:text-foreground focus-visible:ring-accent-orange group grid grid-cols-[2.5rem_1fr] items-stretch text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset"
                     >
-                      <span className="border-border text-muted-foreground group-hover:text-accent-orange relative flex items-center justify-center border-r font-mono text-[11px] tabular-nums transition-colors duration-150">
-                        <span
-                          aria-hidden="true"
-                          className="bg-accent-orange absolute inset-y-0 left-0 w-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
-                        />
+                      <span
+                        aria-hidden="true"
+                        className="border-border text-muted-foreground group-hover:text-accent-orange relative flex items-center justify-center border-r font-mono text-[11px] tabular-nums transition-colors duration-150"
+                      >
+                        <span className="bg-accent-orange absolute inset-y-0 left-0 w-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
                         {String(idx + 1).padStart(2, "0")}
                       </span>
 
                       <span className="flex min-w-0 items-center justify-between gap-3 px-3.5 py-3">
                         <span className="inline-flex min-w-0 items-center gap-2.5">
                           <ContactIcon platform={item.platform} />
+                          <span className="sr-only">{item.label}: </span>
                           <RollingText
                             text={item.handle}
                             hovered={hoveredId === item.id}

@@ -166,7 +166,7 @@ export function RetroTabList<T extends string>({
   };
 
   return (
-    <div className={cn("retro-chassis-shadow w-full max-w-full md:w-fit", className)}>
+    <div className={cn("retro-chassis-shadow w-full max-w-full lg:w-fit", className)}>
       <div className="border-border-strong bg-surface-deep overflow-hidden border">
         <div
           ref={scrollerRef}
@@ -178,7 +178,7 @@ export function RetroTabList<T extends string>({
             role="tablist"
             aria-label={ariaLabel}
             onPointerLeave={handleListLeave}
-            className="divide-border relative flex h-10 w-max min-w-full items-stretch divide-x"
+            className="divide-border relative flex h-10 w-full items-stretch divide-x sm:w-max sm:min-w-full"
           >
             {/* Gliding active hardware keyplate — locked inset-y-0 so zero overhang ever */}
             <span
@@ -224,13 +224,13 @@ export function RetroTabList<T extends string>({
                   }}
                   onKeyDown={(event) => handleKeyDown(event, idx)}
                   className={cn(
-                    "focus-visible:ring-accent-orange relative z-10 inline-flex h-full shrink-0 cursor-pointer items-center gap-2 px-3.5 font-mono text-xs whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                    "focus-visible:ring-accent-orange relative z-10 inline-flex h-full flex-1 shrink-0 cursor-pointer items-center justify-center gap-1 px-1.5 font-mono text-[11px] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:flex-none sm:gap-2 sm:px-3.5 sm:text-xs",
                     isSelected ? "text-foreground" : "text-text-secondary hover:text-foreground"
                   )}
                 >
                   <span
                     className={cn(
-                      "text-[10px] tabular-nums transition-colors duration-200",
+                      "hidden text-[10px] tabular-nums transition-colors duration-200 sm:inline",
                       isSelected ? "text-accent-orange" : "text-muted-foreground"
                     )}
                   >
@@ -242,7 +242,7 @@ export function RetroTabList<T extends string>({
                   {item.count !== undefined && (
                     <span
                       className={cn(
-                        "inline-flex min-w-[1.25rem] items-center justify-center border px-1 py-px text-[10px] leading-none tabular-nums transition-colors duration-200",
+                        "hidden min-w-[1.25rem] items-center justify-center border px-1 py-px text-[10px] leading-none tabular-nums transition-colors duration-200 min-[420px]:inline-flex",
                         isSelected
                           ? "border-accent-orange/45 bg-accent-orange/15 text-accent-orange"
                           : "border-border bg-card/80 text-muted-foreground"

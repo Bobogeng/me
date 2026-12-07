@@ -3,38 +3,37 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * CRT Phosphor Power-On Sweep (~680ms, Board 02 Option A — Single-Seam Sync):
- * 1. 0–24%: Single horizontal #FF6600 phosphor beam sweeps across closed shutters.
- * 2. 24–29%: Center beam hands off to the shutter leading edges and fades to 0
- *    BEFORE the shutters part — never leaving a stray line across Hero content.
- * 3. 27–92%: Top & bottom shutters sweep smoothly off-screen, then unmount on
- *    animationend (with a safety timeout fallback).
+ * Non-occluding CRT Phosphor Scan-Beam Ignition (~440ms):
+ * Sweeps a razor-sharp #FF6600 horizontal scan beam with a subtle translucent
+ * phosphor trail from top to bottom on initial boot without blocking Frame-1
+ * LCP paint of the Hero typography, then unmounts cleanly on animationend.
  */
 export function CrtBootLoader(): React.JSX.Element | null {
-  const hostRef = useRef<HTMLDivElement | null>(null);
+  const beamRef = useRef<HTMLDivElement | null>(null);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      const raf = window.requestAnimationFrame(() => setDone(true));
+      return () => window.cancelAnimationFrame(raf);
+    }
 
-    const topShutter = host.querySelector<HTMLElement>("[data-crt-shutter-top]");
+    const beam = beamRef.current;
     const finish = (): void => setDone(true);
 
-    if (topShutter) {
-      const anims = topShutter.getAnimations?.() ?? [];
+    if (beam) {
+      const anims = beam.getAnimations?.() ?? [];
       if (anims.length > 0 && anims.every((a) => a.playState === "finished")) {
         const raf = window.requestAnimationFrame(finish);
         return () => window.cancelAnimationFrame(raf);
       }
-      topShutter.addEventListener("animationend", finish, { once: true });
+      beam.addEventListener("animationend", finish, { once: true });
     }
 
-    /* Safety fallback ensures overlay always unmounts cleanly */
-    const timer = window.setTimeout(finish, 820);
+    const timer = window.setTimeout(finish, 520);
 
     return () => {
-      topShutter?.removeEventListener("animationend", finish);
+      beam?.removeEventListener("animationend", finish);
       window.clearTimeout(timer);
     };
   }, []);
@@ -43,28 +42,18 @@ export function CrtBootLoader(): React.JSX.Element | null {
 
   return (
     <div
-      ref={hostRef}
       aria-hidden="true"
       data-crt-boot="true"
       className="crt-boot-root pointer-events-none fixed inset-0 z-[90] overflow-hidden"
     >
-      {/* Top obsidian shutter — carries razor-thin amber leading edge once split begins */}
-      <div
-        data-crt-shutter-top=""
-        className="crt-boot-shutter-top bg-surface-deep absolute inset-x-0 top-0 h-[calc(50%+1px)] will-change-transform"
-      >
-        <span className="crt-boot-edge absolute inset-x-0 bottom-0 h-px bg-[#ff6600]" />
-      </div>
+      {/* Subtle non-occluding CRT phosphor scanline pulse */}
+      <div className="crt-boot-veil absolute inset-0" />
 
-      {/* Bottom obsidian shutter — mirrors upward sweep cleanly */}
-      <div className="crt-boot-shutter-bottom bg-surface-deep absolute inset-x-0 bottom-0 h-[calc(50%+1px)] will-change-transform">
-        <span className="crt-boot-edge absolute inset-x-0 top-0 h-px bg-[#ff6600]" />
-      </div>
-
-      {/* Single horizontal ignition beam — vanishes completely before shutters open */}
+      {/* Horizontal amber phosphor scan beam sweeping cleanly top -> bottom */}
       <div
+        ref={beamRef}
         data-crt-beam=""
-        className="crt-boot-beam absolute inset-x-0 top-1/2 -mt-px h-[2px] origin-center bg-[#ff6600] will-change-[transform,opacity]"
+        className="crt-boot-scan-beam absolute inset-x-0 top-0 h-[3px] will-change-[transform,opacity]"
       />
     </div>
   );

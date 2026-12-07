@@ -38,18 +38,54 @@ export function DitheredPortrait({
   caption,
   className,
 }: DitheredPortraitProps): React.JSX.Element {
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [inView, setInView] = useState(false);
   const [rendered, setRendered] = useState(false);
   const [showSource, setShowSource] = useState(false);
 
+  /* Defer loading & Bayer dithering until #about approaches the viewport */
   useEffect(() => {
+    const node = frameRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      const raf = window.requestAnimationFrame(() => setInView(true));
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "240px 0px" }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     let cancelled = false;
     const img = new window.Image();
     img.crossOrigin = "anonymous";
-    img.src = src;
+    img.decoding = "async";
+
+    const optimizedSrc = src.startsWith("/")
+      ? `/_next/image?url=${encodeURIComponent(src)}&w=384&q=75`
+      : src;
+    let triedFallback = false;
+
+    img.onerror = () => {
+      if (cancelled || triedFallback || img.src === src) return;
+      triedFallback = true;
+      img.src = src;
+    };
 
     img.onload = () => {
       if (cancelled) return;
@@ -110,10 +146,12 @@ export function DitheredPortrait({
       setRendered(true);
     };
 
+    img.src = optimizedSrc;
+
     return () => {
       cancelled = true;
     };
-  }, [src]);
+  }, [inView, src]);
 
   return (
     <RetroPanel
@@ -131,6 +169,7 @@ export function DitheredPortrait({
       className={className}
     >
       <div
+        ref={frameRef}
         className="bg-surface-deep relative aspect-[4/5] w-full overflow-hidden"
         onMouseEnter={() => setShowSource(true)}
         onMouseLeave={() => setShowSource(false)}
@@ -140,7 +179,7 @@ export function DitheredPortrait({
           src={src}
           alt={alt}
           fill
-          sizes="(max-width: 1024px) 100vw, 420px"
+          sizes="(max-width: 640px) 360px, 420px"
           className="object-cover object-top brightness-90 contrast-110 grayscale"
           priority={false}
         />
