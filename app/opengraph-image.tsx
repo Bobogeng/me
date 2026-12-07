@@ -483,7 +483,7 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
 
             <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px" }}>
               <OgRegistrationStar size={12} />
-              <span>{"6°24'S 106°49'E"}</span>
+              <span>{"6°S 107°E"}</span>
             </div>
           </div>
         </div>

@@ -20,7 +20,15 @@ const SECTION_LINKS = [
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [openSession, setOpenSession] = useState(0);
   const [scrollSection, setScrollSection] = useState<string>("");
+
+  const handleOpenChange = (next: boolean): void => {
+    if (next) {
+      setOpenSession((prev) => prev + 1);
+    }
+    setOpen(next);
+  };
 
   useEffect(() => {
     if (pathname !== "/") return;
@@ -127,7 +135,7 @@ export function Navbar(): React.JSX.Element {
 
         {/* Right: Fullscreen LiquidButton drawer trigger */}
         <div className="flex items-center justify-self-end">
-          <Sheet open={open} onOpenChange={setOpen}>
+          <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetTrigger
               aria-label={open ? "Close navigation menu" : "Open navigation menu"}
               render={
@@ -144,9 +152,14 @@ export function Navbar(): React.JSX.Element {
               <RetroMenuWarpIcon open={open} className="size-4.5" />
             </SheetTrigger>
 
-            <SheetContent side="right" showCloseButton={false} fullscreen>
+            <SheetContent side="right" showCloseButton={false} fullscreen initialFocus={false}>
               <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <NavMenuContent isOpen={open} onNavigate={() => setOpen(false)} />
+              <NavMenuContent
+                isOpen={open}
+                openSession={openSession}
+                activeSection={activeSection}
+                onNavigate={() => setOpen(false)}
+              />
             </SheetContent>
           </Sheet>
         </div>

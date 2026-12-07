@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useCallback, useId, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useId, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   RetroArrowUpRight,
   RetroGitHubIcon,
@@ -13,40 +14,140 @@ import { DitherBackdrop } from "@/components/retro/dither-backdrop";
 import { RollingText } from "@/components/ui/rolling-text";
 import { cn } from "@/lib/utils";
 
-const GALLERY_ITEMS = [
-  { id: 1, index: "00", label: "Home", channel: "CH-00", href: "/#top", image: "/images/home.png" },
+interface TacticalSector {
+  readonly id: number;
+  readonly index: string;
+  readonly code: string;
+  readonly channel: string;
+  readonly grid: string;
+  readonly label: string;
+  readonly codename: string;
+  readonly meta: string;
+  readonly href: string;
+  readonly sectionKey: string;
+  readonly image: string;
+  readonly x: number;
+  readonly y: number;
+  readonly elevation: string;
+  readonly brief: string;
+  readonly specs: readonly [string, string];
+  readonly labelSide: "top" | "bottom";
+}
+
+/**
+ * All 5 navigation channels mapped 1:1 onto abstract War Room topographic waypoints
+ * (including previously missing 03 // CAREERS) using lightweight optimized WebP feeds.
+ */
+const TACTICAL_SECTORS: readonly TacticalSector[] = [
+  {
+    id: 1,
+    index: "00",
+    code: "WP-00",
+    channel: "CH-00",
+    grid: "A-01",
+    label: "Home",
+    codename: "COMMAND DECK",
+    meta: "CRT Viewport",
+    href: "/#top",
+    sectionKey: "",
+    image: "/images/menu/home.webp",
+    x: 16,
+    y: 28,
+    elevation: "ELV 120M",
+    brief:
+      "Amber CRT workstation launchpad, verified engineering telemetry, and kinetic title rig.",
+    specs: ["UNIT BG-01", "6°S 107°E"],
+    labelSide: "bottom",
+  },
   {
     id: 2,
     index: "01",
-    label: "About",
+    code: "WP-01",
     channel: "CH-01",
+    grid: "B-01",
+    label: "About",
+    codename: "OPERATOR DOSSIER",
+    meta: "Profile Spec",
     href: "/#about",
-    image: "/images/about.png",
+    sectionKey: "about",
+    image: "/images/menu/about.webp",
+    x: 46,
+    y: 22,
+    elevation: "ELV 340M",
+    brief:
+      "Full-stack, mobile & Unity 6 game engineer profile, core tech stack, and 7 verified credentials.",
+    specs: ["S. KOM · 3.95", "07 CERTS"],
+    labelSide: "bottom",
   },
   {
     id: 3,
     index: "02",
-    label: "Projects",
+    code: "WP-02",
     channel: "CH-02",
+    grid: "D-02",
+    label: "Projects",
+    codename: "ARMORY ARCHIVE",
+    meta: "20 Systems",
     href: "/#projects",
-    image: "/images/projects.png",
+    sectionKey: "projects",
+    image: "/images/menu/projects.webp",
+    x: 82,
+    y: 35,
+    elevation: "ELV 680M",
+    brief:
+      "20 shipped production systems across Enterprise ERP, AI SaaS, Mobile apps, and 3D games.",
+    specs: ["20 PUBLIC", "04 NDA"],
+    labelSide: "bottom",
+  },
+  {
+    id: 4,
+    index: "03",
+    code: "WP-03",
+    channel: "CH-03",
+    grid: "B-03",
+    label: "Careers",
+    codename: "SERVICE RECORD",
+    meta: "09 Roles",
+    href: "/#careers",
+    sectionKey: "careers",
+    image: "/images/menu/careers.webp",
+    x: 29,
+    y: 73,
+    elevation: "ELV 510M",
+    brief:
+      "Chronological deployment log spanning 9 engineering roles, tech lead posts, and game studios.",
+    specs: ["09 ROLES", "2021—2026"],
+    labelSide: "top",
   },
   {
     id: 5,
     index: "04",
-    label: "Contact",
+    code: "WP-04",
     channel: "CH-04",
+    grid: "C-04",
+    label: "Contact",
+    codename: "COMMS UPLINK",
+    meta: "Direct Comms",
     href: "/#contact",
-    image: "/images/contact.png",
+    sectionKey: "contact",
+    image: "/images/menu/contact.webp",
+    x: 70,
+    y: 75,
+    elevation: "ELV 260M",
+    brief:
+      "Direct encrypted channel for architecture consulting, full-stack systems, and game engineering.",
+    specs: ["UTC+7", "OPEN COMMS"],
+    labelSide: "top",
   },
 ] as const;
 
-const NAV_ITEMS = [
-  { id: 1, index: "00", label: "Home", meta: "CRT Viewport", href: "/#top", imageId: 1 },
-  { id: 2, index: "01", label: "About", meta: "Profile Spec", href: "/#about", imageId: 2 },
-  { id: 3, index: "02", label: "Projects", meta: "20 Systems", href: "/#projects", imageId: 3 },
-  { id: 4, index: "03", label: "Careers", meta: "09 Roles", href: "/#careers", imageId: 3 },
-  { id: 5, index: "04", label: "Contact", meta: "Direct Comms", href: "/#contact", imageId: 5 },
+const ROUTE_LINKS: readonly (readonly [number, number])[] = [
+  [1, 2],
+  [2, 3],
+  [3, 5],
+  [4, 5],
+  [1, 4],
+  [2, 4],
 ] as const;
 
 const SOCIAL_LINKS: ReadonlyArray<{
@@ -65,17 +166,83 @@ const SOCIAL_LINKS: ReadonlyArray<{
 
 interface NavMenuContentProps {
   isOpen: boolean;
+  openSession: number;
+  activeSection: string;
   onNavigate: () => void;
 }
 
-export function NavMenuContent({ isOpen, onNavigate }: NavMenuContentProps): React.JSX.Element {
-  const [activeNavId, setActiveNavId] = useState<number | null>(null);
+export function NavMenuContent({
+  isOpen,
+  openSession,
+  activeSection,
+  onNavigate,
+}: NavMenuContentProps): React.JSX.Element {
+  const router = useRouter();
+  const [selection, setSelection] = useState<{ session: number; id: number } | null>(null);
   const [activeSocial, setActiveSocial] = useState<string | null>(null);
 
-  const activeImageId = NAV_ITEMS.find((item) => item.id === activeNavId)?.imageId ?? null;
+  const currentSectionSector =
+    TACTICAL_SECTORS.find((sector) => sector.sectionKey === activeSection) ?? TACTICAL_SECTORS[0];
+  const lockedId =
+    selection && selection.session === openSession ? selection.id : currentSectionSector.id;
+  const lockedSector =
+    TACTICAL_SECTORS.find((sector) => sector.id === lockedId) ?? TACTICAL_SECTORS[0];
 
-  const handleMouseEnter = useCallback((id: number) => setActiveNavId(id), []);
-  const handleMouseLeave = useCallback(() => setActiveNavId(null), []);
+  const lockTarget = useCallback(
+    (id: number) => {
+      setSelection({ session: openSession, id });
+    },
+    [openSession]
+  );
+
+  /* Tactical keyboard navigation inside Sheet: ArrowUp/Down cycles waypoints, 0-4 direct lock, Enter deploys */
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopPropagation();
+        const curIdx = TACTICAL_SECTORS.findIndex((s) => s.id === lockedId);
+        const next = TACTICAL_SECTORS[(curIdx + 1) % TACTICAL_SECTORS.length];
+        lockTarget(next.id);
+        return;
+      }
+
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.stopPropagation();
+        const curIdx = TACTICAL_SECTORS.findIndex((s) => s.id === lockedId);
+        const prev =
+          TACTICAL_SECTORS[(curIdx - 1 + TACTICAL_SECTORS.length) % TACTICAL_SECTORS.length];
+        lockTarget(prev.id);
+        return;
+      }
+
+      if (e.key >= "0" && e.key <= "4") {
+        const idx = Number(e.key);
+        const target = TACTICAL_SECTORS[idx];
+        if (target) {
+          e.preventDefault();
+          lockTarget(target.id);
+        }
+        return;
+      }
+
+      if (e.key === "Enter") {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === "A" || activeTag === "BUTTON") return;
+        e.preventDefault();
+        onNavigate();
+        router.push(lockedSector.href);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [isOpen, lockTarget, lockedId, lockedSector.href, onNavigate, router]);
 
   return (
     <div className="bg-surface-deep text-foreground relative flex h-full w-full flex-col pt-16">
@@ -86,14 +253,16 @@ export function NavMenuContent({ isOpen, onNavigate }: NavMenuContentProps): Rea
       />
 
       <div className="border-border bg-surface-deep relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col min-[1200px]:border-x">
-        {/* Row 1: Unified full-width recessed header bar (guaranteed level across left & right) */}
+        {/* Row 1: Unified full-width recessed header bar */}
         <div className="border-border bg-surface-deep retro-hatch-header grid shrink-0 grid-cols-1 border-b font-mono text-[11px] tabular-nums lg:grid-cols-2">
           <div className="border-border hidden items-center justify-between gap-3 px-6 py-2.5 lg:flex lg:border-r">
             <span className="text-text-secondary inline-flex items-center gap-2">
               <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-              <span>CH-PREVIEW {"// WORKSPACE MONITORS"}</span>
+              <span>SATCOM {"// TACTICAL SECTOR MAP"}</span>
             </span>
-            <span className="text-muted-foreground">[04 FEEDS]</span>
+            <span className="text-muted-foreground">
+              [{String(TACTICAL_SECTORS.length).padStart(2, "0")} WAYPOINTS]
+            </span>
           </div>
 
           <div className="flex items-center justify-between gap-3 px-6 py-2.5 sm:px-10 lg:px-12">
@@ -102,111 +271,181 @@ export function NavMenuContent({ isOpen, onNavigate }: NavMenuContentProps): Rea
               <span>DIRECTORY {"// BOBOGENG.COM"}</span>
             </span>
             <span className="text-muted-foreground">
-              [{String(NAV_ITEMS.length).padStart(2, "0")} CHANNELS]
+              [{String(TACTICAL_SECTORS.length).padStart(2, "0")} CHANNELS]
             </span>
           </div>
         </div>
 
-        {/* Row 2: Split body — graphite Bayer shader + 2x2 monitor bay | structured nav directory */}
-        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-2">
-          {/* Left: Dark-grey monochrome Bayer dither shader + 2x2 chamfered CRT preview monitors */}
-          <div className="border-border relative hidden items-center justify-center overflow-hidden p-6 lg:flex lg:border-r xl:p-8">
-            <DitherBackdrop variant="graphite" />
+        {/* Row 2: Split body — COD Tactical Satcom Map + Recon Card | Structured Nav Directory */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:grid lg:grid-cols-2 lg:overflow-hidden">
+          {/* Left (Desktop): War Room Topographic Satcom Map + CRT Recon Intel Dossier */}
+          <div className="border-border bg-surface-deep relative hidden min-h-0 flex-col overflow-hidden lg:flex lg:border-r">
+            <TacticalSatcomMap
+              isOpen={isOpen}
+              sectors={TACTICAL_SECTORS}
+              lockedSector={lockedSector}
+              currentSectionId={currentSectionSector.id}
+              onLock={lockTarget}
+              onNavigate={onNavigate}
+            />
 
-            <div className="relative z-10 grid w-full max-w-[500px] grid-cols-2 gap-4">
-              {GALLERY_ITEMS.map((item, i) => (
-                <RevealClip
-                  key={item.id}
-                  isOpen={isOpen}
-                  openDelay={0.07 + i * 0.05}
-                  closeDelay={0.02 * (GALLERY_ITEMS.length - 1 - i)}
-                >
-                  <MenuMonitorCard
-                    item={item}
-                    isActive={activeImageId === item.id}
-                    onActivate={handleMouseEnter}
-                    onDeactivate={handleMouseLeave}
-                    onNavigate={onNavigate}
-                  />
-                </RevealClip>
-              ))}
-            </div>
+            <TacticalReconCard
+              sector={lockedSector}
+              isCurrentSection={lockedSector.id === currentSectionSector.id}
+              onNavigate={onNavigate}
+            />
           </div>
 
-          {/* Right: Structured Swiss hardware navigation directory */}
-          <nav
-            aria-label="Fullscreen menu"
-            className="bg-surface-deep flex flex-1 flex-col justify-center px-6 py-6 sm:px-10 lg:px-12"
-          >
-            <ul className="border-border divide-border divide-y border-y">
-              {NAV_ITEMS.map((item, i) => {
-                const isActive = activeNavId === item.id;
-                return (
-                  <li key={item.id}>
-                    <RevealClip
-                      isOpen={isOpen}
-                      openDelay={0.05 + i * 0.045}
-                      closeDelay={0.015 * (NAV_ITEMS.length - 1 - i)}
-                    >
-                      <Link
-                        href={item.href}
-                        className="focus-visible:ring-accent-orange group relative flex w-full items-center justify-between gap-4 py-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:py-3.5"
-                        onMouseEnter={() => handleMouseEnter(item.id)}
-                        onMouseLeave={handleMouseLeave}
-                        onFocus={() => handleMouseEnter(item.id)}
-                        onBlur={handleMouseLeave}
-                        onClick={onNavigate}
+          {/* Right: Compact Mobile Recon Preview + Structured Swiss Hardware Navigation Directory */}
+          <div className="bg-surface-deep flex flex-1 flex-col justify-between">
+            {/* Compact Mobile/Tablet Tactical Recon Briefing Strip (< lg) */}
+            <div className="border-border bg-card/65 flex flex-col gap-3 border-b px-6 py-3.5 sm:px-10 lg:hidden">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tabular-nums">
+                  {TACTICAL_SECTORS.map((sector) => {
+                    const isLocked = lockedSector.id === sector.id;
+                    return (
+                      <button
+                        key={sector.id}
+                        type="button"
+                        onClick={() => lockTarget(sector.id)}
+                        className={cn(
+                          "cursor-pointer border px-1.5 py-0.5 transition-colors duration-150",
+                          isLocked
+                            ? "border-accent-orange bg-accent-orange/15 text-accent-orange"
+                            : "border-border bg-surface-deep text-muted-foreground hover:text-foreground"
+                        )}
                       >
-                        {/* Subtle left active amber signal rail */}
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "bg-accent-orange absolute inset-y-2 left-0 w-0.5 transition-opacity duration-200",
-                            isActive ? "opacity-100" : "opacity-0"
-                          )}
-                        />
+                        {sector.index}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-muted-foreground font-mono text-[9.5px] uppercase tabular-nums">
+                  GRID {lockedSector.grid}
+                </span>
+              </div>
 
-                        <span className="inline-flex min-w-0 items-center gap-4 pl-3">
-                          <span
-                            className={cn(
-                              "font-mono text-xs tabular-nums transition-colors duration-150",
-                              isActive ? "text-accent-orange" : "text-muted-foreground"
-                            )}
-                          >
-                            {item.index}
-                          </span>
-                          <WavySplitText
-                            text={item.label}
-                            className="font-display block text-3xl leading-[1.18] font-semibold tracking-tight sm:text-4xl lg:text-[2.75rem]"
-                            isActive={isActive}
-                          />
-                        </span>
+              <div className="flex items-center gap-3.5">
+                <Link
+                  href={lockedSector.href}
+                  onClick={onNavigate}
+                  className="border-border-strong bg-surface-deep relative aspect-[4/3] w-20 shrink-0 overflow-hidden border"
+                >
+                  <Image
+                    key={`mob-${lockedSector.id}`}
+                    src={lockedSector.image}
+                    alt={lockedSector.label}
+                    fill
+                    loading="eager"
+                    sizes="96px"
+                    className="crt-tv-lock-in object-cover"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="crt-scanlines-subtle pointer-events-none absolute inset-0 opacity-55"
+                  />
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 font-mono text-[10px] tracking-[0.06em] uppercase tabular-nums">
+                    <span className="text-accent-orange">{lockedSector.code}</span>
+                    <span className="text-foreground truncate">
+                      {"// "}
+                      {lockedSector.codename}
+                    </span>
+                  </div>
+                  <p className="text-text-secondary mt-1 line-clamp-2 text-xs leading-snug">
+                    {lockedSector.brief}
+                  </p>
+                </div>
+              </div>
+            </div>
 
-                        <span className="flex shrink-0 items-center gap-3 pr-1">
+            <nav
+              aria-label="Fullscreen menu"
+              className="flex flex-1 flex-col justify-center px-6 py-5 sm:px-10 lg:px-12 lg:py-6"
+            >
+              <ul className="border-border divide-border divide-y border-y">
+                {TACTICAL_SECTORS.map((sector, i) => {
+                  const isLocked = lockedSector.id === sector.id;
+                  const isCurrent = currentSectionSector.id === sector.id;
+                  return (
+                    <li key={sector.id}>
+                      <RevealClip
+                        isOpen={isOpen}
+                        openDelay={0.05 + i * 0.045}
+                        closeDelay={0.015 * (TACTICAL_SECTORS.length - 1 - i)}
+                      >
+                        <Link
+                          href={sector.href}
+                          data-nav-channel={sector.index}
+                          data-nav-locked={isLocked ? "true" : "false"}
+                          aria-current={isCurrent ? "location" : undefined}
+                          className="focus-visible:ring-accent-orange group relative flex w-full items-center justify-between gap-4 py-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:py-3.5"
+                          onMouseEnter={() => lockTarget(sector.id)}
+                          onFocus={() => lockTarget(sector.id)}
+                          onClick={onNavigate}
+                        >
+                          {/* Subtle left active amber signal rail */}
                           <span
+                            aria-hidden="true"
                             className={cn(
-                              "hidden font-mono text-[11px] uppercase transition-colors duration-150 sm:inline",
-                              isActive ? "text-foreground" : "text-muted-foreground"
-                            )}
-                          >
-                            {item.meta}
-                          </span>
-                          <RetroArrowUpRight
-                            className={cn(
-                              "size-4 transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                              isActive
-                                ? "text-accent-orange translate-x-0.5 -translate-y-0.5"
-                                : "text-muted-foreground"
+                              "bg-accent-orange absolute inset-y-2 left-0 w-0.5 transition-opacity duration-200",
+                              isLocked ? "opacity-100" : "opacity-0"
                             )}
                           />
-                        </span>
-                      </Link>
-                    </RevealClip>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+
+                          <span className="inline-flex min-w-0 items-center gap-4 pl-3">
+                            <span
+                              className={cn(
+                                "font-mono text-xs tabular-nums transition-colors duration-150",
+                                isLocked ? "text-accent-orange" : "text-muted-foreground"
+                              )}
+                            >
+                              {sector.index}
+                            </span>
+                            <WavySplitText
+                              text={sector.label}
+                              className="font-display block text-3xl leading-[1.18] font-semibold tracking-tight sm:text-4xl lg:text-[2.75rem]"
+                              isActive={isLocked}
+                            />
+                          </span>
+
+                          <span className="flex shrink-0 items-center gap-3 pr-1">
+                            {isCurrent && (
+                              <span className="border-status-positive/35 bg-status-positive/10 text-status-positive hidden items-center gap-1.5 border px-1.5 py-0.5 font-mono text-[9px] tracking-[0.06em] uppercase sm:inline-flex">
+                                <span
+                                  aria-hidden="true"
+                                  className="bg-status-positive size-1.5 shrink-0"
+                                />
+                                <span>HERE</span>
+                              </span>
+                            )}
+                            <span
+                              className={cn(
+                                "hidden font-mono text-[11px] uppercase transition-colors duration-150 sm:inline",
+                                isLocked ? "text-foreground" : "text-muted-foreground"
+                              )}
+                            >
+                              {sector.meta}
+                            </span>
+                            <RetroArrowUpRight
+                              className={cn(
+                                "size-4 transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                                isLocked
+                                  ? "text-accent-orange translate-x-0.5 -translate-y-0.5"
+                                  : "text-muted-foreground"
+                              )}
+                            />
+                          </span>
+                        </Link>
+                      </RevealClip>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          </div>
         </div>
 
         {/* Row 3: Unified full-width recessed ruler + level bottom telemetry/comms bar */}
@@ -219,11 +458,11 @@ export function NavMenuContent({ isOpen, onNavigate }: NavMenuContentProps): Rea
           <div className="border-border grid grid-cols-1 border-t lg:grid-cols-2">
             <div className="border-border hidden h-11 items-center justify-between gap-4 px-6 font-mono text-[10px] leading-none tracking-[0.06em] uppercase lg:flex lg:border-r">
               <span className="text-muted-foreground leading-none">
-                SHADER {"// BAYER 4×4 GRAPHITE"}
+                [↑↓ / 0–4] TARGET · [ENTER] DEPLOY · [ESC] CLOSE
               </span>
-              <span className="text-text-secondary inline-flex items-center gap-1.5 leading-none">
+              <span className="text-text-secondary inline-flex items-center gap-1.5 leading-none tabular-nums">
                 <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                <span>SIGNAL LOCKED</span>
+                <span>LOCK // {lockedSector.code}</span>
               </span>
             </div>
 
@@ -261,8 +500,431 @@ export function NavMenuContent({ isOpen, onNavigate }: NavMenuContentProps): Rea
               </ul>
 
               <span className="text-muted-foreground hidden font-mono text-[11px] leading-none tabular-nums sm:inline">
-                DEPOK · UTC+7
+                6°S 107°E · UTC+7
               </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Call of Duty War Room / Satcom Topographic Tactical Map:
+ * - Abstract multi-elevation SVG terrain contours + 4x4 military grid (A-D / 01-04)
+ * - Vector sector route network lighting up in Amber around the active waypoint
+ * - Gliding corner-bracket Target Lock-On Reticle + horizontal/vertical crosshair axes
+ * - 5 interactive waypoints (00 Home -> 04 Contact) synced 2-way with right directory
+ */
+function TacticalSatcomMap({
+  isOpen,
+  sectors,
+  lockedSector,
+  currentSectionId,
+  onLock,
+  onNavigate,
+}: {
+  isOpen: boolean;
+  sectors: readonly TacticalSector[];
+  lockedSector: TacticalSector;
+  currentSectionId: number;
+  onLock: (id: number) => void;
+  onNavigate: () => void;
+}): React.JSX.Element {
+  const sectorById = (id: number): TacticalSector | undefined =>
+    sectors.find((sector) => sector.id === id);
+
+  return (
+    <div
+      data-tactical-map=""
+      data-locked-waypoint={lockedSector.code}
+      className="relative flex min-h-[260px] flex-1 flex-col overflow-hidden bg-[#080706]"
+    >
+      {/* Monochrome Bayer graphite ambient substrate */}
+      <DitherBackdrop variant="graphite" />
+
+      {/* Deep War Room radial vignette */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 75% 70% at 50% 48%, rgba(255, 102, 0, 0.055) 0%, rgba(8, 7, 6, 0.45) 62%, rgba(6, 5, 4, 0.88) 100%)",
+        }}
+      />
+
+      {/* Abstract Topographic Contour Terrain, Coordinate Grid, Radar Rings & Route Vectors */}
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 size-full"
+      >
+        {/* 4x4 Tactical Grid Lines */}
+        <g stroke="rgba(245, 240, 230, 0.065)" strokeWidth="0.22">
+          <line x1="25" y1="0" x2="25" y2="100" />
+          <line x1="50" y1="0" x2="50" y2="100" />
+          <line x1="75" y1="0" x2="75" y2="100" />
+          <line x1="0" y1="25" x2="100" y2="25" />
+          <line x1="0" y1="50" x2="100" y2="50" />
+          <line x1="0" y1="75" x2="100" y2="75" />
+        </g>
+
+        {/* Abstract Topographic Contour Ridges (100% privacy-neutral War Room elevation bands) */}
+        <g fill="none">
+          {/* Ridge 1 — Northwest Command Plateau */}
+          <path
+            d="M -6 14 C 12 8, 34 6, 48 16 C 60 25, 56 44, 38 48 C 18 52, 4 46, -6 38 Z"
+            stroke="rgba(245, 240, 230, 0.09)"
+            strokeWidth="0.28"
+          />
+          <path
+            d="M 2 18 C 16 12, 33 12, 44 19 C 52 25, 48 38, 34 41 C 18 44, 8 38, 2 30 Z"
+            stroke="rgba(245, 240, 230, 0.065)"
+            strokeWidth="0.22"
+          />
+          <path
+            d="M 10 23 C 20 18, 34 18, 40 23 C 45 27, 40 34, 29 35 C 18 36, 12 31, 10 23 Z"
+            stroke="rgba(255, 102, 0, 0.14)"
+            strokeWidth="0.24"
+          />
+
+          {/* Ridge 2 — Eastern Armory Peak */}
+          <path
+            d="M 60 12 C 74 6, 94 12, 106 26 C 110 42, 96 58, 78 56 C 62 54, 52 38, 56 24 Z"
+            stroke="rgba(245, 240, 230, 0.095)"
+            strokeWidth="0.28"
+          />
+          <path
+            d="M 67 19 C 78 14, 92 20, 96 31 C 99 42, 89 50, 77 48 C 66 46, 61 35, 64 25 Z"
+            stroke="rgba(245, 240, 230, 0.065)"
+            strokeWidth="0.22"
+          />
+          <path
+            d="M 74 26 C 81 23, 89 27, 90 34 C 90 40, 84 44, 77 42 C 71 40, 70 32, 74 26 Z"
+            stroke="rgba(255, 102, 0, 0.16)"
+            strokeWidth="0.24"
+          />
+
+          {/* Ridge 3 — Southern Service & Comms Basin */}
+          <path
+            d="M 6 62 C 26 54, 54 58, 76 62 C 92 65, 98 84, 86 96 C 64 104, 26 102, 10 92 C 0 84, -2 70, 6 62 Z"
+            stroke="rgba(245, 240, 230, 0.09)"
+            strokeWidth="0.28"
+          />
+          <path
+            d="M 16 68 C 32 62, 54 66, 72 68 C 84 70, 86 84, 74 90 C 56 96, 30 94, 18 86 C 12 80, 10 72, 16 68 Z"
+            stroke="rgba(245, 240, 230, 0.06)"
+            strokeWidth="0.22"
+          />
+          <path
+            d="M 22 72 C 30 67, 41 69, 44 76 C 46 82, 37 87, 27 84 C 19 82, 17 76, 22 72 Z"
+            stroke="rgba(255, 102, 0, 0.14)"
+            strokeWidth="0.24"
+          />
+        </g>
+
+        {/* Concentric Satcom Radar Range Rings */}
+        <g fill="none" stroke="rgba(245, 240, 230, 0.075)" strokeWidth="0.22">
+          <ellipse cx="50" cy="50" rx="22" ry="30" strokeDasharray="1.2 1.2" />
+          <ellipse cx="50" cy="50" rx="39" ry="46" strokeDasharray="0.8 1.6" />
+        </g>
+
+        {/* Tactical Route Vector Network connecting the 5 Waypoints */}
+        {ROUTE_LINKS.map(([fromId, toId]) => {
+          const from = sectorById(fromId);
+          const to = sectorById(toId);
+          if (!from || !to) return null;
+          const touchesLocked = from.id === lockedSector.id || to.id === lockedSector.id;
+          return (
+            <line
+              key={`${fromId}-${toId}`}
+              x1={from.x}
+              y1={from.y}
+              x2={to.x}
+              y2={to.y}
+              stroke={touchesLocked ? "rgba(255, 102, 0, 0.62)" : "rgba(245, 240, 230, 0.14)"}
+              strokeWidth={touchesLocked ? "0.38" : "0.24"}
+              strokeDasharray={touchesLocked ? "none" : "1.4 1.4"}
+              className="transition-[stroke,stroke-width] duration-300"
+            />
+          );
+        })}
+      </svg>
+
+      {/* Dynamic Gliding Target Lock-On Crosshair Axis Lines */}
+      <span
+        aria-hidden="true"
+        className="border-accent-orange/30 pointer-events-none absolute inset-x-0 border-t border-dashed transition-[top] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ top: `${lockedSector.y}%` }}
+      />
+      <span
+        aria-hidden="true"
+        className="border-accent-orange/30 pointer-events-none absolute inset-y-0 border-l border-dashed transition-[left] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ left: `${lockedSector.x}%` }}
+      />
+
+      {/* Top Tactical Map HUD Strip (Grid Coordinates & Active Lock Status) */}
+      <div className="pointer-events-none relative z-10 flex items-center justify-between px-4 pt-3 font-mono text-[9.5px] tracking-[0.08em] uppercase tabular-nums">
+        <span className="border-border bg-surface-deep/85 text-text-secondary inline-flex items-center gap-1.5 border px-2 py-0.5">
+          <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+          <span>GRID {lockedSector.grid}</span>
+          <span className="text-muted-foreground">· {lockedSector.elevation}</span>
+        </span>
+        <span className="border-border bg-surface-deep/85 text-muted-foreground inline-flex items-center gap-1.5 border px-2 py-0.5">
+          <span>N ↑</span>
+          <span className="text-accent-orange">TGT {lockedSector.code}</span>
+        </span>
+      </div>
+
+      {/* Edge Coordinate Sector Labels (A-D & 01-04) */}
+      <div
+        aria-hidden="true"
+        className="text-foreground/28 pointer-events-none absolute inset-x-0 bottom-1.5 z-10 grid grid-cols-4 px-2 font-mono text-[8.5px] tracking-[0.12em] tabular-nums"
+      >
+        <span className="text-center">SEC-A</span>
+        <span className="text-center">SEC-B</span>
+        <span className="text-center">SEC-C</span>
+        <span className="text-center">SEC-D</span>
+      </div>
+
+      {/* Gliding COD Target Lock-On Reticle (Corner Brackets + Snap Acquisition) */}
+      <div
+        aria-hidden="true"
+        data-target-reticle=""
+        className="pointer-events-none absolute z-20 size-11 -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ left: `${lockedSector.x}%`, top: `${lockedSector.y}%` }}
+      >
+        <div key={lockedSector.id} className="cod-reticle-acquire relative size-full">
+          <span className="border-accent-orange absolute top-0 left-0 size-2.5 border-t-2 border-l-2" />
+          <span className="border-accent-orange absolute top-0 right-0 size-2.5 border-t-2 border-r-2" />
+          <span className="border-accent-orange absolute bottom-0 left-0 size-2.5 border-b-2 border-l-2" />
+          <span className="border-accent-orange absolute right-0 bottom-0 size-2.5 border-r-2 border-b-2" />
+        </div>
+      </div>
+
+      {/* 5 Interactive Tactical Waypoints (WP-00 .. WP-04) */}
+      {sectors.map((sector, idx) => {
+        const isLocked = lockedSector.id === sector.id;
+        const isCurrent = currentSectionId === sector.id;
+        return (
+          <div
+            key={sector.id}
+            style={{
+              left: `${sector.x}%`,
+              top: `${sector.y}%`,
+              transitionDelay: isOpen ? `${80 + idx * 45}ms` : "0ms",
+            }}
+            className={cn(
+              "absolute z-30 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-250",
+              isOpen ? "opacity-100" : "opacity-0"
+            )}
+          >
+            <Link
+              href={sector.href}
+              data-map-waypoint={sector.code}
+              data-waypoint-locked={isLocked ? "true" : "false"}
+              aria-label={`Deploy to ${sector.index} ${sector.label} — ${sector.codename}`}
+              onMouseEnter={() => onLock(sector.id)}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(":focus-visible")) {
+                  onLock(sector.id);
+                }
+              }}
+              onClick={(e) => {
+                if (!isLocked) {
+                  e.preventDefault();
+                  onLock(sector.id);
+                  return;
+                }
+                onNavigate();
+              }}
+              className="group/wp focus-visible:ring-accent-orange relative flex size-7 cursor-pointer items-center justify-center outline-none focus-visible:ring-2"
+            >
+              {/* Expanding tactical radar ping on locked waypoint */}
+              {isLocked && (
+                <span
+                  aria-hidden="true"
+                  className="cod-waypoint-pulse border-accent-orange pointer-events-none absolute size-4 rotate-45 border"
+                />
+              )}
+
+              {/* Tactical Diamond Waypoint Core */}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "relative size-2.5 rotate-45 border transition-all duration-200",
+                  isLocked
+                    ? "border-accent-orange bg-accent-orange shadow-[0_0_12px_rgba(255,102,0,0.85)]"
+                    : isCurrent
+                      ? "border-status-positive bg-status-positive/35 group-hover/wp:border-accent-orange"
+                      : "border-foreground/60 bg-surface-deep group-hover/wp:border-accent-orange group-hover/wp:bg-accent-orange/35"
+                )}
+              />
+
+              {/* Compact Tactical Callsign Tag — clears the outer lock-on reticle brackets cleanly */}
+              <span
+                className={cn(
+                  "pointer-events-none absolute left-1/2 -translate-x-1/2 border px-1.5 py-0.5 font-mono text-[9px] leading-none whitespace-nowrap uppercase tabular-nums transition-all duration-200",
+                  sector.labelSide === "top" ? "bottom-full mb-3.5" : "top-full mt-3.5",
+                  isLocked
+                    ? "border-accent-orange bg-surface-deep text-foreground shadow-[2px_2px_0px_#060504]"
+                    : "border-border bg-surface-deep/90 text-text-secondary group-hover/wp:border-border-strong group-hover/wp:text-foreground"
+                )}
+              >
+                <span className={isLocked ? "text-accent-orange" : "text-muted-foreground"}>
+                  {sector.index}
+                </span>{" "}
+                {sector.label}
+                {isCurrent && (
+                  <span
+                    aria-hidden="true"
+                    className="bg-status-positive ml-1 inline-block size-1.5 align-middle"
+                  />
+                )}
+              </span>
+            </Link>
+          </div>
+        );
+      })}
+
+      {/* Subtle CRT scanlines across map glass */}
+      <div
+        aria-hidden="true"
+        className="crt-scanlines-subtle pointer-events-none absolute inset-0 z-10 opacity-35"
+      />
+    </div>
+  );
+}
+
+/**
+ * Tactical Recon Intel Dossier Card anchored below the Satcom Map:
+ * Displays the locked waypoint's CRT workspace recon feed (with signal lock-in animation),
+ * tactical briefing copy, telemetry chips, and direct DEPLOY action.
+ */
+function TacticalReconCard({
+  sector,
+  isCurrentSection,
+  onNavigate,
+}: {
+  sector: TacticalSector;
+  isCurrentSection: boolean;
+  onNavigate: () => void;
+}): React.JSX.Element {
+  return (
+    <div
+      data-recon-card={sector.code}
+      className="border-border bg-surface-deep relative z-20 shrink-0 border-t p-4 xl:p-5"
+    >
+      <div className="retro-chassis-shadow">
+        <div data-chamfer="sm" className="retro-chamfer-outer !bg-[rgba(255,102,0,0.45)]">
+          <div className="retro-chamfer-inner bg-card grid grid-cols-[156px_minmax(0,1fr)] gap-4 p-3 xl:grid-cols-[176px_minmax(0,1fr)] xl:p-3.5">
+            {/* Left: 4:3 CRT Recon Image Feed with Signal Lock-In & Scan Sweep */}
+            <Link
+              href={sector.href}
+              onClick={onNavigate}
+              aria-label={`Open ${sector.label} sector`}
+              className="border-border-strong bg-surface-deep group/feed relative aspect-[4/3] w-full overflow-hidden border"
+            >
+              <div key={sector.id} className="crt-tv-lock-in relative size-full">
+                <Image
+                  src={sector.image}
+                  alt={`${sector.label} — ${sector.codename}`}
+                  fill
+                  loading="eager"
+                  sizes="192px"
+                  className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/feed:scale-[1.04]"
+                />
+              </div>
+
+              {/* Brief amber phosphor sweep on channel switch */}
+              <div
+                key={`scan-${sector.id}`}
+                aria-hidden="true"
+                className="cod-recon-scan pointer-events-none absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-transparent via-[#ff6600]/45 to-transparent"
+              />
+
+              {/* CRT Scanlines + Corner Viewfinder Ticks */}
+              <div
+                aria-hidden="true"
+                className="crt-scanlines-subtle pointer-events-none absolute inset-0 opacity-50"
+              />
+              <span
+                aria-hidden="true"
+                className="border-foreground/45 pointer-events-none absolute top-1.5 left-1.5 size-2 border-t border-l"
+              />
+              <span
+                aria-hidden="true"
+                className="border-foreground/45 pointer-events-none absolute right-1.5 bottom-1.5 size-2 border-r border-b"
+              />
+              <span
+                aria-hidden="true"
+                className="bg-surface-deep/90 text-accent-orange border-border pointer-events-none absolute top-1.5 right-1.5 border px-1 py-0.5 font-mono text-[8.5px] leading-none tabular-nums"
+              >
+                {sector.channel}
+              </span>
+            </Link>
+
+            {/* Right: Tactical Briefing & Direct Deploy CTA */}
+            <div className="flex min-w-0 flex-col justify-between gap-2">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[9.5px] tracking-[0.07em] uppercase tabular-nums">
+                  <span className="text-accent-orange inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                    <span>
+                      {sector.code} {"// SEC-"}
+                      {sector.index}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1",
+                      isCurrentSection ? "text-status-positive" : "text-muted-foreground"
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-1.5 shrink-0",
+                        isCurrentSection ? "bg-status-positive" : "bg-foreground/35"
+                      )}
+                    />
+                    <span>{isCurrentSection ? "ACTIVE LOC" : "RECON LIVE"}</span>
+                  </span>
+                </div>
+
+                <h3 className="font-display text-foreground mt-1 truncate text-lg leading-tight font-semibold tracking-tight">
+                  {sector.codename}
+                </h3>
+
+                <p className="text-text-secondary mt-1 line-clamp-2 text-[11.5px] leading-relaxed">
+                  {sector.brief}
+                </p>
+              </div>
+
+              <div className="border-border flex items-center justify-between gap-2 border-t pt-2">
+                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] uppercase tabular-nums">
+                  {sector.specs.map((spec) => (
+                    <span
+                      key={spec}
+                      className="border-border bg-surface-deep text-text-secondary border px-1.5 py-0.5 leading-none"
+                    >
+                      {spec}
+                    </span>
+                  ))}
+                </div>
+
+                <Link
+                  href={sector.href}
+                  onClick={onNavigate}
+                  data-recon-deploy=""
+                  className="border-accent-orange/70 bg-accent-orange/12 text-accent-orange hover:bg-accent-orange hover:text-accent-orange-foreground focus-visible:ring-accent-orange inline-flex shrink-0 items-center gap-1 border px-2 py-1 font-mono text-[9.5px] font-medium tracking-[0.07em] uppercase transition-colors duration-150 outline-none focus-visible:ring-2"
+                >
+                  <span>DEPLOY</span>
+                  <RetroArrowUpRight className="size-3" />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -286,100 +948,6 @@ function SocialGlyph({
     case "youtube":
       return <RetroYouTubeIcon className={cls} />;
   }
-}
-
-function MenuMonitorCard({
-  item,
-  isActive,
-  onActivate,
-  onDeactivate,
-  onNavigate,
-}: {
-  item: (typeof GALLERY_ITEMS)[number];
-  isActive: boolean;
-  onActivate: (id: number) => void;
-  onDeactivate: () => void;
-  onNavigate: () => void;
-}): React.JSX.Element {
-  return (
-    <Link
-      href={item.href}
-      aria-label={`Jump to ${item.label}`}
-      onMouseEnter={() => onActivate(item.id)}
-      onMouseLeave={onDeactivate}
-      onFocus={() => onActivate(item.id)}
-      onBlur={onDeactivate}
-      onClick={onNavigate}
-      className="retro-chassis-shadow focus-visible:ring-accent-orange block outline-none focus-visible:ring-2"
-    >
-      <div
-        data-chamfer="sm"
-        className={cn("retro-chamfer-outer w-full", isActive && "!bg-[rgba(255,102,0,0.72)]")}
-      >
-        <div className="retro-chamfer-inner bg-card flex flex-col overflow-hidden">
-          {/* Compact CRT monitor header strip */}
-          <div className="border-border bg-surface-deep retro-hatch-header flex items-center justify-between gap-2 border-b px-2.5 py-1.5 pr-4 font-mono text-[10px] tabular-nums">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "size-1.5 shrink-0 transition-colors duration-200",
-                  isActive ? "bg-accent-orange" : "bg-foreground/35"
-                )}
-              />
-              <span
-                className={cn("truncate", isActive ? "text-foreground" : "text-text-secondary")}
-              >
-                {item.index} {"//"} {item.label.toUpperCase()}
-              </span>
-            </span>
-            <span className="text-muted-foreground shrink-0">{item.channel}</span>
-          </div>
-
-          {/* 4:3 CRT preview viewport */}
-          <div className="bg-surface-deep relative aspect-[4/3] w-full overflow-hidden">
-            <Image
-              src={item.image}
-              alt={item.label}
-              fill
-              sizes="(max-width: 1024px) 50vw, 240px"
-              className={cn(
-                "object-cover transition-[transform,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                isActive ? "scale-100 opacity-100" : "scale-[1.04] opacity-55"
-              )}
-            />
-            <div
-              aria-hidden="true"
-              className="crt-scanlines-subtle pointer-events-none absolute inset-0 opacity-55"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-              style={{
-                backgroundImage:
-                  "linear-gradient(135deg, rgba(245, 240, 230, 0.06) 0%, transparent 40%)",
-                opacity: isActive ? 1 : 0.4,
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="bg-accent-orange/15 pointer-events-none absolute inset-0 transition-opacity duration-300"
-              style={{ opacity: isActive ? 0.5 : 0 }}
-            />
-            {/* Corner viewfinder ticks */}
-            <span
-              aria-hidden="true"
-              className="border-foreground/35 pointer-events-none absolute top-2 left-2 size-2 border-t border-l"
-            />
-            <span
-              aria-hidden="true"
-              className="border-foreground/35 pointer-events-none absolute right-2 bottom-2 size-2 border-r border-b"
-            />
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
 }
 
 function RevealClip({
@@ -457,7 +1025,7 @@ const FG_WAVE_THICKNESS = 0.05;
  * Descender-safe animated wave split text:
  * When inactive, the orange bottom clip sits completely below y = 1.15 (> 1.0),
  * so descenders like the tail of "j" in "Projects" stay 100% pure phosphor white
- * until hovered.
+ * until hovered/locked.
  */
 function WavySplitText({
   text,

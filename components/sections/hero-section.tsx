@@ -157,7 +157,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
               <div className="flex flex-col gap-1.5">
                 <SpecBarcodeSvg className="text-foreground/35 h-3.5 w-20" />
                 <span className="text-muted-foreground font-mono text-[10px] tracking-[0.08em] uppercase tabular-nums">
-                  REV 2026 · 6°24&apos;S 106°49&apos;E
+                  REV 2026 · 6°S 107°E
                 </span>
               </div>
               <ContentRatedBadge className="w-[74px] shrink-0" />
@@ -251,7 +251,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
 
         <div className="text-muted-foreground hidden items-center gap-2 justify-self-end font-mono text-[11px] leading-none tabular-nums sm:inline-flex">
           <RegistrationStarSvg className="text-foreground/40 size-3.5" />
-          <span>6°24&apos;S 106°49&apos;E</span>
+          <span>6°S 107°E</span>
         </div>
       </div>
     </SectionFrame>

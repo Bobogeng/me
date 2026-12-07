@@ -1388,6 +1388,56 @@ html[data-boot-done="true"] {
   animation: crt-tv-osd-flash 0.56s steps(2, end) forwards;
 }
 
+/* COD Tactical Satcom Map reticle lock-on, waypoint radar ping & recon feed sweep */
+@keyframes cod-reticle-acquire {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.42);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cod-waypoint-pulse {
+  0% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes cod-recon-scan {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0, -10%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 110%, 0);
+  }
+}
+
+.cod-reticle-acquire {
+  animation: cod-reticle-acquire 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cod-waypoint-pulse {
+  animation: cod-waypoint-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cod-recon-scan {
+  animation: cod-recon-scan 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Keep continuous looping ambient effects paused, while preserving gentle non-vestibular scroll curtain & top-down reveals */
   .scroll-reveal[data-reveal="armed"][data-variant="blueprint-unfold"],
