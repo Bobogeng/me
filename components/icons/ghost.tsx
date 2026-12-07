@@ -2,7 +2,7 @@ import * as React from "react";
 import { memo, useId, type SVGProps } from "react";
 
 const bodyPath =
-  "m23.78,14.3c.15-.75.22-1.52.22-2.3,0-1.48-.27-2.9-.76-4.21-.98-2.62-2.85-4.8-5.24-6.18-1.77-1.02-3.81-1.6-6-1.6s-4.23.58-6,1.6C3.61,2.99,1.74,5.17.76,7.79c-.49,1.31-.76,2.73-.76,4.21,0,.79.08,1.56.22,2.3h23.55ZM15.02,5.4c.98-.82,2.43-.69,3.25.28s.69,2.43-.28,3.25-2.43.69-3.25-.28c-.82-.98-.69-2.43.28-3.25Zm-7.72-.53c1.27-.11,2.39.83,2.5,2.1.11,1.27-.83,2.39-2.1,2.5-1.27.11-2.39-.83-2.5-2.1s.83-2.39,2.1-2.5Z";
+  "m23.78,14.3c.15-.75.22-1.52.22-2.3,0-1.48-.27-2.9-.76-4.21-.98-2.62-2.85-4.8-5.24-6.18-1.77-1.02-3.81-1.6-6-1.6s-4.23.58-6,1.6C3.61,2.99,1.74,5.17.76,7.79c-.49,1.31-.76,2.73-.76,4.21,0,.79.08,1.56.22,2.3h23.56ZM15.02,5.4c.98-.82,2.43-.69,3.25.28s.69,2.43-.28,3.25-2.43.69-3.25-.28c-.82-.98-.69-2.43.28-3.25Zm-7.72-.53c1.27-.11,2.39.83,2.5,2.1.11,1.27-.83,2.39-2.1,2.5-1.27.11-2.39-.83-2.5-2.1s.83-2.39,2.1-2.5Z";
 
 /*
  * Static tail clip mask extended 2 SVG units upward into the solid torso
@@ -30,17 +30,17 @@ const SvgGhost = (props: SVGProps<SVGSVGElement>): React.JSX.Element => {
     >
       <defs>
         <clipPath id={clipId}>
-          <path d={maskPath} transform="translate(0.22, 14.15)" />
+          <path d={maskPath} transform="translate(0.22, 14.3)" />
         </clipPath>
       </defs>
 
       {/* Scrolling tails rendered behind the opaque body so the waist overlap is seamless */}
       <g clipPath={`url(#${clipId})`}>
         <g style={{ animation: "ghost-wave-bg 1s linear infinite" }} opacity="0.3">
-          <path fill="currentColor" d={tailWavePath} transform="translate(0, 14.15)" />
+          <path fill="currentColor" d={tailWavePath} transform="translate(0, 14.3)" />
         </g>
         <g style={{ animation: "ghost-wave 1s linear infinite" }}>
-          <path fill="currentColor" d={tailWavePath} transform="translate(0, 14.15)" />
+          <path fill="currentColor" d={tailWavePath} transform="translate(0, 14.3)" />
         </g>
       </g>
 
