@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import NumberFlow, { continuous } from "@number-flow/react";
 import Image from "next/image";
 import { RetroImageViewer } from "@/components/retro/retro-image-viewer";
+import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import type { PortfolioProject, ProjectGalleryItem } from "@/lib/content/schema";
 import { cn } from "@/lib/utils";
@@ -596,6 +597,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
   const [lockInId, setLockInId] = useState(0);
   const [preGlitchLevel, setPreGlitchLevel] = useState<Exclude<CrtGlitchLevel, "burst">>("idle");
   const [loadedSrcs, setLoadedSrcs] = useState<Record<string, string>>({});
+  const [thumbLoaded, setThumbLoaded] = useState<Record<string, boolean>>({});
 
   const [viewerOpen, setViewerOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -726,6 +728,26 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
     },
     [clearCrtTimers, count, resetAutoplayTimer]
   );
+
+  /* Track cached SSR slides immediately on hydration so loaders never stall */
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const raf = window.requestAnimationFrame(() => {
+      const imgs = vp.querySelectorAll<HTMLImageElement>("img[data-carousel-slide-src]");
+      const updates: Record<string, string> = {};
+      imgs.forEach((img) => {
+        const key = img.dataset.carouselSlideSrc;
+        if (key && img.complete && img.naturalWidth > 0) {
+          updates[key] = img.currentSrc || key;
+        }
+      });
+      if (Object.keys(updates).length > 0) {
+        setLoadedSrcs((prev) => ({ ...updates, ...prev }));
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [images]);
 
   /* Track carousel viewport visibility so autoplay runs only while on screen */
   useEffect(() => {
@@ -1124,6 +1146,12 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                     }}
                     className="relative flex aspect-[16/10] w-full shrink-0 cursor-pointer items-center justify-center overflow-hidden"
                   >
+                    <RetroMediaLoader
+                      visible={!loadedSrcs[item.src]}
+                      variant="stage"
+                      label={`BUFFERING SCREEN ${String(idx + 1).padStart(2, "0")}`}
+                      sublabel="CRT DECK // SYNCHRONIZING FEED"
+                    />
                     <Image
                       src={item.src}
                       alt={item.alt}
@@ -1132,13 +1160,22 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                       loading="eager"
                       sizes="(max-width: 1152px) 100vw, 1100px"
                       draggable={false}
+                      data-carousel-slide-src={item.src}
                       onLoad={(e) => {
                         const resolved = e.currentTarget.currentSrc || item.src;
                         setLoadedSrcs((prev) =>
                           prev[item.src] === resolved ? prev : { ...prev, [item.src]: resolved }
                         );
                       }}
-                      className="object-contain"
+                      onError={() => {
+                        setLoadedSrcs((prev) =>
+                          prev[item.src] ? prev : { ...prev, [item.src]: item.src }
+                        );
+                      }}
+                      className={cn(
+                        "object-contain transition-opacity duration-320 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        loadedSrcs[item.src] ? "opacity-100" : "opacity-0"
+                      )}
                     />
                   </div>
                 ))}
@@ -1451,13 +1488,34 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                           : "border-border hover:border-border-strong opacity-55 hover:opacity-100"
                       )}
                     >
+                      <RetroMediaLoader visible={!thumbLoaded[item.src]} variant="compact" />
                       <Image
+                        ref={(el) => {
+                          if (el?.complete && el.naturalWidth > 0 && !thumbLoaded[item.src]) {
+                            setThumbLoaded((prev) =>
+                              prev[item.src] ? prev : { ...prev, [item.src]: true }
+                            );
+                          }
+                        }}
                         src={item.src}
                         alt=""
                         aria-hidden="true"
                         fill
                         sizes="72px"
-                        className="object-cover object-top"
+                        onLoad={() =>
+                          setThumbLoaded((prev) =>
+                            prev[item.src] ? prev : { ...prev, [item.src]: true }
+                          )
+                        }
+                        onError={() =>
+                          setThumbLoaded((prev) =>
+                            prev[item.src] ? prev : { ...prev, [item.src]: true }
+                          )
+                        }
+                        className={cn(
+                          "object-cover object-top transition-opacity duration-250",
+                          thumbLoaded[item.src] ? "opacity-100" : "opacity-0"
+                        )}
                       />
                       <span
                         aria-hidden="true"

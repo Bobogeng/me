@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { cn } from "@/lib/utils";
 
@@ -40,9 +41,19 @@ export function DitheredPortrait({
 }: DitheredPortraitProps): React.JSX.Element {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const baseImgRef = useRef<HTMLImageElement | null>(null);
   const [inView, setInView] = useState(false);
+  const [baseLoaded, setBaseLoaded] = useState(false);
   const [rendered, setRendered] = useState(false);
   const [showSource, setShowSource] = useState(false);
+
+  /* Mark cached SSR portrait immediately loaded on hydration */
+  useEffect(() => {
+    const el = baseImgRef.current;
+    if (!el || !el.complete || el.naturalWidth <= 0) return;
+    const raf = window.requestAnimationFrame(() => setBaseLoaded(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [src]);
 
   /* Defer loading & Bayer dithering until #about approaches the viewport */
   useEffect(() => {
@@ -174,13 +185,27 @@ export function DitheredPortrait({
         onMouseEnter={() => setShowSource(true)}
         onMouseLeave={() => setShowSource(false)}
       >
+        {/* CRT signal acquisition loader shown while portrait downloads on cold load */}
+        <RetroMediaLoader
+          visible={!baseLoaded && !rendered}
+          variant="stage"
+          label="CAM-01 // LOADING"
+          sublabel="DECODING BAYER FEED"
+        />
+
         {/* Underlying warm monochrome portrait (visible on hover/toggle or before canvas draws) */}
         <Image
+          ref={baseImgRef}
           src={src}
           alt={alt}
           fill
           sizes="(max-width: 640px) 360px, 420px"
-          className="object-cover object-top brightness-90 contrast-110 grayscale"
+          onLoad={() => setBaseLoaded(true)}
+          onError={() => setBaseLoaded(true)}
+          className={cn(
+            "object-cover object-top brightness-90 contrast-110 grayscale transition-opacity duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            baseLoaded ? "opacity-100" : "opacity-0"
+          )}
           priority={false}
         />
 

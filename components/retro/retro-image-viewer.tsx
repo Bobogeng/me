@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import type { ProjectGalleryItem } from "@/lib/content/schema";
 import { cn } from "@/lib/utils";
 
@@ -83,16 +84,23 @@ function ViewerStage({
   const safeIndex =
     images.length > 0 ? ((index % images.length) + images.length) % images.length : 0;
   const image = images[safeIndex];
+  const imageSrc = image?.src ?? "";
   const [view, setView] = useState<ViewState>(FIT);
   const [eased, setEased] = useState(false);
   const [ratio, setRatio] = useState(1);
   const [grabbing, setGrabbing] = useState(false);
+  const [loadedMap, setLoadedMap] = useState<Record<string, boolean>>({});
+  const [thumbLoaded, setThumbLoaded] = useState<Record<string, boolean>>({});
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const viewRef = useRef(view);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchDistRef = useRef(0);
+
+  const markImageLoaded = useCallback((src: string) => {
+    setLoadedMap((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  }, []);
 
   useEffect(() => {
     viewRef.current = view;
@@ -102,8 +110,17 @@ function ViewerStage({
     const el = imageRef.current;
     if (el && el.naturalWidth > 0 && el.offsetWidth > 0) {
       setRatio(el.offsetWidth / el.naturalWidth);
+      if (imageSrc) markImageLoaded(imageSrc);
     }
-  }, []);
+  }, [imageSrc, markImageLoaded]);
+
+  /* Mark cached lightbox image loaded immediately on switch/open */
+  useEffect(() => {
+    const el = imageRef.current;
+    if (!imageSrc || !el || !el.complete || el.naturalWidth <= 0) return;
+    const raf = window.requestAnimationFrame(() => measure());
+    return () => window.cancelAnimationFrame(raf);
+  }, [imageSrc, measure]);
 
   const limits = useCallback(
     (scale: number, rotation: number) => {
@@ -500,6 +517,12 @@ function ViewerStage({
         onDoubleClick={onDoubleClick}
         className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden p-4 select-none sm:p-8"
       >
+        <RetroMediaLoader
+          visible={Boolean(image && !loadedMap[image.src])}
+          variant="stage"
+          label="INSPECT // LOADING HIGH-RES"
+          sublabel={`FRAME ${String(safeIndex + 1).padStart(2, "0")} // OPTICAL STAGE`}
+        />
         {image && (
           // eslint-disable-next-line @next/next/no-img-element -- dynamic naturalWidth measurement & GPU transform pan/zoom
           <img
@@ -508,11 +531,17 @@ function ViewerStage({
             alt={image.alt}
             draggable={false}
             onLoad={measure}
+            onError={() => markImageLoaded(image.src)}
             style={{
               transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale}) rotate(${view.rotation}deg)`,
-              transition: eased ? "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
+              transition: eased
+                ? "transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease-out"
+                : "opacity 280ms ease-out",
             }}
-            className="border-border-strong max-h-full max-w-full border object-contain shadow-[4px_4px_0px_#060504] will-change-transform"
+            className={cn(
+              "border-border-strong max-h-full max-w-full border object-contain shadow-[4px_4px_0px_#060504] will-change-transform",
+              loadedMap[image.src] ? "opacity-100" : "opacity-0"
+            )}
           />
         )}
 
@@ -569,12 +598,26 @@ function ViewerStage({
                       : "border-border hover:border-border-strong opacity-55 hover:opacity-100"
                   )}
                 >
+                  <RetroMediaLoader visible={!thumbLoaded[item.src]} variant="compact" />
                   {/* eslint-disable-next-line @next/next/no-img-element -- lightweight lightbox filmstrip thumbnail */}
                   <img
                     src={item.src}
                     alt=""
                     aria-hidden="true"
-                    className="size-full object-cover object-top"
+                    onLoad={() =>
+                      setThumbLoaded((prev) =>
+                        prev[item.src] ? prev : { ...prev, [item.src]: true }
+                      )
+                    }
+                    onError={() =>
+                      setThumbLoaded((prev) =>
+                        prev[item.src] ? prev : { ...prev, [item.src]: true }
+                      )
+                    }
+                    className={cn(
+                      "size-full object-cover object-top transition-opacity duration-250",
+                      thumbLoaded[item.src] ? "opacity-100" : "opacity-0"
+                    )}
                   />
                   <span
                     className={cn(

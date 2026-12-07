@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { RetroImageViewer } from "@/components/retro/retro-image-viewer";
+import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import type { PortfolioProject, ProjectCategory, ProjectGalleryItem } from "@/lib/content/schema";
 import { cn } from "@/lib/utils";
 
@@ -255,34 +256,48 @@ function RetroTwinWindowStage({
   defaultLayout: FrameOrientation;
 }): React.JSX.Element {
   const [orientations, setOrientations] = useState<Record<string, FrameOrientation>>({});
+  const [loadedMap, setLoadedMap] = useState<Record<string, boolean>>({});
   const frontImgRef = useRef<HTMLImageElement | null>(null);
   const backImgRef = useRef<HTMLImageElement | null>(null);
 
+  const markLoaded = useCallback((src: string): void => {
+    setLoadedMap((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  }, []);
+
   const registerOrientation = useCallback(
     (src: string, naturalWidth: number, naturalHeight: number): void => {
+      markLoaded(src);
       if (!naturalWidth || !naturalHeight) return;
       // Narrow portrait mobile/tray screens have aspect < 0.72; desktop pages & banners are >= 0.72
       const next: FrameOrientation = naturalWidth / naturalHeight < 0.72 ? "portrait" : "landscape";
       setOrientations((prev) => (prev[src] === next ? prev : { ...prev, [src]: next }));
     },
-    []
+    [markLoaded]
   );
 
   useEffect(() => {
     const f = frontImgRef.current;
-    if (f && f.complete && f.naturalWidth > 0) {
-      registerOrientation(frontSrc, f.naturalWidth, f.naturalHeight);
-    }
     const b = backImgRef.current;
-    if (b && b.complete && b.naturalWidth > 0) {
-      registerOrientation(backSrc, b.naturalWidth, b.naturalHeight);
-    }
+    const frontReady = Boolean(f && f.complete && f.naturalWidth > 0);
+    const backReady = Boolean(b && b.complete && b.naturalWidth > 0);
+    if (!frontReady && !backReady) return;
+    const raf = window.requestAnimationFrame(() => {
+      if (frontReady && f) {
+        registerOrientation(frontSrc, f.naturalWidth, f.naturalHeight);
+      }
+      if (backReady && b) {
+        registerOrientation(backSrc, b.naturalWidth, b.naturalHeight);
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [backSrc, frontSrc, registerOrientation]);
 
   const frontOrientation = orientations[frontSrc] ?? defaultLayout;
   const backOrientation = orientations[backSrc] ?? defaultLayout;
   const frontPortrait = frontOrientation === "portrait";
   const backPortrait = backOrientation === "portrait";
+  const frontLoaded = Boolean(loadedMap[frontSrc]);
+  const backLoaded = Boolean(loadedMap[backSrc]);
 
   return (
     <div className="bg-surface-deep relative h-full w-full overflow-hidden">
@@ -308,7 +323,13 @@ function RetroTwinWindowStage({
           </span>
         </div>
 
-        <div className="bg-surface-deep relative w-full flex-1 overflow-hidden">
+        <div
+          className={cn(
+            "bg-surface-deep relative w-full flex-1 overflow-hidden",
+            !backLoaded && !backPortrait && "aspect-[16/10]"
+          )}
+        >
+          <RetroMediaLoader visible={!backLoaded} variant="window" label="SYNC VIEW-02" />
           {/* eslint-disable-next-line @next/next/no-img-element -- exact natural width-fit prevents horizontal cropping across mixed aspect ratios */}
           <img
             ref={backImgRef}
@@ -324,7 +345,11 @@ function RetroTwinWindowStage({
                 e.currentTarget.naturalHeight
               )
             }
-            className="block h-auto w-full brightness-[0.88] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] select-none group-hover/media:scale-[1.015]"
+            onError={() => markLoaded(backSrc)}
+            className={cn(
+              "block h-auto w-full brightness-[0.88] transition-[transform,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] select-none group-hover/media:scale-[1.015]",
+              backLoaded ? "opacity-100" : "opacity-0"
+            )}
           />
           <div
             aria-hidden="true"
@@ -349,7 +374,13 @@ function RetroTwinWindowStage({
           <span className="text-muted-foreground truncate pl-2 font-mono text-[9px]">{slug}</span>
         </div>
 
-        <div className="bg-surface-deep relative w-full flex-1 overflow-hidden">
+        <div
+          className={cn(
+            "bg-surface-deep relative w-full flex-1 overflow-hidden",
+            !frontLoaded && !frontPortrait && "aspect-[16/10]"
+          )}
+        >
+          <RetroMediaLoader visible={!frontLoaded} variant="window" label="SYNC VIEW-01" />
           {/* eslint-disable-next-line @next/next/no-img-element -- exact natural width-fit prevents horizontal cropping across mixed aspect ratios */}
           <img
             ref={frontImgRef}
@@ -364,7 +395,11 @@ function RetroTwinWindowStage({
                 e.currentTarget.naturalHeight
               )
             }
-            className="block h-auto w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] select-none group-hover/media:scale-[1.015]"
+            onError={() => markLoaded(frontSrc)}
+            className={cn(
+              "block h-auto w-full transition-[transform,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] select-none group-hover/media:scale-[1.015]",
+              frontLoaded ? "opacity-100" : "opacity-0"
+            )}
           />
         </div>
       </div>
@@ -421,6 +456,7 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [thumbLoaded, setThumbLoaded] = useState<Record<string, boolean>>({});
 
   const safeIndex = activeIndex < images.length ? activeIndex : 0;
   const hasRealMedia = images.length > 0;
@@ -543,13 +579,34 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
                       : "border-border hover:border-border-strong opacity-55 hover:opacity-100"
                   )}
                 >
+                  <RetroMediaLoader visible={!thumbLoaded[item.src]} variant="compact" />
                   <Image
+                    ref={(el) => {
+                      if (el?.complete && el.naturalWidth > 0 && !thumbLoaded[item.src]) {
+                        setThumbLoaded((prev) =>
+                          prev[item.src] ? prev : { ...prev, [item.src]: true }
+                        );
+                      }
+                    }}
                     src={item.src}
                     alt=""
                     aria-hidden="true"
                     fill
                     sizes="64px"
-                    className="object-cover object-top"
+                    onLoad={() =>
+                      setThumbLoaded((prev) =>
+                        prev[item.src] ? prev : { ...prev, [item.src]: true }
+                      )
+                    }
+                    onError={() =>
+                      setThumbLoaded((prev) =>
+                        prev[item.src] ? prev : { ...prev, [item.src]: true }
+                      )
+                    }
+                    className={cn(
+                      "object-cover object-top transition-opacity duration-250",
+                      thumbLoaded[item.src] ? "opacity-100" : "opacity-0"
+                    )}
                   />
                   <span
                     aria-hidden="true"

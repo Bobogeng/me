@@ -10,6 +10,7 @@ import {
   RetroLinkedInIcon,
   RetroYouTubeIcon,
 } from "@/components/icons/retro-ui-icons";
+import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import { TopographyCanvas } from "@/components/retro/topography-canvas";
 import { RollingText } from "@/components/ui/rolling-text";
 import { cn } from "@/lib/utils";
@@ -186,6 +187,11 @@ export function NavMenuContent({
   const router = useRouter();
   const [selection, setSelection] = useState<{ session: number; id: number } | null>(null);
   const [activeSocial, setActiveSocial] = useState<string | null>(null);
+  const [loadedFeeds, setLoadedFeeds] = useState<Record<string, boolean>>({});
+
+  const markFeedLoaded = useCallback((src: string) => {
+    setLoadedFeeds((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  }, []);
 
   const currentSectionSector =
     TACTICAL_SECTORS.find((sector) => sector.sectionKey === activeSection) ?? TACTICAL_SECTORS[0];
@@ -298,6 +304,8 @@ export function NavMenuContent({
             <TacticalReconCard
               sector={lockedSector}
               isCurrentSection={lockedSector.id === currentSectionSector.id}
+              feedLoaded={Boolean(loadedFeeds[lockedSector.image])}
+              onFeedLoad={() => markFeedLoaded(lockedSector.image)}
               onNavigate={onNavigate}
             />
           </div>
@@ -338,6 +346,7 @@ export function NavMenuContent({
                   onClick={onNavigate}
                   className="border-border-strong bg-surface-deep relative aspect-[4/3] w-20 shrink-0 overflow-hidden border"
                 >
+                  <RetroMediaLoader visible={!loadedFeeds[lockedSector.image]} variant="compact" />
                   <Image
                     key={`mob-${lockedSector.id}`}
                     src={lockedSector.image}
@@ -345,7 +354,12 @@ export function NavMenuContent({
                     fill
                     loading="eager"
                     sizes="96px"
-                    className="crt-tv-lock-in object-cover"
+                    onLoad={() => markFeedLoaded(lockedSector.image)}
+                    onError={() => markFeedLoaded(lockedSector.image)}
+                    className={cn(
+                      "crt-tv-lock-in object-cover transition-opacity duration-250",
+                      loadedFeeds[lockedSector.image] ? "opacity-100" : "opacity-0"
+                    )}
                   />
                   <div
                     aria-hidden="true"
@@ -766,10 +780,14 @@ function TacticalSatcomMap({
 function TacticalReconCard({
   sector,
   isCurrentSection,
+  feedLoaded,
+  onFeedLoad,
   onNavigate,
 }: {
   sector: TacticalSector;
   isCurrentSection: boolean;
+  feedLoaded: boolean;
+  onFeedLoad: () => void;
   onNavigate: () => void;
 }): React.JSX.Element {
   return (
@@ -787,6 +805,7 @@ function TacticalReconCard({
               aria-label={`Open ${sector.label} sector`}
               className="border-border-strong bg-surface-deep group/feed relative aspect-[4/3] w-full overflow-hidden border"
             >
+              <RetroMediaLoader visible={!feedLoaded} variant="window" label="RECON SYNC" />
               <div key={sector.id} className="crt-tv-lock-in relative size-full">
                 <Image
                   src={sector.image}
@@ -794,7 +813,12 @@ function TacticalReconCard({
                   fill
                   loading="eager"
                   sizes="192px"
-                  className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/feed:scale-[1.04]"
+                  onLoad={onFeedLoad}
+                  onError={onFeedLoad}
+                  className={cn(
+                    "object-cover transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/feed:scale-[1.04]",
+                    feedLoaded ? "opacity-100" : "opacity-0"
+                  )}
                 />
               </div>
 
