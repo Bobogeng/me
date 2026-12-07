@@ -221,8 +221,12 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Flutter Clean Architecture · BLoC · Laravel · Next.js · GitLab CI",
     techStack: ["Flutter", "Dart", "Laravel", "Next.js", "React", "GitLab CI", "Firebase"],
-    previewImage: "/images/projects/sihris-platform/01-showcase.webp",
-    previewImageAlt: "SiHRIS HR management web landing page and mobile app showcase",
+    previewImage: "/images/projects/sihris-platform/01-hero-dark.webp",
+    previewImageAlt: "SiHRIS HR management public landing page in dark mode",
+    shots: {
+      front: "/images/projects/sihris-platform/01-hero-dark.webp",
+      back: "/images/projects/sihris-platform/02-features-dark.webp",
+    },
     credits: [
       { label: "Client", value: "PT. Amanah Karya Indonesia" },
       { label: "Role", value: "Fullstack & Solo Mobile Engineer" },
@@ -231,9 +235,14 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     links: [{ label: "Discuss project", href: "/#contact", kind: "live" }],
     gallery: [
       {
-        src: "/images/projects/sihris-platform/01-showcase.webp",
-        alt: "SiHRIS HR management landing page, pricing tiers, and Flutter ESS mobile preview",
-        caption: "01 // SiHRIS Public Showcase · Web Platform & Flutter ESS Mobile",
+        src: "/images/projects/sihris-platform/01-hero-dark.webp",
+        alt: "SiHRIS dark-mode public landing hero and web dashboard preview",
+        caption: "01 // SiHRIS Public Landing · Dark Mode Hero & Web Dashboard",
+      },
+      {
+        src: "/images/projects/sihris-platform/02-features-dark.webp",
+        alt: "SiHRIS comprehensive HR modules showcasing Flutter mobile attendance, time-off, and overtime",
+        caption: "02 // HR Feature Matrix · Flutter Mobile Attendance & Requests",
       },
     ],
     updatedAt: "2026-12-07T00:00:00.000Z",
@@ -289,8 +298,12 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Unity 6 URP · C# · Quick Draw Time-Slow · WebGL",
     techStack: ["Unity", "C#", "WebGL"],
-    previewImage: "/images/projects/craftboard-heroes/01-title.webp",
-    previewImageAlt: "Craftboard Heroes title screen",
+    previewImage: "/images/projects/craftboard-heroes/02-main-menu.webp",
+    previewImageAlt: "Craftboard Heroes 3D cardboard playground main menu",
+    shots: {
+      front: "/images/projects/craftboard-heroes/02-main-menu.webp",
+      back: "/images/projects/craftboard-heroes/03-combat.webp",
+    },
     credits: [
       { label: "Studio", value: "OnTable Studio" },
       { label: "Platform", value: "WebGL (HTML), Desktop" },
@@ -388,8 +401,12 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Unity URP · C# · DOTween · 2nd Place KMIPN VII",
     techStack: ["Unity", "C#", "Figma"],
-    previewImage: "/images/projects/ketik-mancing/01-title.webp",
-    previewImageAlt: "Ketik Mancing game cover artwork",
+    previewImage: "/images/projects/ketik-mancing/05-typing-to-fish.webp",
+    previewImageAlt: "Ketik Mancing active fishing and typing challenge gameplay",
+    shots: {
+      front: "/images/projects/ketik-mancing/05-typing-to-fish.webp",
+      back: "/images/projects/ketik-mancing/02-main-menu.webp",
+    },
     credits: [
       { label: "Award", value: "2nd Place KMIPN VII (2025)" },
       { label: "Studio", value: "OnTable Studio" },
@@ -568,13 +585,40 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
       "Docker",
       "Turborepo",
     ],
+    previewImage: "/images/projects/rakit-ai-platform/01-hero-dark.webp",
+    previewImageAlt: "Rakit AI modular workspace assembly board in dark mode",
+    shots: {
+      front: "/images/projects/rakit-ai-platform/01-hero-dark.webp",
+      back: "/images/projects/rakit-ai-platform/02-signin-dark.webp",
+    },
     credits: [
       { label: "Team", value: "Coding Folks" },
       { label: "Milestone", value: "Phases 1–3 Complete" },
       { label: "Year", value: "2026" },
     ],
     links: [{ label: "Architecture inquiry", href: "/#contact", kind: "case-study" }],
-    gallery: [],
+    gallery: [
+      {
+        src: "/images/projects/rakit-ai-platform/01-hero-dark.webp",
+        alt: "Rakit AI dark-mode landing hero with modular studio assembly board",
+        caption: "01 // Rakit AI · Modular Studio Assembly & Shared Core",
+      },
+      {
+        src: "/images/projects/rakit-ai-platform/02-signin-dark.webp",
+        alt: "Rakit AI dark-mode workspace authentication view",
+        caption: "02 // Workspace Authentication · Dark Grid UI",
+      },
+      {
+        src: "/images/projects/rakit-ai-platform/03-studios.webp",
+        alt: "Rakit AI Social, Product, Game, and Web & App studios architecture",
+        caption: "03 // Pluggable Studios & Shared Core Capabilities",
+      },
+      {
+        src: "/images/projects/rakit-ai-platform/04-workflow.webp",
+        alt: "Rakit AI four-step onboarding flow and self-host Docker Compose snippet",
+        caption: "04 // Onboarding Flow & Open-Core Self-Host CLI",
+      },
+    ],
     updatedAt: "2026-12-07T00:00:00.000Z",
   },
 
@@ -631,19 +675,38 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Offline-First PWA (<156 kB) · Hono · PostgreSQL 16 · Cloudflare R2",
     techStack: ["TypeScript", "PWA", "Hono", "PostgreSQL", "Cloudflare R2", "Tailwind CSS"],
-    previewImage: "/images/projects/teskra-studio/01-overview.webp",
-    previewImageAlt: "Teskra local-first fuse beads and pixel art studio overview",
+    previewImage: "/images/projects/teskra-studio/01-canvas-editor.webp",
+    previewImageAlt: "Teskra live dark-mode bead and pixel art canvas editor",
+    shots: {
+      front: "/images/projects/teskra-studio/01-canvas-editor.webp",
+      back: "/images/projects/teskra-studio/02-community.webp",
+    },
     credits: [
       { label: "Team", value: "Coding Folks" },
-      { label: "Release", value: "v3.5 + Community" },
+      { label: "Release", value: "v3.6 + Community" },
       { label: "Bundle", value: "< 156 kB gzip PWA" },
     ],
     links: [{ label: "Discuss project", href: "/#contact", kind: "case-study" }],
     gallery: [
       {
+        src: "/images/projects/teskra-studio/01-canvas-editor.webp",
+        alt: "Teskra live interactive 16x16 pixel and bead canvas with layer and RotSprite tools",
+        caption: "01 // Live Studio Canvas · Layers, Rulers & EPX 2× Tools",
+      },
+      {
+        src: "/images/projects/teskra-studio/02-community.webp",
+        alt: "Teskra Community pattern explorer with craft filters and remix counts",
+        caption: "02 // Komunitas Teskra · Curated Pattern Publishing & Remix",
+      },
+      {
+        src: "/images/projects/teskra-studio/03-studio-home.webp",
+        alt: "Teskra local-first workspace hub with templates and UMKM shop modules",
+        caption: "03 // Local Workspace Hub · Templates & UMKM Shop Tools",
+      },
+      {
         src: "/images/projects/teskra-studio/01-overview.webp",
-        alt: "Teskra bead pattern and pixel art studio showcase",
-        caption: "01 // Teskra v3.5 · Local-First Craft Pattern & Pixel Art Studio",
+        alt: "Teskra brand identity graphic",
+        caption: "04 // Teskra Brand Card · Coding Folks",
       },
     ],
     updatedAt: "2026-12-07T00:00:00.000Z",
@@ -699,8 +762,14 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Tauri 2 · Rust · React · TypeScript · MIT Open Source",
     techStack: ["Tauri", "Rust", "TypeScript", "React", "GitHub Actions"],
-    previewImage: "/images/projects/claude-switcher/01-cover.webp",
-    previewImageAlt: "Claude Switcher open-source Windows app banner",
+    previewImage: "/images/projects/claude-switcher/02-tray-dark.webp",
+    previewImageAlt:
+      "Claude Switcher dark Windows tray panel showing active accounts and live RAM meter",
+    shots: {
+      front: "/images/projects/claude-switcher/02-tray-dark.webp",
+      back: "/images/projects/claude-switcher/03-add-account.webp",
+      layout: "portrait",
+    },
     credits: [
       { label: "Team", value: "Coding Folks" },
       { label: "License", value: "MIT Open Source" },
@@ -715,24 +784,24 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     gallery: [
       {
-        src: "/images/projects/claude-switcher/01-cover.webp",
-        alt: "Claude Switcher social preview banner",
-        caption: "01 // Claude Switcher · Open Source by Coding Folks",
-      },
-      {
         src: "/images/projects/claude-switcher/02-tray-dark.webp",
         alt: "Claude Switcher dark tray panel showing active accounts and RAM meter",
-        caption: "02 // Dark Tray Panel · Active Slots & Live RAM Headroom",
+        caption: "01 // Dark Tray Panel · Active Slots & Live RAM Headroom",
       },
       {
         src: "/images/projects/claude-switcher/03-add-account.webp",
         alt: "Add account slot dialog in Claude Switcher",
-        caption: "03 // Isolated Account Slot Provisioning",
+        caption: "02 // Isolated Account Slot Provisioning",
       },
       {
         src: "/images/projects/claude-switcher/04-tray-light.webp",
         alt: "Claude Switcher light theme panel",
-        caption: "04 // Light Theme & Bilingual Switcher",
+        caption: "03 // Light Theme & Bilingual Switcher",
+      },
+      {
+        src: "/images/projects/claude-switcher/01-cover.webp",
+        alt: "Claude Switcher social preview banner",
+        caption: "04 // Claude Switcher · Open Source by Coding Folks",
       },
     ],
     updatedAt: "2026-12-07T00:00:00.000Z",
@@ -795,8 +864,13 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Flutter · Fastify 5 · Prisma 7 · PostgreSQL 16 · 58-Screen System",
     techStack: ["Flutter", "Fastify", "Prisma", "TypeScript", "PostgreSQL", "Figma"],
-    previewImage: "/images/projects/sakinahplan/01-cover.webp",
-    previewImageAlt: "SakinahPlan Buku Nikah design system brand cover",
+    previewImage: "/images/projects/sakinahplan/01-beranda-dark.webp",
+    previewImageAlt: "SakinahPlan dark-mode Beranda wedding countdown and shared savings dashboard",
+    shots: {
+      front: "/images/projects/sakinahplan/01-beranda-dark.webp",
+      back: "/images/projects/sakinahplan/02-keuangan-jago-dark.webp",
+      layout: "portrait",
+    },
     credits: [
       { label: "Team", value: "Coding Folks" },
       { label: "Design System", value: "58 Screens (Dark & Light)" },
@@ -805,24 +879,29 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     links: [{ label: "Project details", href: "/#contact", kind: "case-study" }],
     gallery: [
       {
-        src: "/images/projects/sakinahplan/01-cover.webp",
-        alt: "SakinahPlan brand identity inspired by green and maroon Buku Nikah",
-        caption: "01 // FigCraft Brand Cover · Buku Nikah Color Semantics",
+        src: "/images/projects/sakinahplan/01-beranda-dark.webp",
+        alt: "SakinahPlan dark-mode home screen showing akad countdown, savings progress, and CPP/CPW ratio",
+        caption: "01 // Beranda Dark · Akad Countdown & Shared Savings",
       },
       {
-        src: "/images/projects/sakinahplan/02-dark-onboarding.webp",
-        alt: "SakinahPlan dark mode onboarding, biometric PIN, and partner invite screens",
-        caption: "02 // Dark UI Flows · PIN Lock, Partner Invite & KUA Setup",
+        src: "/images/projects/sakinahplan/02-keuangan-jago-dark.webp",
+        alt: "SakinahPlan Kantong Jago shared wedding pockets and recent transaction ledger",
+        caption: "02 // Keuangan · Kantong Jago Shared Pockets",
       },
       {
-        src: "/images/projects/sakinahplan/03-dark-finance.webp",
-        alt: "SakinahPlan dark mode wedding budget, gold mahar, and savings dashboards",
-        caption: "03 // Dark UI Flows · Shared Budget, Mahar & Savings",
+        src: "/images/projects/sakinahplan/03-keuangan-bibit-dark.webp",
+        alt: "SakinahPlan Bibit investment portfolio and SBN yield tracker",
+        caption: "03 // Keuangan · Portofolio Bibit & SBN Tracking",
       },
       {
-        src: "/images/projects/sakinahplan/04-light-flows.webp",
-        alt: "SakinahPlan light mode mobile interface sheet",
-        caption: "04 // Light UI Flows · Complete Parity Screen Sheet",
+        src: "/images/projects/sakinahplan/04-onboarding-budget-dark.webp",
+        alt: "SakinahPlan onboarding budget target and CPP/CPW savings ratio slider",
+        caption: "04 // Onboarding · Target Budget & Ratio Calculator",
+      },
+      {
+        src: "/images/projects/sakinahplan/05-pin-biometric-dark.webp",
+        alt: "SakinahPlan dark-mode 6-digit PIN and biometric security lock screen",
+        caption: "05 // Security · 6-Digit PIN & Biometric Unlock",
       },
     ],
     updatedAt: "2026-12-07T00:00:00.000Z",
@@ -1043,8 +1122,12 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Unity 6 URP · C# · 2P Local Co-op · Global Game Jam '26",
     techStack: ["Unity", "C#"],
-    previewImage: "/images/projects/oxshiftgen/01-title.webp",
-    previewImageAlt: "OxShiftGen co-op game title screen",
+    previewImage: "/images/projects/oxshiftgen/02-carrying-canister.webp",
+    previewImageAlt: "OxShiftGen two-player co-op oxygen canister hauling gameplay",
+    shots: {
+      front: "/images/projects/oxshiftgen/02-carrying-canister.webp",
+      back: "/images/projects/oxshiftgen/01-title.webp",
+    },
     credits: [
       { label: "Studio", value: "OnTable Studio" },
       { label: "Event", value: "Global Game Jam '26" },
@@ -1133,6 +1216,10 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     techStack: ["React", "TypeScript", "Tailwind CSS", "Vite", "PWA"],
     previewImage: "/images/projects/colgate-vitamin-c-blast/01-title.webp",
     previewImageAlt: "Colgate 95% Vitamin C Blast booth game cover",
+    shots: {
+      front: "/images/projects/colgate-vitamin-c-blast/01-title.webp",
+      back: "/images/projects/colgate-vitamin-c-blast/03-gameplay-flow.webp",
+    },
     credits: [
       { label: "Client", value: "Colgate (via OnTable Studio)" },
       { label: "Hardware", value: '43" Portrait Android TV' },
@@ -1219,6 +1306,12 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Vite 8 · React 19 · TypeScript 6 · Bilingual CRT · 9-Module CMS",
     techStack: ["React", "TypeScript", "Tailwind CSS", "Vite", "SEO"],
+    previewImage: "/images/projects/ontable-studio-platform/01-admin-overview.webp",
+    previewImageAlt: "OnTable Studio 9-module Admin Desk dashboard overview",
+    shots: {
+      front: "/images/projects/ontable-studio-platform/01-admin-overview.webp",
+      back: "/images/projects/ontable-studio-platform/02-landing-hero.webp",
+    },
     credits: [
       { label: "Studio", value: "OnTable Studio" },
       { label: "Scope", value: "Public Web + 9-Module CMS" },
@@ -1231,7 +1324,23 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
         kind: "live",
       },
     ],
-    gallery: [],
+    gallery: [
+      {
+        src: "/images/projects/ontable-studio-platform/01-admin-overview.webp",
+        alt: "OnTable Studio Admin Desk telemetry overview with KPI cards and studio activity chart",
+        caption: "01 // OnTable Admin Desk · Telemetry KPIs & Activity Charts",
+      },
+      {
+        src: "/images/projects/ontable-studio-platform/02-landing-hero.webp",
+        alt: "OnTable Studio public bilingual landing page hero featuring Craftboard Heroes",
+        caption: "02 // OnTable Public Web · Bilingual Hero & Featured Deck",
+      },
+      {
+        src: "/images/projects/ontable-studio-platform/03-admin-cms.webp",
+        alt: "OnTable Admin CMS side-by-side English and Indonesian content editor",
+        caption: "03 // Bilingual Content Editor · EN / ID Side-by-Side CMS",
+      },
+    ],
     updatedAt: "2026-12-07T00:00:00.000Z",
   },
 
@@ -1293,8 +1402,12 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
       "PostgreSQL",
       "Docker",
     ],
-    previewImage: "/images/projects/coding-folks-platform/01-desktop-hero.webp",
-    previewImageAlt: "Coding Folks agency website hero showcase",
+    previewImage: "/images/projects/coding-folks-platform/01-hero.webp",
+    previewImageAlt: "Coding Folks agency website dark hero showcase",
+    shots: {
+      front: "/images/projects/coding-folks-platform/01-hero.webp",
+      back: "/images/projects/coding-folks-platform/02-services.webp",
+    },
     credits: [
       { label: "Team", value: "Coding Folks" },
       { label: "Scope", value: "Agency Web + Payload Hub CMS" },
@@ -1303,19 +1416,19 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     links: [{ label: "codingfolks.dev", href: "https://codingfolks.dev", kind: "live" }],
     gallery: [
       {
-        src: "/images/projects/coding-folks-platform/01-desktop-hero.webp",
+        src: "/images/projects/coding-folks-platform/01-hero.webp",
         alt: "Coding Folks desktop hero section with metrics strip",
         caption: "01 // Coding Folks · Desktop Hero & Engineering Metrics",
       },
       {
-        src: "/images/projects/coding-folks-platform/02-mobile-view.webp",
-        alt: "Coding Folks responsive mobile layout",
-        caption: "02 // Responsive Mobile Experience",
+        src: "/images/projects/coding-folks-platform/02-services.webp",
+        alt: "Coding Folks dark bento services showcase covering web, mobile, UI/UX, and APIs",
+        caption: "02 // Services Bento · Web, Mobile, UI/UX & API Integration",
       },
       {
-        src: "/images/projects/coding-folks-platform/03-brand-theme.webp",
-        alt: "Coding Folks official Google Chrome browser theme",
-        caption: "03 // Coding Folks Brand Chrome Theme",
+        src: "/images/projects/coding-folks-platform/03-design-system.webp",
+        alt: "Coding Folks design system tokens, color palette, and typography showcase",
+        caption: "03 // Design System · Reusable Tokens & Type Scale",
       },
     ],
     updatedAt: "2026-12-07T00:00:00.000Z",
@@ -1638,8 +1751,13 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Figma · Adobe Illustrator · 1st Place Astro 2022 UI Design",
     techStack: ["Figma", "Adobe Creative Suite", "UI Design", "Prototyping"],
-    previewImage: "/images/projects/expilon-mobile-ui/01-mockup.webp",
-    previewImageAlt: "Expilon dark emerald mobile app mockup",
+    previewImage: "/images/projects/expilon-mobile-ui/02-homepage.webp",
+    previewImageAlt: "Expilon dark emerald mobile app developer feed",
+    shots: {
+      front: "/images/projects/expilon-mobile-ui/02-homepage.webp",
+      back: "/images/projects/expilon-mobile-ui/03-search.webp",
+      layout: "portrait",
+    },
     credits: [
       { label: "Award", value: "1st Place · Astro 2022" },
       { label: "Deliverable", value: "Mobile UI + Brand Logo" },
@@ -1648,24 +1766,24 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     links: [{ label: "Discuss design", href: "/#contact", kind: "case-study" }],
     gallery: [
       {
-        src: "/images/projects/expilon-mobile-ui/01-mockup.webp",
-        alt: "Expilon isometric dark mobile mockup presentation",
-        caption: "01 // Expilon Presentation Mockup · 1st Place Astro 2022",
-      },
-      {
         src: "/images/projects/expilon-mobile-ui/02-homepage.webp",
         alt: "Expilon mobile homepage developer feed",
-        caption: "02 // Developer Stories & Code Portfolio Feed",
+        caption: "01 // Developer Stories & Code Portfolio Feed",
       },
       {
         src: "/images/projects/expilon-mobile-ui/03-search.webp",
         alt: "Expilon search and tag discovery screen",
-        caption: "03 // Search & Tech Tag Discovery",
+        caption: "02 // Search & Tech Tag Discovery",
       },
       {
         src: "/images/projects/expilon-mobile-ui/04-add-feeds.webp",
         alt: "Expilon add feed project composer screen",
-        caption: "04 // Project Post & Media Composer",
+        caption: "03 // Project Post & Media Composer",
+      },
+      {
+        src: "/images/projects/expilon-mobile-ui/01-mockup.webp",
+        alt: "Expilon isometric dark mobile mockup presentation",
+        caption: "04 // Expilon Presentation Mockup · 1st Place Astro 2022",
       },
     ],
     updatedAt: "2026-12-07T00:00:00.000Z",
@@ -1714,8 +1832,12 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Figma · Civic Health Data UI · 2nd Place Astro 2021 UI/UX",
     techStack: ["Figma", "UI Design", "Responsive Systems"],
-    previewImage: "/images/projects/covid-guide-ui/01-overview.webp",
-    previewImageAlt: "Covid Guide public health web design showcase",
+    previewImage: "/images/projects/covid-guide-ui/01-hero-stats.webp",
+    previewImageAlt: "Covid Guide dark-mode public health statistics dashboard hero",
+    shots: {
+      front: "/images/projects/covid-guide-ui/01-hero-stats.webp",
+      back: "/images/projects/covid-guide-ui/02-berita-dark.webp",
+    },
     credits: [
       { label: "Award", value: "2nd Place · Astro 2021" },
       { label: "Domain", value: "Civic Public Health UI" },
@@ -1724,9 +1846,24 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     links: [{ label: "Discuss design", href: "/#contact", kind: "case-study" }],
     gallery: [
       {
+        src: "/images/projects/covid-guide-ui/01-hero-stats.webp",
+        alt: "Covid Guide dark hero showing global statistics and live trend chart",
+        caption: "01 // Live Pandemic Telemetry & Trend Graph Hero",
+      },
+      {
+        src: "/images/projects/covid-guide-ui/02-berita-dark.webp",
+        alt: "Covid Guide curated Indonesian and global verified news cards",
+        caption: "02 // Verified Indonesia & World Health News",
+      },
+      {
+        src: "/images/projects/covid-guide-ui/03-vaksinasi-dark.webp",
+        alt: "Covid Guide regional vaccination booking listings across West Java and Jakarta",
+        caption: "03 // Regional Vaccination Schedule Listings",
+      },
+      {
         src: "/images/projects/covid-guide-ui/01-overview.webp",
         alt: "Covid Guide full web showcase covering live stats, news, 8-step guide, and vaccination schedules",
-        caption: "01 // Covid Guide Full Web Experience · 2nd Place Astro 2021",
+        caption: "04 // Full Overview Presentation · 2nd Place Astro 2021",
       },
     ],
     updatedAt: "2026-12-07T00:00:00.000Z",

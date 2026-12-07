@@ -90,6 +90,8 @@ export interface ProjectGalleryItem {
 export interface ProjectShots {
   front: string;
   back: string;
+  /** Portrait framing for mobile apps & vertical tray panels (defaults to landscape). */
+  layout?: "landscape" | "portrait";
 }
 
 export interface ProjectHighlight {

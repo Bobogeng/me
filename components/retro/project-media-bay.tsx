@@ -28,10 +28,34 @@ function ExpandIcon({ className }: { className?: string }): React.JSX.Element {
   );
 }
 
+/** Shared dark Amber CRT drafting-grid backdrop with warm bottom phosphor glow */
+function RetroStageBackdrop(): React.JSX.Element {
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-35"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(245, 240, 230, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(245, 240, 230, 0.06) 1px, transparent 1px)",
+          backgroundSize: "24px 24px",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 75% 70% at 50% 100%, rgba(255, 102, 0, 0.16) 0%, transparent 72%)",
+        }}
+      />
+    </>
+  );
+}
+
 /**
- * Category-tailored dark Amber CRT dual-window schematic placeholder
- * (inspired by Coding Folks' WebWindows fallback) rendered cleanly until
- * real thumbnails/screenshots are uploaded via CMS.
+ * Category-tailored dark Amber CRT dual-window schematic fallback
+ * (used for NDA enterprise ERP modules without public UI captures).
  */
 function RetroSchematicPreview({
   category,
@@ -42,33 +66,14 @@ function RetroSchematicPreview({
 }): React.JSX.Element {
   return (
     <div className="bg-surface-deep relative h-full w-full overflow-hidden">
-      {/* Subtle 24px technical drafting grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-35"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(245, 240, 230, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(245, 240, 230, 0.06) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
-
-      {/* Warm ambient amber wash at bottom edge echoing Coding Folks slide glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 75% 70% at 50% 100%, rgba(255, 102, 0, 0.14) 0%, transparent 72%)",
-        }}
-      />
+      <RetroStageBackdrop />
 
       {/* Back staggered hardware window (top-right) */}
       <div
         aria-hidden="true"
-        className="border-border-strong/70 bg-card/90 absolute top-[10%] right-[8%] h-[68%] w-[58%] border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:translate-x-1 group-hover/media:-translate-y-0.5"
+        className="border-border-strong/70 bg-card/90 absolute top-[10%] right-[7%] flex h-[68%] w-[58%] flex-col border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:translate-x-1 group-hover/media:-translate-y-0.5"
       >
-        <div className="border-border bg-surface-deep flex items-center justify-between border-b px-2.5 py-1.5">
+        <div className="border-border bg-surface-deep flex shrink-0 items-center justify-between border-b px-2.5 py-1.5">
           <div className="flex items-center gap-1">
             <span className="bg-foreground/30 size-1.5" />
             <span className="bg-foreground/20 size-1.5" />
@@ -100,11 +105,11 @@ function RetroSchematicPreview({
       <div
         aria-hidden="true"
         className={cn(
-          "border-border-strong bg-surface-deep/98 absolute bottom-[-6%] left-[8%] border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:-translate-x-1 group-hover/media:-translate-y-1",
+          "border-border-strong bg-surface-deep/98 absolute bottom-[-6%] left-[7%] flex flex-col border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:-translate-x-1 group-hover/media:-translate-y-1",
           category === "Mobile" ? "h-[78%] w-[38%]" : "h-[68%] w-[60%]"
         )}
       >
-        <div className="border-border bg-card flex items-center justify-between border-b px-2.5 py-1.5">
+        <div className="border-border bg-card flex shrink-0 items-center justify-between border-b px-2.5 py-1.5">
           <span className="text-accent-orange font-mono text-[9px] uppercase">
             {category === "Mobile" ? "APP" : "VIEW-01"}
           </span>
@@ -221,21 +226,133 @@ function RetroSchematicPreview({
         className="border-foreground/30 pointer-events-none absolute right-2.5 bottom-2.5 size-2 border-r border-b"
       />
 
-      {/* CMS-ready badge with exact required cover resolution */}
+      {/* NDA architecture telemetry badge */}
       <span className="border-border bg-surface-deep/90 text-muted-foreground absolute right-2.5 bottom-2.5 border px-2 py-0.5 font-mono text-[9px] tracking-[0.06em] uppercase tabular-nums">
-        1600×1000 · 16:10 · CMS READY
+        ENTERPRISE · NDA SCHEMATIC
       </span>
     </div>
   );
 }
 
 /**
- * Unified CMS-ready project visual showcase bay (inspired by Coding Folks'
- * WebWindows + ScreenCarousel + ImageViewer):
- * - Renders twin staggered windows when `project.shots` is set on grid cards
- * - Renders main CRT screen + clickable filmstrip when `project.gallery` has multiple images
- * - Clicking any screenshot opens the full-screen zoom/pan/rotate RetroImageViewer
- * - Automatically displays a tailored Amber CRT dual-window schematic until CMS images arrive
+ * Twin Staggered Amber CRT Hardware Windows framing real screenshots
+ * (unifies Coding Folks' WebWindows overlapping showcase with Bobogeng's
+ * dark drafting grid, warm amber glow, and retro hardware window headers).
+ */
+function RetroTwinWindowStage({
+  frontSrc,
+  backSrc,
+  category,
+  slug,
+  layout,
+  variant,
+}: {
+  frontSrc: string;
+  backSrc: string;
+  category: ProjectCategory;
+  slug: string;
+  layout: "landscape" | "portrait";
+  variant: "featured" | "card";
+}): React.JSX.Element {
+  const isPortrait = layout === "portrait";
+  const frontSizes =
+    variant === "featured"
+      ? isPortrait
+        ? "(max-width: 1024px) 45vw, 260px"
+        : "(max-width: 1024px) 68vw, 390px"
+      : isPortrait
+        ? "(max-width: 768px) 44vw, 240px"
+        : "(max-width: 768px) 64vw, 350px";
+
+  return (
+    <div className="bg-surface-deep relative h-full w-full overflow-hidden">
+      <RetroStageBackdrop />
+
+      {/* Back staggered hardware window (top-right) with preserved retro bezel header */}
+      <div
+        className={cn(
+          "border-border-strong/75 bg-card absolute flex flex-col overflow-hidden border shadow-[5px_5px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:translate-x-1 group-hover/media:-translate-y-0.5",
+          isPortrait
+            ? "top-[7%] right-[13%] h-[80%] w-[41%]"
+            : "top-[10%] right-[6%] h-[68%] w-[60%]"
+        )}
+      >
+        <div className="border-border bg-surface-deep flex h-6 shrink-0 items-center justify-between border-b px-2.5">
+          <div className="flex items-center gap-1">
+            <span className="bg-foreground/30 size-1.5" />
+            <span className="bg-foreground/20 size-1.5" />
+            <span className="bg-accent-orange/80 size-1.5" />
+          </div>
+          <span className="text-muted-foreground truncate pl-2 font-mono text-[9px] uppercase">
+            {category} {"// VIEW-02"}
+          </span>
+        </div>
+
+        <div className="bg-surface-deep relative flex-1 overflow-hidden">
+          <Image
+            src={backSrc}
+            alt=""
+            aria-hidden="true"
+            fill
+            sizes={frontSizes}
+            className="object-cover object-top brightness-[0.88] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.02]"
+          />
+          <div
+            aria-hidden="true"
+            className="bg-surface-deep/20 pointer-events-none absolute inset-0"
+          />
+        </div>
+      </div>
+
+      {/* Front staggered hardware window (bottom-left) with preserved retro bezel header */}
+      <div
+        className={cn(
+          "border-border-strong bg-surface-deep absolute z-10 flex flex-col overflow-hidden border shadow-[6px_6px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:-translate-x-1 group-hover/media:-translate-y-1",
+          isPortrait
+            ? "bottom-[-5%] left-[12%] h-[82%] w-[43%]"
+            : "bottom-[-4%] left-[6%] h-[69%] w-[63%]"
+        )}
+      >
+        <div className="border-border bg-card flex h-6 shrink-0 items-center justify-between border-b px-2.5">
+          <span className="text-accent-orange shrink-0 font-mono text-[9px] uppercase">
+            {isPortrait ? "APP" : "VIEW-01"}
+          </span>
+          <span className="text-muted-foreground truncate pl-2 font-mono text-[9px]">{slug}</span>
+        </div>
+
+        <div className="bg-surface-deep relative flex-1 overflow-hidden">
+          <Image
+            src={frontSrc}
+            alt=""
+            aria-hidden="true"
+            fill
+            sizes={frontSizes}
+            className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.02]"
+          />
+        </div>
+      </div>
+
+      {/* Subtle atmospheric edge vignette tying both windows cleanly into the dark CRT frame */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10"
+        style={{
+          backgroundImage:
+            "linear-gradient(to bottom, rgba(11, 10, 9, 0.22), transparent 24%), radial-gradient(ellipse at 50% 95%, transparent 55%, rgba(11, 10, 9, 0.34) 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Unified Amber CRT project visual showcase bay:
+ * - Always renders the consistent Twin Staggered Hardware Window stage (with preserved
+ *   retro window headers, drafting grid, and warm bottom phosphor glow) on BOTH featured
+ *   and grid cards whenever real screenshots exist.
+ * - Clicking filmstrip thumbnails dynamically cycles VIEW-01 (front) & VIEW-02 (back).
+ * - Clicking the viewport or SHOTS button opens the full-screen RetroImageViewer lightbox.
+ * - Falls back seamlessly to the matching RetroSchematicPreview for NDA ERP systems.
  */
 export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): React.JSX.Element {
   const images = useMemo<ProjectGalleryItem[]>(() => {
@@ -267,9 +384,15 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
   const [viewerOpen, setViewerOpen] = useState(false);
 
   const safeIndex = activeIndex < images.length ? activeIndex : 0;
-  const activeImage = images[safeIndex];
   const hasRealMedia = images.length > 0;
-  const showTwinWindows = variant === "card" && Boolean(project.shots);
+
+  const frontSrc =
+    safeIndex === 0 && project.shots ? project.shots.front : (images[safeIndex]?.src ?? "");
+  const backSrc =
+    safeIndex === 0 && project.shots
+      ? project.shots.back
+      : (images[(safeIndex + 1) % Math.max(1, images.length)]?.src ?? frontSrc);
+  const windowLayout = project.shots?.layout ?? "landscape";
 
   const openViewerAt = (idx: number): void => {
     setActiveIndex(idx);
@@ -283,7 +406,7 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
         className={cn(
           "bg-surface-deep relative w-full overflow-hidden",
           variant === "featured"
-            ? "min-h-[240px] flex-1 lg:min-h-[296px]"
+            ? "aspect-[16/10] lg:aspect-auto lg:min-h-[320px] lg:flex-1"
             : "border-border aspect-[16/10] border-b"
         )}
       >
@@ -295,100 +418,58 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
               aria-label={`Inspect ${project.title} screenshots (${images.length} available)`}
               className="focus-visible:ring-accent-orange absolute inset-0 block h-full w-full cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
             >
-              {showTwinWindows && project.shots ? (
-                /* Coding Folks-style twin staggered screenshot windows on dark CRT stage */
-                <div className="bg-surface-deep relative h-full w-full overflow-hidden">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
-                    style={{
-                      backgroundImage:
-                        "radial-gradient(ellipse 75% 70% at 50% 100%, rgba(255, 102, 0, 0.18) 0%, transparent 72%)",
-                    }}
-                  />
-                  {/* Back window */}
-                  <div className="border-border-strong/70 bg-card absolute top-[8%] right-[7%] h-[74%] w-[58%] overflow-hidden border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:translate-x-1 group-hover/media:-translate-y-0.5">
-                    <Image
-                      src={project.shots.back}
-                      alt=""
-                      aria-hidden="true"
-                      fill
-                      sizes="(max-width: 768px) 60vw, 320px"
-                      className="object-cover object-top"
-                    />
-                  </div>
-                  {/* Front window */}
-                  <div className="border-border-strong bg-surface-deep absolute bottom-[-6%] left-[7%] h-[74%] w-[60%] overflow-hidden border shadow-[4px_4px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:-translate-x-1 group-hover/media:-translate-y-1">
-                    <Image
-                      src={project.shots.front}
-                      alt=""
-                      aria-hidden="true"
-                      fill
-                      sizes="(max-width: 768px) 60vw, 320px"
-                      className="object-cover object-top"
-                    />
-                  </div>
-                </div>
-              ) : (
-                activeImage && (
-                  <Image
-                    src={activeImage.src}
-                    alt=""
-                    aria-hidden="true"
-                    fill
-                    sizes={
-                      variant === "featured"
-                        ? "(max-width: 1024px) 100vw, 560px"
-                        : "(max-width: 768px) 100vw, 520px"
-                    }
-                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.03]"
-                  />
-                )
-              )}
+              <RetroTwinWindowStage
+                frontSrc={frontSrc}
+                backSrc={backSrc}
+                category={project.category}
+                slug={project.slug}
+                layout={windowLayout}
+                variant={variant}
+              />
 
               {/* CRT scanlines + diagonal glass glare sheen */}
               <div
                 aria-hidden="true"
-                className="crt-scanlines-subtle pointer-events-none absolute inset-0 opacity-55"
+                className="crt-scanlines-subtle pointer-events-none absolute inset-0 z-20 opacity-45"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px_rgba(0,0,0,0.42)]"
+                className="pointer-events-none absolute inset-0 z-20 shadow-[inset_0_0_24px_rgba(0,0,0,0.42)]"
                 style={{
                   backgroundImage:
-                    "linear-gradient(135deg, rgba(245, 240, 230, 0.06) 0%, transparent 40%)",
+                    "linear-gradient(135deg, rgba(245, 240, 230, 0.05) 0%, transparent 38%)",
                 }}
               />
 
-              {/* Viewfinder corner reticles tucked along outer edge so pills never overlap */}
+              {/* Viewfinder corner reticles tucked along outer edge */}
               <span
                 aria-hidden="true"
-                className="border-foreground/45 pointer-events-none absolute top-2 left-2 size-2 border-t border-l"
+                className="border-foreground/35 pointer-events-none absolute top-2 left-2 z-20 size-2 border-t border-l"
               />
               <span
                 aria-hidden="true"
-                className="border-foreground/45 pointer-events-none absolute top-2 right-2 size-2 border-t border-r"
+                className="border-foreground/35 pointer-events-none absolute top-2 right-2 z-20 size-2 border-t border-r"
               />
               <span
                 aria-hidden="true"
-                className="border-foreground/45 pointer-events-none absolute bottom-2 left-2 size-2 border-b border-l"
+                className="border-foreground/35 pointer-events-none absolute bottom-2 left-2 z-20 size-2 border-b border-l"
               />
               <span
                 aria-hidden="true"
-                className="border-foreground/45 pointer-events-none absolute right-2 bottom-2 size-2 border-r border-b"
+                className="border-foreground/35 pointer-events-none absolute right-2 bottom-2 z-20 size-2 border-r border-b"
               />
 
-              {/* Top-right inspect / lightbox trigger pill */}
-              <span className="border-border-strong bg-surface-deep/90 text-text-secondary group-hover/media:border-accent-orange group-hover/media:text-foreground absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] transition-colors duration-150">
+              {/* Bottom-right inspect pill — sits cleanly below back window with zero header overlap */}
+              <span className="border-border-strong bg-surface-deep/92 text-text-secondary group-hover/media:border-accent-orange group-hover/media:text-foreground absolute right-2.5 bottom-2.5 z-20 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] transition-colors duration-150">
                 <ExpandIcon className="text-accent-orange size-3" />
                 <span>INSPECT</span>
               </span>
             </button>
 
-            {/* Non-interactive telemetry & caption overlays outside button for clean accessible name */}
+            {/* Top-left telemetry counter — sits cleanly above front window with zero overlap */}
             <span
               aria-hidden="true"
-              className="border-border-strong bg-surface-deep/90 text-foreground pointer-events-none absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] tabular-nums"
+              className="border-border-strong bg-surface-deep/92 text-foreground pointer-events-none absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] tabular-nums"
             >
               <span className="bg-accent-orange size-1.5 shrink-0" />
               <span>
@@ -396,15 +477,6 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
                 {String(images.length).padStart(2, "0")}
               </span>
             </span>
-
-            {activeImage?.caption && variant === "featured" && (
-              <span
-                aria-hidden="true"
-                className="border-border bg-surface-deep/90 text-text-secondary pointer-events-none absolute right-3.5 bottom-3.5 left-3.5 truncate border px-2.5 py-1 font-mono text-[10px]"
-              >
-                {activeImage.caption}
-              </span>
-            )}
           </>
         ) : (
           <div className="absolute inset-0">
@@ -439,7 +511,7 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
                     aria-hidden="true"
                     fill
                     sizes="64px"
-                    className="object-cover"
+                    className="object-cover object-top"
                   />
                   <span
                     aria-hidden="true"
