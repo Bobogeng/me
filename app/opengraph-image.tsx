@@ -310,7 +310,7 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
                   ) : null}
                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                     <OgCorePillarIcon name={tech} />
-                    <span>{tech}</span>
+                    <span style={{ lineHeight: 1, paddingTop: "1px" }}>{tech}</span>
                   </div>
                 </div>
               ))}

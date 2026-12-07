@@ -131,7 +131,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
             {/* Subtle technical stack footer inside viewport */}
             <div
               style={{ "--he-delay": "425ms", "--he-dur": "440ms" } as CSSProperties}
-              className="hero-enter-drop text-muted-foreground mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[11px] tracking-[0.06em] uppercase"
+              className="hero-enter-drop text-muted-foreground mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[11px] leading-none tracking-[0.06em] uppercase"
             >
               {CORE_PILLARS.map((item, idx) => (
                 <span key={item} className="inline-flex items-center gap-3">
@@ -143,7 +143,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
                       name={item}
                       className="text-foreground/75 group-hover/pillar:text-accent-orange h-3 w-3 shrink-0 transition-colors duration-150"
                     />
-                    <span>{item}</span>
+                    <span className="translate-y-px leading-none">{item}</span>
                   </span>
                 </span>
               ))}
