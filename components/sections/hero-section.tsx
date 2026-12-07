@@ -129,7 +129,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
 
             {/* Subtle technical stack footer inside viewport */}
             <div
-              style={{ "--he-delay": "410ms", "--he-dur": "460ms" } as CSSProperties}
+              style={{ "--he-delay": "425ms", "--he-dur": "440ms" } as CSSProperties}
               className="hero-enter-drop text-muted-foreground mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] tracking-[0.06em] uppercase"
             >
               <RegistrationStarSvg className="text-foreground/45 size-3.5 shrink-0" />
@@ -144,7 +144,10 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
             </div>
 
             {/* Mobile/Tablet compact packaging stamp row */}
-            <div className="border-border/70 mt-6 flex w-full items-end justify-between gap-4 border-t pt-5 lg:hidden">
+            <div
+              style={{ "--he-delay": "465ms", "--he-dur": "440ms" } as CSSProperties}
+              className="hero-enter-drop border-border/70 mt-6 flex w-full items-end justify-between gap-4 border-t pt-5 lg:hidden"
+            >
               <div className="flex flex-col gap-1.5">
                 <SpecBarcodeSvg className="text-foreground/35 h-3.5 w-20" />
                 <span className="text-muted-foreground font-mono text-[10px] tracking-[0.08em] uppercase tabular-nums">
@@ -196,7 +199,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
           {profile.statistics.map((stat, idx) => (
             <li
               key={stat.id}
-              style={{ "--he-delay": `${430 + idx * 55}ms`, "--he-dur": "460ms" } as CSSProperties}
+              style={{ "--he-delay": `${480 + idx * 65}ms`, "--he-dur": "440ms" } as CSSProperties}
               className="hero-enter-drop flex flex-col justify-between gap-2 px-5 py-4 sm:px-6"
             >
               <div className="flex items-center justify-between gap-2">
@@ -226,7 +229,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
 
       {/* Bottom telemetry bar — 3-track grid keeps social links aligned to exact 50% center */}
       <div
-        style={{ "--he-delay": "580ms", "--he-dur": "440ms" } as CSSProperties}
+        style={{ "--he-delay": "750ms", "--he-dur": "460ms" } as CSSProperties}
         className="hero-enter-drop border-border bg-surface-deep relative z-10 flex flex-wrap items-center justify-between gap-4 border-t px-6 py-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-10"
       >
         <div className="inline-flex items-center gap-2.5 justify-self-start leading-none">

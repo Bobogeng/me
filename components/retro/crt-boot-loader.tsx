@@ -8,8 +8,9 @@ import { useEffect, useRef, useState } from "react";
  * 2. 24–29%: Center beam hands off to the shutter leading edges and fades to 0
  *    BEFORE the shutters part — never leaving a stray line across Hero content.
  * 3. 27–96%: Top & bottom shutters sweep smoothly off-screen, then unmount on
- *    animationend and zero out --boot-offset so subsequent soft client navigations
- *    play Hero entrance immediately without waiting for boot.
+ *    animationend: freeze initial Hero nodes at data-boot-initial="true" BEFORE
+ *    setting html[data-boot-done="true"] so active Hero animations never jump,
+ *    while subsequent soft client navigations start immediately at 0ms.
  */
 export function CrtBootLoader(): React.JSX.Element | null {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -24,7 +25,14 @@ export function CrtBootLoader(): React.JSX.Element | null {
     const finish = (): void => {
       if (finished) return;
       finished = true;
-      document.documentElement.style.setProperty("--boot-offset", "0ms");
+      /* Freeze initial page Hero nodes at the original boot offset BEFORE flipping
+         html[data-boot-done="true"], preventing CSS animation-delay from jumping mid-cascade */
+      document
+        .querySelectorAll<HTMLElement>(".hero-enter-drop, .hero-enter-shutter")
+        .forEach((el) => {
+          el.dataset.bootInitial = "true";
+        });
+      document.documentElement.dataset.bootDone = "true";
       setDone(true);
     };
 

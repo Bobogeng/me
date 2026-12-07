@@ -597,7 +597,19 @@ body *::-webkit-scrollbar-thumb {
 
 /* CRT Phosphor Power-On Sweep (Board 02 Option A — Single-Seam Sync) */
 :root {
-  --boot-offset: 460ms;
+  --boot-offset: 620ms;
+}
+
+/* After initial CRT boot finishes, newly mounted routes (soft client nav) enter immediately */
+html[data-boot-done="true"] {
+  --boot-offset: 0ms;
+}
+
+/* Lock already-mounted initial Hero nodes at 620ms so unmounting the boot overlay at t=680ms
+   never subtracts 620ms mid-flight or snaps queued lower-Hero / footer elements into view */
+.hero-enter-drop[data-boot-initial="true"],
+.hero-enter-shutter[data-boot-initial="true"] {
+  --boot-offset: 620ms;
 }
 
 @keyframes crt-shutter-up {
@@ -711,12 +723,12 @@ body *::-webkit-scrollbar-thumb {
 
 .hero-enter-drop {
   animation: hero-enter-drop-kf var(--he-dur, 520ms) cubic-bezier(0.22, 1, 0.36, 1)
-    calc(var(--boot-offset, 460ms) + var(--he-delay, 0ms)) both;
+    calc(var(--boot-offset, 620ms) + var(--he-delay, 0ms)) both;
 }
 
 .hero-enter-shutter {
   animation: hero-enter-shutter-kf var(--he-dur, 580ms) cubic-bezier(0.22, 1, 0.36, 1)
-    calc(var(--boot-offset, 460ms) + var(--he-delay, 0ms)) both;
+    calc(var(--boot-offset, 620ms) + var(--he-delay, 0ms)) both;
 }
 
 /* Compact CSS classes for RollingText (eliminates per-character inline style bloat) */
