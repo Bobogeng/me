@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import NumberFlow, { continuous } from "@number-flow/react";
 import Image from "next/image";
 import { RetroImageViewer } from "@/components/retro/retro-image-viewer";
 import { RetroPanel } from "@/components/retro/retro-panel";
@@ -24,11 +25,12 @@ interface PlaceholderSlideSpec {
 
 type CrtGlitchLevel = "idle" | "bzt" | "surge" | "burst";
 type SwitchMode = "crt" | "drag";
+type TimerPhase = "tick" | "rewind" | "prime";
 
 const AUTOPLAY_DURATION_MS = 5500;
 const AUTOPLAY_MAX_TENTHS = Math.round(AUTOPLAY_DURATION_MS / 100);
-const REWIND_DURATION_MS = 440;
-const PRIME_DURATION_MS = 240;
+const REWIND_DURATION_MS = 480;
+const PRIME_DURATION_MS = 340;
 const BZT_LEAD_MS = 1100;
 const SURGE_LEAD_MS = 480;
 const CRT_SWAP_MIDPOINT_MS = 115;
@@ -37,7 +39,24 @@ const DRAG_ACTIVATION_PX = 6;
 const DRAG_COMMIT_RATIO = 0.16;
 const FLICK_VELOCITY_PX_MS = 0.35;
 
-const ODOMETER_DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+const NUMBER_FLOW_PLUGINS = [continuous];
+const NUMBER_FLOW_FORMAT = {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+} as const;
+const NUMBER_FLOW_TIMINGS: Record<TimerPhase, EffectTiming> = {
+  tick: { duration: 150, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+  rewind: { duration: REWIND_DURATION_MS, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+  prime: { duration: PRIME_DURATION_MS, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+};
+const NUMBER_FLOW_TRANSFORM_TIMING: EffectTiming = {
+  duration: 240,
+  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+};
+const NUMBER_FLOW_OPACITY_TIMING: EffectTiming = {
+  duration: 160,
+  easing: "ease-out",
+};
 
 /** Fractal static grain SVG data URI for authentic analog CRT snow during interference/bursts. */
 const CRT_STATIC_NOISE_BG =
@@ -92,47 +111,45 @@ function ExpandIcon({ className }: { className?: string }): React.JSX.Element {
   );
 }
 
-/** Single vintage mechanical odometer digit wheel (0-9) for smooth rolling timer numbers. */
-function RollingDigit({ digit }: { digit: number }): React.JSX.Element {
-  const clamped = Math.min(9, Math.max(0, digit));
-  return (
-    <span className="relative inline-flex h-[1.15em] w-[1ch] overflow-hidden leading-[1.15em]">
-      <span
-        className="flex flex-col transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-        style={{ transform: `translate3d(0, -${clamped * 10}%, 0)` }}
-      >
-        {ODOMETER_DIGITS.map((d) => (
-          <span
-            key={d}
-            className="flex h-[1.15em] shrink-0 items-center justify-center leading-[1.15em]"
-          >
-            {d}
-          </span>
-        ))}
-      </span>
-    </span>
-  );
-}
-
-/** Mechanical rolling X.Xs readout with zero layout shift (rolls smoothly to 0.0s on hover). */
-function RollingSeconds({ tenths }: { tenths: number }): React.JSX.Element {
+/**
+ * WAAPI-powered continuous directional rolling seconds readout (@number-flow/react).
+ * Rolls downward smoothly across 0 <-> 9 boundaries without reverse jumps and synchronizes
+ * with the segmented LED bar rewind on hover.
+ */
+function RollingSeconds({
+  tenths,
+  phase,
+}: {
+  tenths: number;
+  phase: TimerPhase;
+}): React.JSX.Element {
   const safeTenths = Math.max(0, Math.min(99, Math.round(tenths)));
-  const whole = Math.floor(safeTenths / 10);
-  const frac = safeTenths % 10;
+  const value = safeTenths / 10;
+  const formatted = value.toFixed(1);
   return (
     <span
-      data-rolling-seconds={`${whole}.${frac}`}
-      aria-label={`${whole}.${frac} seconds`}
-      className="inline-flex items-center leading-[1.15em] tabular-nums"
+      data-rolling-seconds={formatted}
+      className="inline-flex min-w-[3.4ch] items-center justify-end leading-none tabular-nums"
     >
-      <RollingDigit digit={whole} />
-      <span aria-hidden="true" className="leading-[1.15em]">
-        .
-      </span>
-      <RollingDigit digit={frac} />
-      <span aria-hidden="true" className="leading-[1.15em]">
-        s
-      </span>
+      <NumberFlow
+        value={value}
+        locales="en-US"
+        format={NUMBER_FLOW_FORMAT}
+        suffix="s"
+        plugins={NUMBER_FLOW_PLUGINS}
+        spinTiming={NUMBER_FLOW_TIMINGS[phase]}
+        transformTiming={NUMBER_FLOW_TRANSFORM_TIMING}
+        opacityTiming={NUMBER_FLOW_OPACITY_TIMING}
+        respectMotionPreference={false}
+        willChange
+        style={
+          {
+            "--number-flow-mask-height": "0.14em",
+            "--number-flow-mask-width": "0.15em",
+          } as React.CSSProperties
+        }
+        className="leading-none"
+      />
     </span>
   );
 }
@@ -588,6 +605,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
   const [inView, setInView] = useState(true);
   const [docHidden, setDocHidden] = useState(false);
   const [displayTenths, setDisplayTenths] = useState(AUTOPLAY_MAX_TENTHS);
+  const [timerPhase, setTimerPhase] = useState<TimerPhase>("tick");
 
   const activeIndexRef = useRef(0);
   const isPausedRef = useRef(false);
@@ -649,6 +667,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
     setTimerScale(0);
     setPreGlitchLevel("idle");
     const targetTenths = isPausedRef.current ? 0 : AUTOPLAY_MAX_TENTHS;
+    setTimerPhase(isPausedRef.current ? "rewind" : "prime");
     displayTenthsRef.current = targetTenths;
     setDisplayTenths(targetTenths);
   }, [setTimerScale]);
@@ -742,10 +761,10 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
 
   /**
    * Unified 60fps Autoplay & Hover-Rewind Clock:
-   * - Active (idle): primes smoothly `0.0s -> 5.5s` when returning from hover, then advances
-   *   `0% -> 100%` while escalating `bzt` -> `surge` -> `burst` broken-CRT switch.
-   * - Paused (hover/drag/lightbox): smoothly rewinds BOTH the LED autoplay progress bar
-   *   back to `0%` AND rolls the odometer seconds readout smoothly down to `0.0s`.
+   * - Paused (hover/drag/lightbox): triggers ONE unbroken WAAPI NumberFlow continuous spin
+   *   down to `0.0s` (`480ms`) synchronized with smooth eased LED bar drain back to `0%`.
+   * - Active (idle): primes smoothly `0.0s -> 5.5s` via WAAPI (`340ms`) when returning from
+   *   hover, then counts down cleanly (`100ms` ticks) while escalating `bzt -> surge -> burst`.
    */
   useEffect(() => {
     if (!canAutoplay) return;
@@ -757,28 +776,29 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
       const startTenths = displayTenthsRef.current;
       if (startElapsed <= 0 && startTenths <= 0) return;
 
+      let triggeredRoll = false;
       const startTime = performance.now();
       const rewindTick = (now: number): void => {
+        if (!triggeredRoll) {
+          triggeredRoll = true;
+          setTimerPhase("rewind");
+          if (displayTenthsRef.current !== 0) {
+            displayTenthsRef.current = 0;
+            setDisplayTenths(0);
+          }
+        }
+
         const t = Math.min(1, (now - startTime) / REWIND_DURATION_MS);
         const eased = 1 - Math.pow(1 - t, 3);
-
         const nextElapsed = startElapsed * (1 - eased);
         elapsedRef.current = nextElapsed;
         setTimerScale(nextElapsed / AUTOPLAY_DURATION_MS);
-
-        const nextTenths = Math.max(0, Math.round(startTenths * (1 - eased)));
-        if (nextTenths !== displayTenthsRef.current) {
-          displayTenthsRef.current = nextTenths;
-          setDisplayTenths(nextTenths);
-        }
 
         if (t < 1) {
           rafId = window.requestAnimationFrame(rewindTick);
         } else {
           elapsedRef.current = 0;
           setTimerScale(0);
-          displayTenthsRef.current = 0;
-          setDisplayTenths(0);
         }
       };
 
@@ -788,35 +808,35 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
 
     const needsPrime = displayTenthsRef.current < AUTOPLAY_MAX_TENTHS;
     const primeStartElapsed = elapsedRef.current;
-    const primeStartTenths = displayTenthsRef.current;
     const primeStartTime = performance.now();
+    let triggeredPrime = false;
     let priming = needsPrime;
+    let switchedToTick = false;
     let lastNow = performance.now();
 
     const activeTick = (now: number): void => {
       if (priming) {
+        if (!triggeredPrime) {
+          triggeredPrime = true;
+          setTimerPhase("prime");
+          if (displayTenthsRef.current !== AUTOPLAY_MAX_TENTHS) {
+            displayTenthsRef.current = AUTOPLAY_MAX_TENTHS;
+            setDisplayTenths(AUTOPLAY_MAX_TENTHS);
+          }
+        }
+
         const t = Math.min(1, (now - primeStartTime) / PRIME_DURATION_MS);
         const eased = 1 - Math.pow(1 - t, 3);
-
         const nextElapsed = primeStartElapsed * (1 - eased);
         elapsedRef.current = nextElapsed;
         setTimerScale(nextElapsed / AUTOPLAY_DURATION_MS);
 
-        const nextTenths = Math.min(
-          AUTOPLAY_MAX_TENTHS,
-          Math.round(primeStartTenths + (AUTOPLAY_MAX_TENTHS - primeStartTenths) * eased)
-        );
-        if (nextTenths !== displayTenthsRef.current) {
-          displayTenthsRef.current = nextTenths;
-          setDisplayTenths(nextTenths);
-        }
-
         if (t >= 1) {
           priming = false;
+          switchedToTick = true;
+          setTimerPhase("tick");
           elapsedRef.current = 0;
           setTimerScale(0);
-          displayTenthsRef.current = AUTOPLAY_MAX_TENTHS;
-          setDisplayTenths(AUTOPLAY_MAX_TENTHS);
           lastNow = now;
         }
 
@@ -830,6 +850,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
 
       const remaining = AUTOPLAY_DURATION_MS - elapsedRef.current;
       if (remaining <= 0) {
+        switchedToTick = false;
         switchWithCrt((activeIndexRef.current + 1) % count);
         lastNow = performance.now();
       } else {
@@ -841,6 +862,10 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
 
         const nextTenths = Math.max(1, Math.ceil(remaining / 100));
         if (nextTenths !== displayTenthsRef.current) {
+          if (!switchedToTick) {
+            switchedToTick = true;
+            setTimerPhase("tick");
+          }
           displayTenthsRef.current = nextTenths;
           setDisplayTenths(nextTenths);
         }
@@ -1002,7 +1027,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                 ) : (
                   <span className="inline-flex items-center gap-1">
                     <span>{hovered ? "HOLD ·" : "AUTO ·"}</span>
-                    <RollingSeconds tenths={displayTenths} />
+                    <RollingSeconds tenths={displayTenths} phase={timerPhase} />
                   </span>
                 )}
               </span>
@@ -1276,16 +1301,16 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
               }}
             />
 
-            {/* Smooth enter/exit autoplay countdown badge — rolls smoothly to 0.0s before gliding out on hover */}
+            {/* Crisp 1:1 scale CRT mechanical shutter enter/exit HUD badge (ZERO scaling distortion!) */}
             {canAutoplay && (
               <div
                 aria-hidden="true"
                 data-autoplay-indicator={isAutoplayActive ? "visible" : "hidden"}
                 className={cn(
-                  "border-border-strong bg-surface-deep/90 text-foreground pointer-events-none absolute top-4 left-4 z-20 inline-flex items-center gap-2 border px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] uppercase tabular-nums transition-[opacity,transform,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  "border-border-strong bg-surface-deep/90 text-foreground pointer-events-none absolute top-4 left-4 z-20 inline-flex items-center gap-2 border px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] uppercase tabular-nums transition-[opacity,transform,clip-path,border-color] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)]",
                   isAutoplayActive
-                    ? "translate-y-0 scale-100 opacity-100 delay-0"
-                    : "-translate-y-1.5 scale-95 opacity-0 delay-[280ms]",
+                    ? "translate-y-0 opacity-100 [clip-path:inset(0_0_0%_0)]"
+                    : "-translate-y-2 opacity-0 [clip-path:inset(0_0_100%_0)]",
                   (effectiveGlitchLevel === "surge" || effectiveGlitchLevel === "burst") &&
                     "border-accent-orange"
                 )}
@@ -1293,7 +1318,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                 <span className="bg-accent-orange size-1.5 shrink-0" />
                 <span className="text-text-secondary">NEXT IN</span>
                 <span className="text-accent-orange">
-                  <RollingSeconds tenths={displayTenths} />
+                  <RollingSeconds tenths={displayTenths} phase={timerPhase} />
                 </span>
               </div>
             )}
