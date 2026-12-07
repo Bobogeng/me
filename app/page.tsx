@@ -6,6 +6,8 @@ import { ProjectsSection } from "@/components/sections/projects-section";
 import { getPortfolioContent } from "@/lib/content/repository";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 
+export const revalidate = 3600;
+
 export default async function Home(): Promise<React.JSX.Element> {
   const { profile, projects, confidentialProjects, careers } = await getPortfolioContent();
   const jsonLd = buildHomeJsonLd(profile, projects);

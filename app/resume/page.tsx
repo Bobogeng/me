@@ -9,6 +9,8 @@ import { CV_EDUCATION, CV_FLAGSHIP_SLUGS, CV_SKILL_GROUPS } from "@/lib/cv";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "Resume / CV",
   description:

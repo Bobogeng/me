@@ -515,14 +515,32 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Odoo 19 · Python ORM · 26+ Custom Modules · Android Loyalty API",
     techStack: ["Odoo 19", "Python", "XML", "PostgreSQL", "Redis", "Docker", "Android"],
+    previewImage: "/images/projects/mflash-odoo-19-erp/01-repair-orders.webp",
+    previewImageAlt:
+      "mflash-erp Odoo 19 Enterprise multi-branch automotive repair order control desk",
+    shots: {
+      front: "/images/projects/mflash-odoo-19-erp/01-repair-orders.webp",
+      back: "/images/projects/mflash-odoo-19-erp/02-loyalty-tracker.webp",
+    },
     credits: [
       { label: "Scope", value: "26+ Custom Modules (18+ Live)" },
       { label: "Domain", value: "Multi-Branch Automotive ERP" },
       { label: "Year", value: "2025 — 2026" },
     ],
     links: [{ label: "Case inquiry", href: "/#contact", kind: "case-study" }],
-    gallery: [],
-    updatedAt: "2026-12-07T00:00:00.000Z",
+    gallery: [
+      {
+        src: "/images/projects/mflash-odoo-19-erp/01-repair-orders.webp",
+        alt: "mflash-erp Odoo 19 multi-branch automotive repair order queue, auto-SKU, and unified invoicing view",
+        caption: "01 // mflash-erp · Multi-Branch Repair Orders & Custom Odoo 19 Control Desk",
+      },
+      {
+        src: "/images/projects/mflash-odoo-19-erp/02-loyalty-tracker.webp",
+        alt: "mflash-erp login-free public repair tracker and Madinah Android loyalty REST API payload",
+        caption: "02 // Public Repair Tracker & Native Android Loyalty REST API",
+      },
+    ],
+    updatedAt: "2026-12-08T00:00:00.000Z",
   },
 
   /* --------------------------------------------------------------------------
@@ -958,14 +976,32 @@ export const PROJECTS_SEED: readonly PortfolioProject[] = [
     ],
     architectureNote: "Multi-Tenant SaaS · Laravel · PSAK Accounting · OTP & PDF",
     techStack: ["Laravel", "PHP", "MySQL", "REST API", "OTP Auth"],
+    previewImage: "/images/projects/kasaba-kspps-saas/01-financing-ledger.webp",
+    previewImageAlt:
+      "Kasaba KSPPS multi-tenant Sharia cooperative financing contracts and profit-sharing ledger",
+    shots: {
+      front: "/images/projects/kasaba-kspps-saas/01-financing-ledger.webp",
+      back: "/images/projects/kasaba-kspps-saas/02-member-portal.webp",
+    },
     credits: [
       { label: "Client", value: "PT. Amanah Karya Indonesia" },
       { label: "Architecture", value: "Multi-Tenant SaaS" },
       { label: "Year", value: "2025 — 2026" },
     ],
     links: [{ label: "Case inquiry", href: "/#contact", kind: "case-study" }],
-    gallery: [],
-    updatedAt: "2026-12-07T00:00:00.000Z",
+    gallery: [
+      {
+        src: "/images/projects/kasaba-kspps-saas/01-financing-ledger.webp",
+        alt: "Kasaba KSPPS multi-tenant Sharia financing contract ledger with PSAK CoA and tenant isolation",
+        caption: "01 // Kasaba KSPPS · Sharia Financing Contracts & Profit-Sharing Ledger",
+      },
+      {
+        src: "/images/projects/kasaba-kspps-saas/02-member-portal.webp",
+        alt: "Kasaba OTP-authenticated member portal, WhatsApp/email reminders, and instant PDF statement preview",
+        caption: "02 // OTP Member Portal · Automated Reminders & Instant PDF Statements",
+      },
+    ],
+    updatedAt: "2026-12-08T00:00:00.000Z",
   },
 
   /* --------------------------------------------------------------------------

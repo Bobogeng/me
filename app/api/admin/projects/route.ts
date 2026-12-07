@@ -1,0 +1,310 @@
+import { NextResponse } from "next/server";
+import { assertSameOrigin, getCurrentAdminSession, writeAdminAuditLog } from "@/lib/auth/session";
+import { revalidatePortfolioContent } from "@/lib/content/repository";
+import type { PortfolioProject, ProjectCategory, ProjectWorkStatus } from "@/lib/content/schema";
+import { getDbPool } from "@/lib/db/pool";
+
+const VALID_CATEGORIES = new Set<ProjectCategory>([
+  "Web",
+  "Mobile",
+  "ERP",
+  "Game",
+  "Tools",
+  "UI/UX",
+]);
+const VALID_WORK_STATUS = new Set<ProjectWorkStatus>(["Production", "Shipped", "In development"]);
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export async function GET(): Promise<NextResponse> {
+  const session = await getCurrentAdminSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const pool = getDbPool();
+  const res = await pool.query<{ payload: PortfolioProject; updated_at: Date }>(
+    `SELECT payload, updated_at FROM projects ORDER BY sort_order ASC, year DESC`
+  );
+
+  return NextResponse.json({
+    projects: res.rows.map((r) => ({ ...r.payload, updatedAt: r.updated_at.toISOString() })),
+  });
+}
+
+export async function POST(request: Request): Promise<NextResponse> {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+  const session = await getCurrentAdminSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
+  const summary = typeof body.summary === "string" ? body.summary.trim() : "";
+  const category = (
+    typeof body.category === "string" && VALID_CATEGORIES.has(body.category as ProjectCategory)
+      ? body.category
+      : "Web"
+  ) as ProjectCategory;
+  const workStatus = (
+    typeof body.workStatus === "string" &&
+    VALID_WORK_STATUS.has(body.workStatus as ProjectWorkStatus)
+      ? body.workStatus
+      : "Production"
+  ) as ProjectWorkStatus;
+  const year =
+    typeof body.year === "number" && body.year >= 2018 && body.year <= 2035 ? body.year : 2026;
+  const status = body.status === "draft" ? "draft" : "published";
+  const featured = Boolean(body.featured);
+  const techStack = Array.isArray(body.techStack)
+    ? body.techStack
+        .map((t) => String(t).trim())
+        .filter(Boolean)
+        .slice(0, 12)
+    : [];
+  const architectureNote =
+    typeof body.architectureNote === "string" && body.architectureNote.trim()
+      ? body.architectureNote.trim()
+      : techStack.join(" · ") || "Fullstack Production System";
+
+  if (title.length < 2 || !SLUG_RE.test(slug) || summary.length < 10) {
+    return NextResponse.json(
+      { error: "Title, lowercase hyphenated slug, and summary (10+ chars) are required." },
+      { status: 400 }
+    );
+  }
+
+  const pool = getDbPool();
+  const maxOrderRes = await pool.query<{ max_order: number | null }>(
+    "SELECT max(sort_order) AS max_order FROM projects"
+  );
+  const sortOrder = (maxOrderRes.rows[0]?.max_order ?? 20) + 1;
+  const nowIso = new Date().toISOString();
+  const id = `proj-${slug}`;
+
+  const project: PortfolioProject = {
+    id,
+    slug,
+    title,
+    category,
+    status,
+    workStatus,
+    year,
+    featured,
+    sortOrder,
+    summary,
+    overview: [summary],
+    role:
+      typeof body.role === "string" && body.role.trim() ? body.role.trim() : "Fullstack Engineer",
+    scope:
+      typeof body.scope === "string" && body.scope.trim() ? body.scope.trim() : architectureNote,
+    architectureNote,
+    techStack,
+    credits: [{ label: "Year", value: String(year) }],
+    links: [{ label: "Case inquiry", href: "/#contact", kind: "case-study" }],
+    gallery: [],
+    updatedAt: nowIso,
+  };
+
+  try {
+    await pool.query(
+      `INSERT INTO projects (id, slug, title, category, status, work_status, year, featured, sort_order, payload, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::timestamptz)`,
+      [
+        project.id,
+        project.slug,
+        project.title,
+        project.category,
+        project.status,
+        project.workStatus,
+        project.year,
+        project.featured,
+        project.sortOrder,
+        JSON.stringify(project),
+        nowIso,
+      ]
+    );
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    if (code === "23505") {
+      return NextResponse.json(
+        { error: "A project with that slug already exists." },
+        { status: 409 }
+      );
+    }
+    throw err;
+  }
+
+  revalidatePortfolioContent("projects", project.slug);
+  await writeAdminAuditLog({
+    actorEmail: session.email,
+    action: "project.created",
+    entityType: "project",
+    entityId: project.id,
+    metadata: { slug: project.slug, status: project.status },
+  });
+
+  return NextResponse.json({ ok: true, project }, { status: 201 });
+}
+
+export async function PATCH(request: Request): Promise<NextResponse> {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+  const session = await getCurrentAdminSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  const id = typeof body.id === "string" ? body.id.trim() : "";
+  const expectedUpdatedAt =
+    typeof body.expectedUpdatedAt === "string" ? body.expectedUpdatedAt : null;
+
+  if (!id) {
+    return NextResponse.json({ error: "Project id is required." }, { status: 400 });
+  }
+
+  const pool = getDbPool();
+  const existingRes = await pool.query<{ payload: PortfolioProject; updated_at: Date }>(
+    "SELECT payload, updated_at FROM projects WHERE id = $1 LIMIT 1",
+    [id]
+  );
+  const existing = existingRes.rows[0];
+  if (!existing) {
+    return NextResponse.json({ error: "Project not found." }, { status: 404 });
+  }
+
+  if (
+    expectedUpdatedAt &&
+    Math.abs(existing.updated_at.getTime() - new Date(expectedUpdatedAt).getTime()) > 1000
+  ) {
+    return NextResponse.json(
+      { error: "Conflict: project was modified elsewhere. Refresh and try again." },
+      { status: 409 }
+    );
+  }
+
+  const cur = existing.payload;
+  const nextTitle =
+    typeof body.title === "string" && body.title.trim() ? body.title.trim() : cur.title;
+  const nextSummary =
+    typeof body.summary === "string" && body.summary.trim() ? body.summary.trim() : cur.summary;
+  const nextCategory = (
+    typeof body.category === "string" && VALID_CATEGORIES.has(body.category as ProjectCategory)
+      ? body.category
+      : cur.category
+  ) as ProjectCategory;
+  const nextStatus =
+    body.status === "published" || body.status === "draft" ? body.status : cur.status;
+  const nextWorkStatus = (
+    typeof body.workStatus === "string" &&
+    VALID_WORK_STATUS.has(body.workStatus as ProjectWorkStatus)
+      ? body.workStatus
+      : cur.workStatus
+  ) as ProjectWorkStatus;
+  const nextYear =
+    typeof body.year === "number" && body.year >= 2018 && body.year <= 2035 ? body.year : cur.year;
+  const nextFeatured = typeof body.featured === "boolean" ? body.featured : cur.featured;
+  const nextSortOrder =
+    typeof body.sortOrder === "number" && Number.isInteger(body.sortOrder)
+      ? body.sortOrder
+      : cur.sortOrder;
+  const nextTechStack = Array.isArray(body.techStack)
+    ? body.techStack
+        .map((t) => String(t).trim())
+        .filter(Boolean)
+        .slice(0, 14)
+    : cur.techStack;
+  const nextArchNote =
+    typeof body.architectureNote === "string" && body.architectureNote.trim()
+      ? body.architectureNote.trim()
+      : cur.architectureNote;
+
+  const nowIso = new Date().toISOString();
+  const merged: PortfolioProject = {
+    ...cur,
+    title: nextTitle,
+    summary: nextSummary,
+    category: nextCategory,
+    status: nextStatus,
+    workStatus: nextWorkStatus,
+    year: nextYear,
+    featured: nextFeatured,
+    sortOrder: nextSortOrder,
+    techStack: nextTechStack,
+    architectureNote: nextArchNote,
+    updatedAt: nowIso,
+  };
+
+  await pool.query(
+    `UPDATE projects
+     SET title = $1, category = $2, status = $3, work_status = $4, year = $5,
+         featured = $6, sort_order = $7, payload = $8::jsonb, updated_at = $9::timestamptz
+     WHERE id = $10`,
+    [
+      merged.title,
+      merged.category,
+      merged.status,
+      merged.workStatus,
+      merged.year,
+      merged.featured,
+      merged.sortOrder,
+      JSON.stringify(merged),
+      nowIso,
+      id,
+    ]
+  );
+
+  revalidatePortfolioContent("projects", merged.slug);
+  await writeAdminAuditLog({
+    actorEmail: session.email,
+    action: "project.updated",
+    entityType: "project",
+    entityId: id,
+    metadata: { slug: merged.slug, status: merged.status, featured: merged.featured },
+  });
+
+  return NextResponse.json({ ok: true, project: merged });
+}
+
+export async function DELETE(request: Request): Promise<NextResponse> {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+  const session = await getCurrentAdminSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id") ?? "";
+  if (!id) return NextResponse.json({ error: "Project id is required." }, { status: 400 });
+
+  const pool = getDbPool();
+  const deleted = await pool.query<{ slug: string }>(
+    "DELETE FROM projects WHERE id = $1 RETURNING slug",
+    [id]
+  );
+  if (deleted.rowCount === 0) {
+    return NextResponse.json({ error: "Project not found." }, { status: 404 });
+  }
+
+  revalidatePortfolioContent("projects", deleted.rows[0]?.slug);
+  await writeAdminAuditLog({
+    actorEmail: session.email,
+    action: "project.deleted",
+    entityType: "project",
+    entityId: id,
+    metadata: { slug: deleted.rows[0]?.slug },
+  });
+
+  return NextResponse.json({ ok: true, id });
+}

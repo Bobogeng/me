@@ -9,6 +9,8 @@ import {
 } from "@/lib/content/repository";
 import { buildProjectJsonLd, serializeJsonLd, SITE_NAME } from "@/lib/seo";
 
+export const revalidate = 3600;
+
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
 }

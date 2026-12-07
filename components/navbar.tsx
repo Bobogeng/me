@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import GhostIcon from "@/components/icons/ghost";
 import { RetroMenuWarpIcon } from "@/components/icons/retro-menu-warp-icon";
+import { RetroSearchIcon } from "@/components/icons/retro-ui-icons";
+import { dispatchOpenCommandPalette } from "@/components/retro/command-palette";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { NavMenuContent } from "@/components/nav-menu-content";
@@ -136,8 +138,21 @@ export function Navbar(): React.JSX.Element {
           })}
         </nav>
 
-        {/* Right: Fullscreen LiquidButton drawer trigger */}
-        <div className="flex items-center justify-self-end">
+        {/* Right: Quick Command Palette (Ctrl+K) + Fullscreen LiquidButton drawer trigger */}
+        <div className="flex items-center gap-2 justify-self-end">
+          <button
+            type="button"
+            onClick={dispatchOpenCommandPalette}
+            aria-label="Open command palette (Ctrl+K)"
+            className="border-border-strong bg-card text-text-secondary hover:border-accent-orange/65 hover:text-foreground focus-visible:ring-accent-orange inline-flex h-9 cursor-pointer items-center gap-2 border px-2.5 font-mono text-[11px] transition-colors duration-150 outline-none focus-visible:ring-2"
+          >
+            <RetroSearchIcon className="size-3.5 shrink-0" />
+            <span className="hidden sm:inline">SEARCH</span>
+            <kbd className="border-border bg-surface-deep text-muted-foreground border px-1 py-0.5 text-[10px] leading-none">
+              ⌘K
+            </kbd>
+          </button>
+
           <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetTrigger
               aria-label={open ? "Close navigation menu" : "Open navigation menu"}

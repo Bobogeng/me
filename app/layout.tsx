@@ -3,9 +3,12 @@ import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import ConsoleTrademark from "@/components/console-trademark";
 import { Navbar } from "@/components/navbar";
+import { CommandPalette } from "@/components/retro/command-palette";
 import { CrtBootLoader } from "@/components/retro/crt-boot-loader";
 import { CrtOverlay } from "@/components/retro/crt-overlay";
+import { ProjectInquiryModal } from "@/components/retro/project-inquiry-modal";
 import { RetroCursor } from "@/components/retro/retro-cursor";
+import { getPortfolioContent } from "@/lib/content/repository";
 import {
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
@@ -95,11 +98,27 @@ export const metadata: Metadata = {
     : undefined,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>): React.JSX.Element {
+}>): Promise<React.JSX.Element> {
+  const { profile, projects, careers } = await getPortfolioContent();
+  const paletteProjects = projects.map((p) => ({
+    slug: p.slug,
+    title: p.title,
+    category: p.category,
+    year: p.year,
+    workStatus: p.workStatus,
+    techStack: p.techStack,
+  }));
+  const paletteCareers = careers.map((c) => ({
+    id: c.id,
+    role: c.role,
+    company: c.company,
+    period: c.period,
+  }));
+
   return (
     <html
       lang="en"
@@ -117,6 +136,8 @@ export default function RootLayout({
         <CrtOverlay />
         <ConsoleTrademark />
         <Navbar />
+        <CommandPalette email={profile.email} projects={paletteProjects} careers={paletteCareers} />
+        <ProjectInquiryModal email={profile.email} />
         {children}
       </body>
     </html>

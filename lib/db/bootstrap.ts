@@ -1,0 +1,225 @@
+import { hashPassword } from "@/lib/auth/crypto";
+import {
+  CAREERS_SEED,
+  CONFIDENTIAL_PROJECTS_SEED,
+  PROJECTS_SEED,
+  SITE_PROFILE_SEED,
+} from "@/lib/content/seed";
+import { getDbPool, isDatabaseConfigured } from "@/lib/db/pool";
+
+const globalBootstrap = globalThis as typeof globalThis & {
+  __bobogengDbBootstrapped?: Promise<void>;
+};
+
+const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS site_profile (
+  id smallint PRIMARY KEY CHECK (id = 1),
+  payload jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id text PRIMARY KEY,
+  slug text NOT NULL UNIQUE,
+  title text NOT NULL,
+  category text NOT NULL,
+  status text NOT NULL CHECK (status IN ('published', 'draft')),
+  work_status text NOT NULL,
+  year integer NOT NULL,
+  featured boolean NOT NULL DEFAULT false,
+  sort_order integer NOT NULL,
+  payload jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS projects_status_sort_idx ON projects (status, sort_order);
+
+CREATE TABLE IF NOT EXISTS confidential_projects (
+  id text PRIMARY KEY,
+  slug text NOT NULL UNIQUE,
+  status text NOT NULL CHECK (status IN ('published', 'draft')),
+  sort_order integer NOT NULL,
+  payload jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS confidential_projects_status_sort_idx ON confidential_projects (status, sort_order);
+
+CREATE TABLE IF NOT EXISTS careers (
+  id text PRIMARY KEY,
+  slug text NOT NULL UNIQUE,
+  status text NOT NULL CHECK (status IN ('published', 'draft')),
+  sort_order integer NOT NULL,
+  payload jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS careers_status_sort_idx ON careers (status, sort_order);
+
+CREATE TABLE IF NOT EXISTS inquiries (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name text NOT NULL,
+  email text NOT NULL,
+  company text NOT NULL DEFAULT '',
+  project_type text NOT NULL,
+  budget_range text NOT NULL DEFAULT '',
+  message text NOT NULL,
+  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'replied', 'archived')),
+  ip_hash text NOT NULL DEFAULT '',
+  user_agent text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS inquiries_status_created_idx ON inquiries (status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  failed_attempts integer NOT NULL DEFAULT 0,
+  locked_until timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  token_hash text NOT NULL UNIQUE,
+  user_id bigint NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  ip_hash text NOT NULL DEFAULT '',
+  user_agent text NOT NULL DEFAULT '',
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_sessions_user_id_idx ON admin_sessions (user_id);
+CREATE INDEX IF NOT EXISTS admin_sessions_expires_at_idx ON admin_sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  actor_email text NOT NULL,
+  action text NOT NULL,
+  entity_type text NOT NULL,
+  entity_id text NOT NULL,
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_audit_logs_created_idx ON admin_audit_logs (created_at DESC);
+`;
+
+async function runBootstrap(): Promise<void> {
+  const pool = getDbPool();
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query(SCHEMA_SQL);
+
+    // Seed site_profile if empty
+    const profileCount = await client.query<{ cnt: string }>(
+      "SELECT count(*)::text AS cnt FROM site_profile"
+    );
+    if (profileCount.rows[0]?.cnt === "0") {
+      await client.query(
+        "INSERT INTO site_profile (id, payload, updated_at) VALUES (1, $1::jsonb, $2::timestamptz) ON CONFLICT (id) DO NOTHING",
+        [JSON.stringify(SITE_PROFILE_SEED), SITE_PROFILE_SEED.updatedAt]
+      );
+    }
+
+    // Seed projects if empty
+    const projectCount = await client.query<{ cnt: string }>(
+      "SELECT count(*)::text AS cnt FROM projects"
+    );
+    if (projectCount.rows[0]?.cnt === "0") {
+      for (const p of PROJECTS_SEED) {
+        await client.query(
+          `INSERT INTO projects (id, slug, title, category, status, work_status, year, featured, sort_order, payload, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::timestamptz)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            p.id,
+            p.slug,
+            p.title,
+            p.category,
+            p.status,
+            p.workStatus,
+            p.year,
+            p.featured,
+            p.sortOrder,
+            JSON.stringify(p),
+            p.updatedAt,
+          ]
+        );
+      }
+    }
+
+    // Seed confidential_projects if empty
+    const ndaCount = await client.query<{ cnt: string }>(
+      "SELECT count(*)::text AS cnt FROM confidential_projects"
+    );
+    if (ndaCount.rows[0]?.cnt === "0") {
+      for (const c of CONFIDENTIAL_PROJECTS_SEED) {
+        await client.query(
+          `INSERT INTO confidential_projects (id, slug, status, sort_order, payload, updated_at)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6::timestamptz)
+           ON CONFLICT (id) DO NOTHING`,
+          [c.id, c.slug, c.status, c.sortOrder, JSON.stringify(c), SITE_PROFILE_SEED.updatedAt]
+        );
+      }
+    }
+
+    // Seed careers if empty
+    const careerCount = await client.query<{ cnt: string }>(
+      "SELECT count(*)::text AS cnt FROM careers"
+    );
+    if (careerCount.rows[0]?.cnt === "0") {
+      for (const entry of CAREERS_SEED) {
+        await client.query(
+          `INSERT INTO careers (id, slug, status, sort_order, payload, updated_at)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6::timestamptz)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            entry.id,
+            entry.slug,
+            entry.status,
+            entry.sortOrder,
+            JSON.stringify(entry),
+            entry.updatedAt,
+          ]
+        );
+      }
+    }
+
+    // Bootstrap initial admin user if table is empty and env credentials are provided
+    const adminEmail = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_BOOTSTRAP_PASSWORD;
+    if (adminEmail && adminPassword && adminPassword.length >= 12) {
+      const adminCount = await client.query<{ cnt: string }>(
+        "SELECT count(*)::text AS cnt FROM admin_users"
+      );
+      if (adminCount.rows[0]?.cnt === "0") {
+        await client.query(
+          `INSERT INTO admin_users (email, password_hash)
+           VALUES ($1, $2)
+           ON CONFLICT (email) DO NOTHING`,
+          [adminEmail, hashPassword(adminPassword)]
+        );
+      }
+    }
+
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function ensureDbReady(): Promise<boolean> {
+  if (!isDatabaseConfigured()) return false;
+  if (!globalBootstrap.__bobogengDbBootstrapped) {
+    globalBootstrap.__bobogengDbBootstrapped = runBootstrap().catch((err) => {
+      globalBootstrap.__bobogengDbBootstrapped = undefined;
+      throw err;
+    });
+  }
+  await globalBootstrap.__bobogengDbBootstrapped;
+  return true;
+}

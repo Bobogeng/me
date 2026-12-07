@@ -11,8 +11,10 @@ import {
   RetroGitHubIcon,
   RetroLinkedInIcon,
   RetroMailIcon,
+  RetroSendIcon,
   RetroYouTubeIcon,
 } from "@/components/icons/retro-ui-icons";
+import { dispatchOpenInquiry } from "@/components/retro/command-palette";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
@@ -156,6 +158,17 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
             {profile.availabilityDetail}
           </p>
           <p className="text-text-secondary text-sm leading-6">{profile.availabilityNote}</p>
+          <div className="pt-2">
+            <RetroButton
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={() => dispatchOpenInquiry()}
+            >
+              <RetroSendIcon className="size-4" />
+              <span>Send project brief</span>
+            </RetroButton>
+          </div>
         </ScrollReveal>
 
         {/* Column 3: Retro hardware comms directory table */}

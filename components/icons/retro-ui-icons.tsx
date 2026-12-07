@@ -118,6 +118,33 @@ export function RetroDocumentIcon(props: IconProps): React.JSX.Element {
   );
 }
 
+export function RetroSearchIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <rect x="2.75" y="2.75" width="7.75" height="7.75" />
+      <path d="M10.75 10.75L13.75 13.75" stroke="var(--accent-orange)" />
+    </svg>
+  );
+}
+
+export function RetroSendIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <path d="M2 7.5L13.5 2.5L9.5 13.5L7.25 8.75L2 7.5Z" />
+      <path d="M7.25 8.75L13 3" stroke="var(--accent-orange)" />
+    </svg>
+  );
+}
+
+export function RetroShieldIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <path d="M8 2L13 4V8.25C13 11.1 10.9 13 8 14C5.1 13 3 11.1 3 8.25V4L8 2Z" />
+      <path d="M5.75 8L7.25 9.5L10.5 6.25" stroke="var(--accent-orange)" />
+    </svg>
+  );
+}
+
 /** Official GitHub Invertocat mark (canonical 24x24 silhouette, themed via currentColor) */
 export function RetroGitHubIcon(props: IconProps): React.JSX.Element {
   return (

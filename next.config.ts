@@ -9,7 +9,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://cloudflareinsights.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
+  "connect-src 'self' https://api.pwnedpasswords.com https://cloudflareinsights.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
   "worker-src 'self' blob:",
   "frame-ancestors 'self'",
   "base-uri 'self'",
@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/opengraph-image": ["./lib/og-fonts/**/*"],
     "/twitter-image": ["./lib/og-fonts/**/*"],
+    "/resume/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/resume/twitter-image": ["./lib/og-fonts/**/*"],
     "/projects/[slug]/opengraph-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
     "/projects/[slug]/twitter-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
   },
@@ -71,6 +73,14 @@ const nextConfig: NextConfig = {
         headers: OG_CACHE_HEADERS,
       },
       {
+        source: "/resume/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/resume/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
         source: "/projects/:slug/opengraph-image",
         headers: OG_CACHE_HEADERS,
       },
@@ -93,6 +103,32 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "public, max-age=86400, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/admin/:path*",
+        headers: [
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          {
+            key: "Cache-Control",
+            value: "no-store, max-age=0",
+          },
+        ],
+      },
+      {
+        source: "/api/admin/:path*",
+        headers: [
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          {
+            key: "Cache-Control",
+            value: "no-store, max-age=0",
           },
         ],
       },
