@@ -705,16 +705,249 @@ body *::-webkit-scrollbar-thumb {
   }
 }
 
-/* Defer layout/paint of below-the-fold sections during initial Hero paint */
-#about,
-#projects,
-#careers,
-#contact {
+/* ============================================================================
+ * Mechanical CRT Section Curtain Pull-Down & Diverse Top-to-Bottom Reveals
+ * Zero React re-renders on mount; offscreen sections skip initial layout/paint
+ * via content-visibility:auto until opened, then clear containment & clip-path.
+ * ============================================================================ */
+.section-curtain-frame {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
 
+.section-curtain-frame[data-curtain-open="true"] {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+}
+
+[data-curtain="settled"] .section-curtain-rail-track {
+  display: none;
+}
+
+[data-curtain="settled"] .section-curtain-border-b {
+  border-bottom: 1px solid var(--border);
+}
+
+[data-curtain="armed"] .section-curtain-static-marks,
+[data-curtain="opening"] .section-curtain-static-marks {
+  opacity: 0;
+}
+
+[data-curtain="settled"] .section-curtain-static-marks {
+  opacity: 1;
+}
+
+[data-curtain="armed"] > .section-curtain-body {
+  clip-path: inset(0 0 100% 0);
+}
+
+[data-curtain="opening"] > .section-curtain-body {
+  clip-path: inset(0 0 0% 0);
+  transition: clip-path var(--curtain-dur, 920ms) cubic-bezier(0.24, 0.08, 0.2, 1);
+  will-change: clip-path;
+}
+
+[data-curtain="settled"] > .section-curtain-body {
+  clip-path: none;
+  will-change: auto;
+}
+
+[data-curtain="armed"] .section-curtain-rail-carrier {
+  transform: translate3d(0, -100%, 0);
+}
+
+[data-curtain="opening"] .section-curtain-rail-carrier {
+  transform: translate3d(0, 0%, 0);
+  transition: transform var(--curtain-dur, 920ms) cubic-bezier(0.24, 0.08, 0.2, 1);
+  will-change: transform;
+}
+
+.section-curtain-glow {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 102, 0, 0.38) 18%,
+    rgba(255, 133, 51, 0.78) 50%,
+    rgba(255, 102, 0, 0.38) 82%,
+    transparent 100%
+  );
+  opacity: 0.9;
+}
+
+.section-curtain-rail-trace {
+  background: linear-gradient(to top, rgba(255, 102, 0, 0.75) 0%, transparent 100%);
+  opacity: 0.85;
+}
+
+[data-curtain="armed"] .section-curtain-glow,
+[data-curtain="armed"] .section-curtain-rail-trace {
+  opacity: 0.35;
+}
+
+@keyframes curtain-pin-lock {
+  0% {
+    filter: drop-shadow(0 0 6px rgba(255, 102, 0, 0.85));
+  }
+  100% {
+    filter: drop-shadow(0 0 0 rgba(255, 102, 0, 0));
+  }
+}
+
+.section-curtain-pin-settled {
+  animation: curtain-pin-lock 420ms ease-out both;
+}
+
+/* Diverse Top-to-Bottom ScrollReveal Motion Variants */
+.scroll-reveal[data-reveal="armed"] {
+  opacity: 0;
+}
+
+.scroll-reveal[data-reveal="armed"][data-variant="drop-mask"] {
+  transform: translate3d(0, -18px, 0);
+  clip-path: inset(0 0 100% 0);
+}
+
+.scroll-reveal[data-reveal="armed"][data-variant="shutter-down"] {
+  opacity: 0.01;
+  transform: translate3d(0, -16px, 0);
+  clip-path: inset(0 0 100% 0);
+}
+
+.scroll-reveal[data-reveal="armed"][data-variant="blueprint-unfold"] {
+  transform: translate3d(0, -22px, 0);
+}
+
+.scroll-reveal[data-reveal="armed"][data-variant="chassis-drop"] {
+  transform: translate3d(var(--sr-x, 0px), -28px, 0) scale(0.985);
+}
+
+.scroll-reveal[data-reveal="armed"][data-variant="ledger-cascade"] {
+  transform: translate3d(0, -14px, 0);
+}
+
+.scroll-reveal[data-reveal="armed"][data-variant="signal-drop"] {
+  transform: translate3d(0, -12px, 0);
+}
+
+.scroll-reveal[data-reveal="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  clip-path: inset(0 0 0% 0);
+  transition-property: transform, opacity, clip-path;
+  transition-duration: var(--sr-dur, 620ms);
+  transition-delay: var(--sr-delay, 0ms);
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, clip-path;
+}
+
+/* Subtle phosphor scanline shimmer on CRT shutter-down monitors & panels */
+.scroll-reveal[data-variant="shutter-down"] {
+  position: relative;
+}
+
+.scroll-reveal[data-variant="shutter-down"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 102, 0, 0.55) 28%,
+    #ff8533 50%,
+    rgba(255, 102, 0, 0.55) 72%,
+    transparent 100%
+  );
+}
+
+@keyframes shutter-edge-sweep {
+  0% {
+    opacity: 0.9;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 140px, 0);
+  }
+}
+
+.scroll-reveal[data-reveal="visible"][data-variant="shutter-down"]::after {
+  animation: shutter-edge-sweep var(--sr-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1)
+    var(--sr-delay, 0ms) both;
+}
+
+.scroll-reveal[data-reveal="settled"],
+.scroll-reveal[data-reveal="settled-live"] {
+  opacity: 1;
+  transform: none;
+  clip-path: none;
+  will-change: auto;
+}
+
+/* Staggered top-to-bottom mechanical row drops inside ledger panels & tables */
+.scroll-reveal[data-reveal="armed"] .ledger-row {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+}
+
+.scroll-reveal[data-reveal="visible"] .ledger-row,
+.scroll-reveal[data-reveal="settled"] .ledger-row,
+.scroll-reveal[data-reveal="settled-live"] .ledger-row {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(var(--sr-delay, 0ms) + var(--row-idx, 0) * 48ms),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(var(--sr-delay, 0ms) + var(--row-idx, 0) * 48ms);
+}
+
+/* Animated LED tenure fill bar inside Careers Matrix (scales L->R when parent row reveals) */
+.scroll-reveal[data-reveal="armed"] .career-led-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.scroll-reveal[data-reveal="visible"] .career-led-fill,
+.scroll-reveal[data-reveal="settled"] .career-led-fill,
+.scroll-reveal[data-reveal="settled-live"] .career-led-fill {
+  transform: scaleX(1);
+  transform-origin: left center;
+  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--sr-delay, 0ms) + var(--row-idx, 0) * 48ms + 180ms);
+}
+
+/* Animated header bottom hairline sweep on section drop-mask headers */
+.scroll-reveal[data-reveal="armed"] .section-header-rule {
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.scroll-reveal[data-reveal="visible"] .section-header-rule,
+.scroll-reveal[data-reveal="settled"] .section-header-rule,
+.scroll-reveal[data-reveal="settled-live"] .section-header-rule {
+  transform: scaleX(1);
+  transform-origin: left center;
+  transition: transform 680ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--sr-delay, 0ms) + 90ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* Keep continuous looping ambient effects paused, while preserving gentle non-vestibular scroll curtain & top-down reveals */
+  .scroll-reveal[data-reveal="armed"][data-variant="blueprint-unfold"],
+  .scroll-reveal[data-reveal="armed"][data-variant="chassis-drop"],
+  .scroll-reveal[data-reveal="armed"][data-variant="ledger-cascade"],
+  .scroll-reveal[data-reveal="armed"][data-variant="signal-drop"] {
+    transform: translate3d(0, -10px, 0);
+  }
+
+  .section-curtain-pin-settled,
+  .scroll-reveal[data-variant="shutter-down"]::after {
+    animation: none !important;
+  }
+
   html {
     scroll-behavior: auto;
   }

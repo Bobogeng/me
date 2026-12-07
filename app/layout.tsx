@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Doto, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import ConsoleTrademark from "@/components/console-trademark";
 import { Navbar } from "@/components/navbar";
 import { CrtBootLoader } from "@/components/retro/crt-boot-loader";
@@ -14,10 +15,10 @@ import {
 } from "@/lib/seo";
 import "./globals.css";
 
-const doto = Doto({
+const doto = localFont({
+  src: "./fonts/Doto-Variable.woff2",
   variable: "--font-doto",
-  subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: "100 900",
   display: "swap",
 });
 

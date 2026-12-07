@@ -7,6 +7,7 @@ import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroTabList, type RetroTabItem } from "@/components/retro/retro-tabs";
+import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
 import {
@@ -291,9 +292,15 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): React.JSX.E
       surfaceClassName="bg-background"
       marksBottom
       borderBottom
+      revealCurtain
+      curtainSpeed="tall"
       innerClassName="px-6 py-20 sm:px-10 lg:py-24"
     >
-      <div className="border-border flex flex-col gap-6 border-b pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <ScrollReveal
+        variant="drop-mask"
+        delay={140}
+        innerClassName="relative flex flex-col gap-6 pb-6 lg:flex-row lg:items-end lg:justify-between"
+      >
         <div>
           <p className="text-text-secondary font-mono text-xs tabular-nums">
             <span className="text-accent-orange">02</span> / Projects · CH-02 ARCHIVE [
@@ -305,28 +312,54 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): React.JSX.E
         </div>
 
         {/* Gliding retro hardware bay tabs (zero overhang, cursor-tracking reticle outline) */}
-        <RetroTabList
-          items={tabItems}
-          value={category}
-          onChange={setCategory}
-          ariaLabel="Filter projects by category"
+        <ScrollReveal variant="signal-drop" delay={230} className="w-full lg:w-auto">
+          <RetroTabList
+            items={tabItems}
+            value={category}
+            onChange={setCategory}
+            ariaLabel="Filter projects by category"
+          />
+        </ScrollReveal>
+
+        <span
+          aria-hidden="true"
+          className="section-header-rule bg-border absolute inset-x-0 bottom-0 h-px"
         />
-      </div>
+      </ScrollReveal>
 
       {filtered.length === 0 ? (
-        <RetroPanel chamfer="sm" className="mt-10">
-          <div className="text-text-secondary p-8 font-mono text-xs">
-            NO PROJECTS INDEXED IN THIS BAY YET.
-          </div>
-        </RetroPanel>
+        <ScrollReveal variant="signal-drop" delay={120} animateOnMount>
+          <RetroPanel chamfer="sm" className="mt-10">
+            <div className="text-text-secondary p-8 font-mono text-xs">
+              NO PROJECTS INDEXED IN THIS BAY YET.
+            </div>
+          </RetroPanel>
+        </ScrollReveal>
       ) : (
         <div className="mt-10 space-y-6">
-          {featuredProject && <FeaturedProjectCard project={featuredProject} />}
+          {featuredProject && (
+            <ScrollReveal
+              key={`featured-${category}-${featuredProject.id}`}
+              variant="shutter-down"
+              delay={250}
+              animateOnMount
+            >
+              <FeaturedProjectCard project={featuredProject} />
+            </ScrollReveal>
+          )}
 
           {secondaryProjects.length > 0 && (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {secondaryProjects.map((project, idx) => (
-                <ProjectGridCard key={project.id} project={project} index={idx + 2} />
+                <ScrollReveal
+                  key={`grid-${category}-${project.id}`}
+                  variant="chassis-drop"
+                  delay={(idx % 2) * 95}
+                  driftX={idx % 2 === 0 ? -10 : 10}
+                  animateOnMount
+                >
+                  <ProjectGridCard project={project} index={idx + 2} />
+                </ScrollReveal>
               ))}
             </div>
           )}

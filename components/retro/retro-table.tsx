@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { cn } from "@/lib/utils";
 
@@ -73,8 +74,9 @@ export function RetroSpecTable({
             {rows.map((row, idx) => (
               <tr
                 key={row.label}
+                style={{ "--row-idx": idx } as CSSProperties}
                 className={cn(
-                  "group/row hover:bg-surface-raised/65 transition-colors duration-150",
+                  "ledger-row group/row hover:bg-surface-raised/65 transition-colors duration-150",
                   idx % 2 === 1 ? "bg-surface-deep/40" : "bg-transparent"
                 )}
               >

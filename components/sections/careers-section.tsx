@@ -1,6 +1,8 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -157,21 +159,29 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
       surfaceClassName="bg-background"
       marksBottom
       borderBottom
+      revealCurtain
+      curtainSpeed="tall"
       innerClassName="px-6 py-20 sm:px-10 lg:py-24"
     >
-      <header className="border-border flex flex-wrap items-end justify-between gap-4 border-b pb-6">
-        <div>
-          <p className="text-text-secondary font-mono text-xs tabular-nums">
-            <span className="text-accent-orange">03</span> / Careers
-          </p>
-          <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
-            Careers
-          </h2>
+      <ScrollReveal as="header" variant="drop-mask" delay={140} innerClassName="relative pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-text-secondary font-mono text-xs tabular-nums">
+              <span className="text-accent-orange">03</span> / Careers
+            </p>
+            <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
+              Careers
+            </h2>
+          </div>
+          <span className="text-muted-foreground font-mono text-xs tabular-nums">
+            CH-03 · LOGBOOK [{String(careers.length).padStart(2, "0")}]
+          </span>
         </div>
-        <span className="text-muted-foreground font-mono text-xs tabular-nums">
-          CH-03 · LOGBOOK [{String(careers.length).padStart(2, "0")}]
-        </span>
-      </header>
+        <span
+          aria-hidden="true"
+          className="section-header-rule bg-border absolute inset-x-0 bottom-0 h-px"
+        />
+      </ScrollReveal>
 
       {/* Desktop: Swiss Hardware Interactive Ledger Table + Sticky Dossier Panel */}
       {careers.length > 0 && (
@@ -181,104 +191,108 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
             orientation="vertical"
             className="grid grid-cols-12 items-start gap-8"
           >
-            <RetroPanel
-              chamfer="md"
-              footerRule
-              headerLeft={
-                <>
-                  <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                  <span className="text-foreground/90">LOG-03 {"// CAREER MATRIX"}</span>
-                </>
-              }
-              headerRight={
-                <span className="text-muted-foreground">
-                  [{String(careers.length).padStart(2, "0")} ROLES]
-                </span>
-              }
-              className="col-span-5"
-            >
-              {/* Crisp tabular column headers matching Option A spec sheet */}
-              <div
-                aria-hidden="true"
-                className="border-border bg-surface-deep/80 text-muted-foreground grid grid-cols-[2.75rem_1fr_4.75rem] border-b font-mono text-[10px] tracking-[0.08em] uppercase"
+            <ScrollReveal variant="ledger-cascade" delay={230} className="col-span-5">
+              <RetroPanel
+                chamfer="md"
+                footerRule
+                headerLeft={
+                  <>
+                    <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                    <span className="text-foreground/90">LOG-03 {"// CAREER MATRIX"}</span>
+                  </>
+                }
+                headerRight={
+                  <span className="text-muted-foreground">
+                    [{String(careers.length).padStart(2, "0")} ROLES]
+                  </span>
+                }
               >
-                <span className="border-border border-r px-2 py-2 text-center">NO.</span>
-                <span className="border-border border-r px-3.5 py-2">ROLE / ORGANIZATION</span>
-                <span className="px-3 py-2 text-right">TENURE</span>
-              </div>
+                {/* Crisp tabular column headers matching Option A spec sheet */}
+                <div
+                  aria-hidden="true"
+                  className="border-border bg-surface-deep/80 text-muted-foreground grid grid-cols-[2.75rem_1fr_4.75rem] border-b font-mono text-[10px] tracking-[0.08em] uppercase"
+                >
+                  <span className="border-border border-r px-2 py-2 text-center">NO.</span>
+                  <span className="border-border border-r px-3.5 py-2">ROLE / ORGANIZATION</span>
+                  <span className="px-3 py-2 text-right">TENURE</span>
+                </div>
 
-              <TabsList
-                aria-label="Career timeline"
-                className="divide-border flex h-auto w-full flex-col items-stretch divide-y rounded-none bg-transparent p-0"
-              >
-                {careers.map((entry, idx) => {
-                  const barWidth = Math.max(
-                    16,
-                    Math.round((entry.durationMonths / maxMonths) * 100)
-                  );
-                  return (
-                    <TabsTrigger
-                      key={entry.id}
-                      value={entry.slug}
-                      className={cn(
-                        "group/row text-text-secondary hover:bg-surface-raised/60 hover:text-foreground data-active:bg-surface-raised data-active:text-foreground focus-visible:ring-accent-orange before:bg-accent-orange relative grid h-auto w-full cursor-pointer grid-cols-[2.75rem_1fr] items-stretch rounded-none border-0 p-0 text-left whitespace-normal transition-colors duration-150 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:opacity-0 before:transition-opacity after:hidden focus-visible:ring-2 focus-visible:ring-inset data-active:shadow-none data-active:before:opacity-100",
-                        idx % 2 === 1 ? "bg-surface-deep/40" : "bg-transparent"
-                      )}
-                    >
-                      {/* Column 1: Row Index */}
-                      <span className="border-border text-muted-foreground group-hover/row:text-accent-orange group-data-[active]/row:text-accent-orange flex items-start justify-center border-r pt-3.5 font-mono text-[11px] tabular-nums transition-colors duration-150">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-
-                      {/* Column 2+3: Role, Org, Period & Segmented LED Tenure Gauge */}
-                      <span className="flex min-w-0 flex-col gap-1 px-3.5 py-3">
-                        <span className="flex w-full items-center justify-between gap-2">
-                          <span className="text-muted-foreground truncate font-mono text-[10px] tabular-nums">
-                            {entry.period}
-                          </span>
-                          <span className="text-foreground/85 inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums">
-                            {entry.isCurrent && (
-                              <span
-                                aria-hidden="true"
-                                className="bg-status-positive size-1.5 shrink-0"
-                              />
-                            )}
-                            <span>{formatDuration(entry.durationMonths, entry.isCurrent)}</span>
-                          </span>
+                <TabsList
+                  aria-label="Career timeline"
+                  className="divide-border flex h-auto w-full flex-col items-stretch divide-y rounded-none bg-transparent p-0"
+                >
+                  {careers.map((entry, idx) => {
+                    const barWidth = Math.max(
+                      16,
+                      Math.round((entry.durationMonths / maxMonths) * 100)
+                    );
+                    return (
+                      <TabsTrigger
+                        key={entry.id}
+                        value={entry.slug}
+                        style={{ "--row-idx": idx } as CSSProperties}
+                        className={cn(
+                          "ledger-row group/row text-text-secondary hover:bg-surface-raised/60 hover:text-foreground data-active:bg-surface-raised data-active:text-foreground focus-visible:ring-accent-orange before:bg-accent-orange relative grid h-auto w-full cursor-pointer grid-cols-[2.75rem_1fr] items-stretch rounded-none border-0 p-0 text-left whitespace-normal transition-colors duration-150 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:opacity-0 before:transition-opacity after:hidden focus-visible:ring-2 focus-visible:ring-inset data-active:shadow-none data-active:before:opacity-100",
+                          idx % 2 === 1 ? "bg-surface-deep/40" : "bg-transparent"
+                        )}
+                      >
+                        {/* Column 1: Row Index */}
+                        <span className="border-border text-muted-foreground group-hover/row:text-accent-orange group-data-[active]/row:text-accent-orange flex items-start justify-center border-r pt-3.5 font-mono text-[11px] tabular-nums transition-colors duration-150">
+                          {String(idx + 1).padStart(2, "0")}
                         </span>
 
-                        <span className="text-foreground text-sm leading-snug font-medium">
-                          {entry.role}
-                        </span>
-                        <span className="text-text-secondary text-xs">{entry.company}</span>
+                        {/* Column 2+3: Role, Org, Period & Segmented LED Tenure Gauge */}
+                        <span className="flex min-w-0 flex-col gap-1 px-3.5 py-3">
+                          <span className="flex w-full items-center justify-between gap-2">
+                            <span className="text-muted-foreground truncate font-mono text-[10px] tabular-nums">
+                              {entry.period}
+                            </span>
+                            <span className="text-foreground/85 inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums">
+                              {entry.isCurrent && (
+                                <span
+                                  aria-hidden="true"
+                                  className="bg-status-positive size-1.5 shrink-0"
+                                />
+                              )}
+                              <span>{formatDuration(entry.durationMonths, entry.isCurrent)}</span>
+                            </span>
+                          </span>
 
-                        {/* Segmented vintage LED/VU hardware duration bar */}
-                        <span
-                          aria-hidden="true"
-                          className="border-border bg-surface-deep relative mt-1.5 block h-2 w-full overflow-hidden border"
-                        >
+                          <span className="text-foreground text-sm leading-snug font-medium">
+                            {entry.role}
+                          </span>
+                          <span className="text-text-secondary text-xs">{entry.company}</span>
+
+                          {/* Segmented vintage LED/VU hardware duration bar */}
                           <span
-                            className={cn(
-                              "block h-full",
-                              entry.isCurrent ? "bg-accent-orange" : "bg-foreground/45"
-                            )}
-                            style={{ width: `${barWidth}%` }}
-                          />
-                          <span className="retro-meter-mask pointer-events-none absolute inset-0" />
+                            aria-hidden="true"
+                            className="border-border bg-surface-deep relative mt-1.5 block h-2 w-full overflow-hidden border"
+                          >
+                            <span
+                              className={cn(
+                                "career-led-fill block h-full",
+                                entry.isCurrent ? "bg-accent-orange" : "bg-foreground/45"
+                              )}
+                              style={{ width: `${barWidth}%` }}
+                            />
+                            <span className="retro-meter-mask pointer-events-none absolute inset-0" />
+                          </span>
                         </span>
-                      </span>
-                    </TabsTrigger>
-                  );
-                })}
-              </TabsList>
-            </RetroPanel>
+                      </TabsTrigger>
+                    );
+                  })}
+                </TabsList>
+              </RetroPanel>
+            </ScrollReveal>
 
             <div className="sticky top-24 col-span-7">
-              {careers.map((entry, idx) => (
-                <TabsContent key={entry.id} value={entry.slug} className="mt-0">
-                  <CareerDetailBody entry={entry} index={idx + 1} />
-                </TabsContent>
-              ))}
+              <ScrollReveal variant="shutter-down" delay={300}>
+                {careers.map((entry, idx) => (
+                  <TabsContent key={entry.id} value={entry.slug} className="mt-0">
+                    <CareerDetailBody entry={entry} index={idx + 1} />
+                  </TabsContent>
+                ))}
+              </ScrollReveal>
             </div>
           </Tabs>
         </div>
@@ -287,7 +301,9 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
       {/* Mobile & tablet: Stacked retro hardware dossier cards */}
       <div className="mt-10 space-y-6 lg:hidden">
         {careers.map((entry, idx) => (
-          <CareerDetailBody key={entry.id} entry={entry} index={idx + 1} />
+          <ScrollReveal key={entry.id} variant="chassis-drop" delay={idx === 0 ? 220 : 40}>
+            <CareerDetailBody entry={entry} index={idx + 1} />
+          </ScrollReveal>
         ))}
       </div>
     </SectionFrame>

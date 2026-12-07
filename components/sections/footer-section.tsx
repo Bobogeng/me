@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import GhostIcon from "@/components/icons/ghost";
 import {
   RetroArrowUpRight,
@@ -13,6 +13,7 @@ import {
 } from "@/components/icons/retro-ui-icons";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { RollingText } from "@/components/ui/rolling-text";
 import type { SiteProfile, SocialPlatform } from "@/lib/content/schema";
@@ -57,11 +58,18 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
       id="contact"
       surfaceClassName="bg-surface-deep"
       marksTop
+      revealCurtain
+      curtainSpeed="compact"
       innerClassName="px-6 py-16 sm:px-10 lg:py-20"
     >
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
         {/* Column 1: Brand mark & quick copy action */}
-        <div className="flex flex-col justify-between gap-8 lg:col-span-4">
+        <ScrollReveal
+          variant="signal-drop"
+          delay={150}
+          className="lg:col-span-4"
+          innerClassName="flex flex-col justify-between gap-8"
+        >
           <div>
             <a
               href="#top"
@@ -94,10 +102,15 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
               {copied ? "Email address copied to clipboard" : ""}
             </span>
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* Column 2: Availability & consulting scope */}
-        <div className="flex flex-col gap-4 lg:col-span-3">
+        <ScrollReveal
+          variant="blueprint-unfold"
+          delay={240}
+          className="lg:col-span-3"
+          innerClassName="flex flex-col gap-4"
+        >
           <p className="text-text-secondary font-mono text-xs tabular-nums">
             <span className="text-accent-orange">04</span> / Contact · CH-04 COMMS
           </p>
@@ -105,10 +118,10 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
             {profile.availabilityDetail}
           </p>
           <p className="text-text-secondary text-sm leading-6">{profile.availabilityNote}</p>
-        </div>
+        </ScrollReveal>
 
         {/* Column 3: Retro hardware comms directory table */}
-        <div className="lg:col-span-5">
+        <ScrollReveal variant="ledger-cascade" delay={320} className="lg:col-span-5">
           <RetroPanel
             chamfer="sm"
             footerRule
@@ -138,7 +151,11 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
                 return (
                   <li
                     key={item.id}
-                    className={cn(idx % 2 === 1 ? "bg-surface-deep/40" : "bg-transparent")}
+                    style={{ "--row-idx": idx } as CSSProperties}
+                    className={cn(
+                      "ledger-row",
+                      idx % 2 === 1 ? "bg-surface-deep/40" : "bg-transparent"
+                    )}
                   >
                     <a
                       href={item.href}
@@ -178,7 +195,7 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
               })}
             </ul>
           </RetroPanel>
-        </div>
+        </ScrollReveal>
       </div>
     </SectionFrame>
   );

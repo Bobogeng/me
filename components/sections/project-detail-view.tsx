@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import {
   RetroArrowDownRight,
@@ -10,6 +11,7 @@ import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { ProjectScreenCarousel } from "@/components/retro/project-screen-carousel";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
 import { FooterSection } from "@/components/sections/footer-section";
@@ -247,9 +249,16 @@ export function ProjectDetailView({
         surfaceClassName="bg-surface-deep"
         marksBottom
         borderBottom
+        revealCurtain
+        curtainSpeed="medium"
         innerClassName="px-6 py-16 sm:px-10 lg:py-20"
       >
-        <div className="border-border mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+        <ScrollReveal
+          variant="drop-mask"
+          delay={140}
+          className="mb-8"
+          innerClassName="relative flex flex-wrap items-end justify-between gap-4 pb-5"
+        >
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
               <span className="text-accent-orange">01</span> / Visual Deck ·{" "}
@@ -264,9 +273,15 @@ export function ProjectDetailView({
             <RegistrationStarSvg className="text-foreground/45 size-3.5" />
             <span>{project.architectureNote}</span>
           </span>
-        </div>
+          <span
+            aria-hidden="true"
+            className="section-header-rule bg-border absolute inset-x-0 bottom-0 h-px"
+          />
+        </ScrollReveal>
 
-        <ProjectScreenCarousel project={project} />
+        <ScrollReveal variant="shutter-down" delay={250}>
+          <ProjectScreenCarousel project={project} />
+        </ScrollReveal>
       </SectionFrame>
 
       {/* 3. Case Study Overview + Technical Specification Dossier (5/7 split) */}
@@ -275,9 +290,16 @@ export function ProjectDetailView({
         surfaceClassName="bg-background"
         marksBottom
         borderBottom
+        revealCurtain
+        curtainSpeed="tall"
         innerClassName="px-6 py-16 sm:px-10 lg:py-20"
       >
-        <div className="border-border mb-10 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+        <ScrollReveal
+          variant="drop-mask"
+          delay={140}
+          className="mb-10"
+          innerClassName="relative flex flex-wrap items-end justify-between gap-4 pb-5"
+        >
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
               <span className="text-accent-orange">02</span> / Case Brief · TECHNICAL DOSSIER
@@ -289,63 +311,73 @@ export function ProjectDetailView({
           <span className="text-muted-foreground font-mono text-[11px] uppercase tabular-nums">
             {moduleCode} · {project.year}
           </span>
-        </div>
+          <span
+            aria-hidden="true"
+            className="section-header-rule bg-border absolute inset-x-0 bottom-0 h-px"
+          />
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left 5 cols: Editorial narrative, outcomes, and verified tech stack */}
           <div className="space-y-8 lg:col-span-5">
             <div className="space-y-4">
-              <h3 className="text-muted-foreground font-mono text-xs tracking-[0.08em] uppercase">
-                ABOUT THE BUILD
-              </h3>
+              <ScrollReveal variant="signal-drop" delay={210}>
+                <h3 className="text-muted-foreground font-mono text-xs tracking-[0.08em] uppercase">
+                  ABOUT THE BUILD
+                </h3>
+              </ScrollReveal>
               {overviewParagraphs.map((paragraph, idx) => (
-                <p
-                  key={idx}
-                  className={cn(
-                    "leading-7",
-                    idx === 0
-                      ? "text-foreground text-base sm:text-[17px]"
-                      : "text-text-secondary text-[15px]"
-                  )}
-                >
-                  {paragraph}
-                </p>
+                <ScrollReveal key={idx} variant="blueprint-unfold" delay={260 + idx * 75}>
+                  <p
+                    className={cn(
+                      "leading-7",
+                      idx === 0
+                        ? "text-foreground text-base sm:text-[17px]"
+                        : "text-text-secondary text-[15px]"
+                    )}
+                  >
+                    {paragraph}
+                  </p>
+                </ScrollReveal>
               ))}
             </div>
 
             {project.outcomes && project.outcomes.length > 0 && (
-              <RetroPanel
-                chamfer="sm"
-                headerLeft={
-                  <>
-                    <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                    <span>DELIVERY OUTCOMES</span>
-                  </>
-                }
-                headerRight={
-                  <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
-                    [{String(project.outcomes.length).padStart(2, "0")}]
-                  </span>
-                }
-              >
-                <ul className="divide-border divide-y">
-                  {project.outcomes.map((outcome) => (
-                    <li
-                      key={outcome}
-                      className="text-text-secondary flex items-start gap-3 px-4 py-3 text-sm leading-6"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="bg-accent-orange mt-2 size-1.5 shrink-0"
-                      />
-                      <span>{outcome}</span>
-                    </li>
-                  ))}
-                </ul>
-              </RetroPanel>
+              <ScrollReveal variant="ledger-cascade" delay={340}>
+                <RetroPanel
+                  chamfer="sm"
+                  headerLeft={
+                    <>
+                      <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+                      <span>DELIVERY OUTCOMES</span>
+                    </>
+                  }
+                  headerRight={
+                    <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
+                      [{String(project.outcomes.length).padStart(2, "0")}]
+                    </span>
+                  }
+                >
+                  <ul className="divide-border divide-y">
+                    {project.outcomes.map((outcome, idx) => (
+                      <li
+                        key={outcome}
+                        style={{ "--row-idx": idx } as CSSProperties}
+                        className="ledger-row text-text-secondary flex items-start gap-3 px-4 py-3 text-sm leading-6"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="bg-accent-orange mt-2 size-1.5 shrink-0"
+                        />
+                        <span>{outcome}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </RetroPanel>
+              </ScrollReveal>
             )}
 
-            <div>
+            <ScrollReveal variant="signal-drop" delay={400}>
               <h3 className="text-muted-foreground mb-3 font-mono text-xs tracking-[0.08em] uppercase">
                 TECH STACK [{String(project.techStack.length).padStart(2, "0")}]
               </h3>
@@ -356,11 +388,11 @@ export function ProjectDetailView({
                   </li>
                 ))}
               </ul>
-            </div>
+            </ScrollReveal>
           </div>
 
           {/* Right 7 cols: Structured Hardware Spec Table */}
-          <div className="lg:col-span-7">
+          <ScrollReveal variant="shutter-down" delay={280} className="lg:col-span-7">
             <RetroPanel
               chamfer="md"
               footerRule
@@ -439,7 +471,7 @@ export function ProjectDetailView({
                 )}
               </dl>
             </RetroPanel>
-          </div>
+          </ScrollReveal>
         </div>
       </SectionFrame>
 
@@ -448,9 +480,16 @@ export function ProjectDetailView({
         surfaceClassName="bg-surface-deep"
         marksBottom
         borderBottom
+        revealCurtain
+        curtainSpeed="compact"
         innerClassName="px-6 py-16 sm:px-10 lg:py-20"
       >
-        <div className="border-border mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+        <ScrollReveal
+          variant="drop-mask"
+          delay={140}
+          className="mb-8"
+          innerClassName="relative flex flex-wrap items-end justify-between gap-4 pb-5"
+        >
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
               <span className="text-accent-orange">03</span> / Archive Nav · MORE SYSTEMS
@@ -464,52 +503,62 @@ export function ProjectDetailView({
             <span>All projects</span>
             <RetroArrowUpRight className="size-4" />
           </RetroButton>
-        </div>
+          <span
+            aria-hidden="true"
+            className="section-header-rule bg-border absolute inset-x-0 bottom-0 h-px"
+          />
+        </ScrollReveal>
 
         <nav aria-label="Adjacent projects" className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {[
             { label: "← PREVIOUS MODULE", item: previous, align: "left" as const },
             { label: "NEXT MODULE →", item: next, align: "right" as const },
-          ].map(({ label, item }) => (
-            <Link
+          ].map(({ label, item }, cardIdx) => (
+            <ScrollReveal
               key={label}
-              href={`/projects/${item.slug}`}
-              className="focus-visible:ring-accent-orange block outline-none focus-visible:ring-2"
+              variant="chassis-drop"
+              delay={cardIdx === 0 ? 220 : 320}
+              driftX={cardIdx === 0 ? -10 : 10}
             >
-              <RetroPanel
-                chamfer="md"
-                interactive
-                footerRule
-                className="h-full"
-                headerLeft={
-                  <span className="text-accent-orange font-mono text-[11px]">{label}</span>
-                }
-                headerRight={
-                  <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
-                    {item.category.toUpperCase()} · {item.year}
-                  </span>
-                }
+              <Link
+                href={`/projects/${item.slug}`}
+                className="focus-visible:ring-accent-orange block h-full outline-none focus-visible:ring-2"
               >
-                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
-                  <div>
-                    <h3 className="text-foreground group-hover/panel:text-accent-orange text-lg font-medium tracking-[-0.01em] transition-colors duration-150">
-                      {item.title}
-                    </h3>
-                    <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
-                      {item.summary}
-                    </p>
-                  </div>
-
-                  <div className="border-border mt-5 flex items-center justify-between gap-3 border-t border-dashed pt-4 font-mono text-xs">
-                    <span className="text-muted-foreground truncate">{item.slug}</span>
-                    <span className="text-accent-orange inline-flex shrink-0 items-center gap-1">
-                      <span>Open dossier</span>
-                      <RetroArrowUpRight className="size-3.5" />
+                <RetroPanel
+                  chamfer="md"
+                  interactive
+                  footerRule
+                  className="h-full"
+                  headerLeft={
+                    <span className="text-accent-orange font-mono text-[11px]">{label}</span>
+                  }
+                  headerRight={
+                    <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                      {item.category.toUpperCase()} · {item.year}
                     </span>
+                  }
+                >
+                  <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                    <div>
+                      <h3 className="text-foreground group-hover/panel:text-accent-orange text-lg font-medium tracking-[-0.01em] transition-colors duration-150">
+                        {item.title}
+                      </h3>
+                      <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
+                        {item.summary}
+                      </p>
+                    </div>
+
+                    <div className="border-border mt-5 flex items-center justify-between gap-3 border-t border-dashed pt-4 font-mono text-xs">
+                      <span className="text-muted-foreground truncate">{item.slug}</span>
+                      <span className="text-accent-orange inline-flex shrink-0 items-center gap-1">
+                        <span>Open dossier</span>
+                        <RetroArrowUpRight className="size-3.5" />
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </RetroPanel>
-            </Link>
+                </RetroPanel>
+              </Link>
+            </ScrollReveal>
           ))}
         </nav>
       </SectionFrame>
