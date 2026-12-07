@@ -1,0 +1,336 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { RetroArrowUpRight, RetroCodeIcon } from "@/components/icons/retro-ui-icons";
+import { ProjectMediaBay } from "@/components/retro/project-media-bay";
+import { RetroButton } from "@/components/retro/retro-button";
+import { RetroPanel } from "@/components/retro/retro-panel";
+import { RetroTabList, type RetroTabItem } from "@/components/retro/retro-tabs";
+import { SectionFrame } from "@/components/retro/section-frame";
+import { TechTag } from "@/components/retro/tech-tag";
+import {
+  PROJECT_CATEGORIES,
+  type PortfolioProject,
+  type ProjectCategory,
+} from "@/lib/content/schema";
+import { cn } from "@/lib/utils";
+
+interface ProjectsSectionProps {
+  projects: readonly PortfolioProject[];
+}
+
+type FilterValue = "All" | ProjectCategory;
+
+function StatusIndicator({
+  status,
+}: {
+  status: PortfolioProject["workStatus"];
+}): React.JSX.Element {
+  const isPositive = status === "Production" || status === "Shipped";
+  return (
+    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase">
+      <span
+        aria-hidden="true"
+        className={cn("size-1.5 shrink-0", isPositive ? "bg-status-positive" : "bg-accent-orange")}
+      />
+      <span className="text-text-secondary">{status}</span>
+    </span>
+  );
+}
+
+function FeaturedProjectCard({ project }: { project: PortfolioProject }): React.JSX.Element {
+  return (
+    <RetroPanel
+      as="article"
+      chamfer="lg"
+      interactive
+      footerRule
+      headerLeft={
+        <>
+          <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+          <span className="text-foreground/90 truncate">
+            MOD-01 {"// FEATURED · "}
+            {project.category.toUpperCase()}
+          </span>
+        </>
+      }
+      headerRight={
+        <div className="flex items-center gap-3">
+          <StatusIndicator status={project.workStatus} />
+          <span className="text-foreground/80 font-mono text-[11px] tabular-nums">
+            {project.year}
+          </span>
+        </div>
+      }
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* Left: Interactive CRT media viewport, thumbnail filmstrip & credits readout */}
+        <div className="border-border bg-surface-deep flex flex-col border-b lg:col-span-6 lg:border-r lg:border-b-0">
+          <ProjectMediaBay project={project} variant="featured" />
+
+          {project.credits.length > 0 && (
+            <dl className="border-border divide-border grid grid-cols-1 divide-y border-t sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {project.credits.map((credit) => (
+                <div key={credit.label} className="bg-surface-deep px-3.5 py-2.5">
+                  <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
+                    {credit.label}
+                  </dt>
+                  <dd className="text-foreground mt-0.5 truncate font-mono text-[11px]">
+                    {credit.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+
+        {/* Right: Structured copy, official brand tech tags, and 3D RetroButtons */}
+        <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
+          <div>
+            <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
+              ID: <span className="text-accent-orange">{project.slug}</span>
+            </p>
+
+            <h3 className="text-foreground mt-2.5 text-2xl font-medium tracking-[-0.015em]">
+              <Link
+                href={`/projects/${project.slug}`}
+                className="hover:text-accent-orange focus-visible:ring-accent-orange rounded-sm transition-colors duration-150 outline-none focus-visible:ring-2"
+              >
+                {project.title}
+              </Link>
+            </h3>
+
+            <p className="text-text-secondary mt-3 text-[15px] leading-7">{project.summary}</p>
+
+            <div className="border-border bg-surface-deep/65 mt-5 border border-dashed px-3.5 py-2 font-mono text-[11px]">
+              <span className="text-accent-orange mr-2">ARCH //</span>
+              <span className="text-text-secondary">{project.architectureNote}</span>
+            </div>
+
+            <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Tech stack">
+              {project.techStack.map((tech) => (
+                <li key={tech}>
+                  <TechTag label={tech} size="md" />
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="border-border mt-8 flex flex-wrap items-center gap-3 border-t border-dashed pt-6">
+            <RetroButton href={`/projects/${project.slug}`} variant="primary" size="md">
+              <span>View case study</span>
+              <RetroArrowUpRight className="size-4" />
+            </RetroButton>
+
+            {project.links
+              .filter((link) => link.href.startsWith("http"))
+              .map((link) => (
+                <RetroButton
+                  key={link.label}
+                  href={link.href}
+                  variant="secondary"
+                  size="md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link.kind === "source" ? <RetroCodeIcon className="size-4" /> : null}
+                  <span>{link.label}</span>
+                  {link.kind !== "source" ? <RetroArrowUpRight className="size-4" /> : null}
+                </RetroButton>
+              ))}
+          </div>
+        </div>
+      </div>
+    </RetroPanel>
+  );
+}
+
+function ProjectGridCard({
+  project,
+  index,
+}: {
+  project: PortfolioProject;
+  index: number;
+}): React.JSX.Element {
+  const indexLabel = String(index).padStart(2, "0");
+
+  return (
+    <RetroPanel
+      as="article"
+      chamfer="md"
+      interactive
+      footerRule
+      headerLeft={
+        <>
+          <span className="text-accent-orange">MOD-{indexLabel}</span>
+          <span className="text-muted-foreground">{"//"}</span>
+          <span className="text-foreground/85">{project.category.toUpperCase()}</span>
+        </>
+      }
+      headerRight={
+        <div className="flex items-center gap-2.5">
+          <StatusIndicator status={project.workStatus} />
+          <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+            {project.year}
+          </span>
+        </div>
+      }
+    >
+      {/* Top 16:10 CRT Media Bay — renders CMS thumbnails/shots/gallery or schematic preview */}
+      <ProjectMediaBay project={project} variant="card" />
+
+      <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+        <div>
+          <h3 className="text-foreground text-lg font-medium tracking-[-0.01em]">
+            <Link
+              href={`/projects/${project.slug}`}
+              className="hover:text-accent-orange focus-visible:ring-accent-orange rounded-sm transition-colors duration-150 outline-none focus-visible:ring-2"
+            >
+              {project.title}
+            </Link>
+          </h3>
+
+          <p className="text-text-secondary mt-2 text-sm leading-6">{project.summary}</p>
+
+          {/* Compact spec mini-row for credits */}
+          {project.credits.length > 0 && (
+            <dl className="border-border bg-surface-deep/60 divide-border mt-4 grid grid-cols-2 divide-x border">
+              {project.credits.slice(0, 2).map((credit) => (
+                <div key={credit.label} className="px-3 py-2">
+                  <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
+                    {credit.label}
+                  </dt>
+                  <dd className="text-foreground mt-0.5 truncate font-mono text-[11px]">
+                    {credit.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          <p className="text-muted-foreground mt-3.5 font-mono text-[11px]">
+            <span className="text-accent-orange mr-1.5">{"//"}</span>
+            {project.architectureNote}
+          </p>
+        </div>
+
+        <div className="mt-5">
+          <ul className="flex flex-wrap gap-1.5" aria-label="Tech stack">
+            {project.techStack.map((tech) => (
+              <li key={tech}>
+                <TechTag label={tech} size="sm" />
+              </li>
+            ))}
+          </ul>
+
+          <div className="border-border mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-dashed pt-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                href={`/projects/${project.slug}`}
+                className="text-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 rounded-sm font-mono text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
+              >
+                <span>View details</span>
+                <RetroArrowUpRight className="text-accent-orange size-3.5" />
+              </Link>
+
+              {project.links
+                .filter((link) => link.href.startsWith("http"))
+                .map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-text-secondary hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 rounded-sm font-mono text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
+                  >
+                    <span>{link.label}</span>
+                    <RetroArrowUpRight className="size-3.5" />
+                  </a>
+                ))}
+            </div>
+            <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
+              {project.slug}
+            </span>
+          </div>
+        </div>
+      </div>
+    </RetroPanel>
+  );
+}
+
+export function ProjectsSection({ projects }: ProjectsSectionProps): React.JSX.Element {
+  const [category, setCategory] = useState<FilterValue>("All");
+
+  const tabItems = useMemo<RetroTabItem<FilterValue>[]>(() => {
+    const present = new Set(projects.map((p) => p.category));
+    const ordered: FilterValue[] = ["All", ...PROJECT_CATEGORIES.filter((cat) => present.has(cat))];
+    return ordered.map((tab) => ({
+      id: tab,
+      label: tab,
+      count:
+        tab === "All" ? projects.length : projects.filter((item) => item.category === tab).length,
+    }));
+  }, [projects]);
+
+  const filtered = useMemo(() => {
+    if (category === "All") return projects;
+    return projects.filter((p) => p.category === category);
+  }, [category, projects]);
+
+  const featuredProject =
+    filtered.find((p) => p.featured) ?? (filtered.length > 0 ? filtered[0] : undefined);
+  const secondaryProjects = featuredProject
+    ? filtered.filter((p) => p.id !== featuredProject.id)
+    : [];
+
+  return (
+    <SectionFrame
+      id="projects"
+      surfaceClassName="bg-background"
+      marksBottom
+      borderBottom
+      innerClassName="px-6 py-20 sm:px-10 lg:py-24"
+    >
+      <div className="border-border flex flex-col gap-6 border-b pb-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-text-secondary font-mono text-xs tabular-nums">
+            <span className="text-accent-orange">02</span> / Projects · CH-02 ARCHIVE [
+            {String(projects.length).padStart(2, "0")}]
+          </p>
+          <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
+            Projects
+          </h2>
+        </div>
+
+        {/* Gliding retro hardware bay tabs (zero overhang, cursor-tracking reticle outline) */}
+        <RetroTabList
+          items={tabItems}
+          value={category}
+          onChange={setCategory}
+          ariaLabel="Filter projects by category"
+        />
+      </div>
+
+      {filtered.length === 0 ? (
+        <RetroPanel chamfer="sm" className="mt-10">
+          <div className="text-text-secondary p-8 font-mono text-xs">
+            NO PROJECTS INDEXED IN THIS BAY YET.
+          </div>
+        </RetroPanel>
+      ) : (
+        <div className="mt-10 space-y-6">
+          {featuredProject && <FeaturedProjectCard project={featuredProject} />}
+
+          {secondaryProjects.length > 0 && (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {secondaryProjects.map((project, idx) => (
+                <ProjectGridCard key={project.id} project={project} index={idx + 2} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </SectionFrame>
+  );
+}

@@ -1,54 +1,156 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { MenuIcon, XIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 import GhostIcon from "@/components/icons/ghost";
+import { RetroMenuWarpIcon } from "@/components/icons/retro-menu-warp-icon";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { NavMenuContent } from "@/components/nav-menu-content";
+import { cn } from "@/lib/utils";
 
-export function Navbar() {
+const SECTION_LINKS = [
+  { index: "01", label: "About", href: "/#about", id: "about" },
+  { index: "02", label: "Projects", href: "/#projects", id: "projects" },
+  { index: "03", label: "Careers", href: "/#careers", id: "careers" },
+  { index: "04", label: "Contact", href: "/#contact", id: "contact" },
+] as const;
+
+export function Navbar(): React.JSX.Element {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrollSection, setScrollSection] = useState<string>("");
+
+  useEffect(() => {
+    if (pathname !== "/") return;
+
+    const ids = SECTION_LINKS.map((item) => item.id);
+    let rafId = 0;
+
+    const updateActiveSection = () => {
+      rafId = 0;
+
+      if (window.scrollY < 240) {
+        setScrollSection((prev) => (prev === "" ? prev : ""));
+        return;
+      }
+
+      const nearBottom =
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 48;
+      if (nearBottom) {
+        setScrollSection((prev) => (prev === "contact" ? prev : "contact"));
+        return;
+      }
+
+      const threshold = window.innerHeight * 0.36;
+      let current = "";
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= threshold) {
+          current = id;
+        }
+      }
+
+      setScrollSection((prev) => (prev === current ? prev : current));
+    };
+
+    const onScroll = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [pathname]);
+
+  const activeSection = pathname.startsWith("/projects")
+    ? "projects"
+    : pathname === "/"
+      ? scrollSection
+      : "";
 
   return (
-    /* z-[60] sits above the sheet overlay (z-50) */
-    <header className="fixed top-0 right-0 left-0 z-[60] flex items-center justify-between px-6 py-4">
-      <Link href="/" aria-label="Home" className="text-accent-orange">
-        <GhostIcon className="h-8 w-8" />
-      </Link>
-
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger
-          render={
-            <LiquidButton
-              icon
-              className="border-primary-foreground/30 text-primary-foreground size-8 border [&_svg:not([class*='size-'])]:size-4"
-              style={{ "--liquid-fill": "var(--accent-orange)" } as React.CSSProperties}
-              aria-label={open ? "Close menu" : "Open menu"}
-            />
-          }
+    /* z-[60] sits above the fullscreen sheet overlay (z-50) */
+    <header className="border-border bg-surface-deep/95 fixed top-0 right-0 left-0 z-[60] h-16 border-b">
+      {/* 3-track grid (1fr auto 1fr) keeps the center nav locked mathematically at 50% */}
+      <div className="border-border mx-auto flex h-full w-full max-w-6xl items-center justify-between px-4 min-[1200px]:border-x sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
+        {/* Left: Brand mark */}
+        <Link
+          href={pathname === "/" ? "#top" : "/"}
+          onClick={() => setOpen(false)}
+          aria-label="Bobogeng home"
+          className="focus-visible:ring-accent-orange group inline-flex w-fit items-center gap-2.5 justify-self-start rounded-md py-1 outline-none focus-visible:ring-2"
         >
-          {/* Morph: menu ↔ X */}
-          <span className="relative flex size-4 items-center justify-center">
-            <MenuIcon
-              className={`absolute size-4 transition-all duration-300 ${
-                open ? "rotate-90 opacity-0" : "rotate-0 opacity-100"
-              }`}
-            />
-            <XIcon
-              className={`absolute size-4 transition-all duration-300 ${
-                open ? "rotate-0 opacity-100" : "-rotate-90 opacity-0"
-              }`}
-            />
+          <GhostIcon className="text-accent-orange size-7 shrink-0" />
+          <span className="font-display text-foreground text-base font-semibold tracking-tight">
+            BOBOGENG
           </span>
-        </SheetTrigger>
+        </Link>
 
-        <SheetContent side="right" showCloseButton={false} fullscreen>
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <NavMenuContent isOpen={open} onNavigate={() => setOpen(false)} />
-        </SheetContent>
-      </Sheet>
+        {/* Center: Truly centered anchor navigation */}
+        <nav aria-label="Primary" className="hidden items-center gap-1 justify-self-center md:flex">
+          {SECTION_LINKS.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "focus-visible:ring-accent-orange inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors duration-150 outline-none focus-visible:ring-2",
+                  isActive
+                    ? "border-border-strong bg-surface-raised text-foreground border"
+                    : "text-text-secondary hover:bg-surface-raised/60 hover:text-foreground border border-transparent"
+                )}
+              >
+                <span
+                  className={cn(
+                    "font-mono text-[11px] tabular-nums",
+                    isActive ? "text-accent-orange" : "text-muted-foreground"
+                  )}
+                >
+                  {item.index}
+                </span>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Right: Fullscreen LiquidButton drawer trigger */}
+        <div className="flex items-center justify-self-end">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger
+              aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+              render={
+                <LiquidButton
+                  icon
+                  className="group/menu border-border-strong bg-card text-foreground size-9 border [&_svg:not([class*='size-'])]:size-4.5"
+                  style={{ "--liquid-fill": "var(--accent-orange)" } as React.CSSProperties}
+                />
+              }
+            >
+              <span className="sr-only">
+                {open ? "Close navigation menu" : "Open navigation menu"}
+              </span>
+              <RetroMenuWarpIcon open={open} className="size-4.5" />
+            </SheetTrigger>
+
+            <SheetContent side="right" showCloseButton={false} fullscreen>
+              <SheetTitle className="sr-only">Navigation</SheetTitle>
+              <NavMenuContent isOpen={open} onNavigate={() => setOpen(false)} />
+            </SheetContent>
+          </Sheet>
+        </div>
+      </div>
     </header>
   );
 }

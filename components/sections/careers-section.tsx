@@ -1,0 +1,295 @@
+"use client";
+
+import { RetroPanel } from "@/components/retro/retro-panel";
+import { SectionFrame } from "@/components/retro/section-frame";
+import { TechTag } from "@/components/retro/tech-tag";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { CareerEntry } from "@/lib/content/schema";
+import { cn } from "@/lib/utils";
+
+interface CareersSectionProps {
+  careers: readonly CareerEntry[];
+}
+
+function formatDuration(months: number, isCurrent: boolean): string {
+  if (months >= 12) {
+    const years = Math.floor(months / 12);
+    const rem = months % 12;
+    const base = rem > 0 ? `${years}y ${rem}m` : `${years}y`;
+    return isCurrent ? `${base}+` : base;
+  }
+  return isCurrent ? `${months}m+` : `${months}m`;
+}
+
+function CareerDetailBody({
+  entry,
+  index,
+}: {
+  entry: CareerEntry;
+  index: number;
+}): React.JSX.Element {
+  const indexLabel = String(index).padStart(2, "0");
+
+  return (
+    <RetroPanel
+      as="article"
+      chamfer="md"
+      interactive
+      footerRule
+      headerLeft={
+        <>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-1.5 shrink-0",
+              entry.isCurrent ? "bg-status-positive" : "bg-accent-orange"
+            )}
+          />
+          <span className="text-foreground/90">
+            ENTRY-{indexLabel} {"// "}
+            {entry.isCurrent ? "ACTIVE ROLE" : "LOG ARCHIVE"}
+          </span>
+        </>
+      }
+      headerRight={
+        <span className="text-text-secondary font-mono text-[11px] tabular-nums">
+          {entry.period}
+        </span>
+      }
+    >
+      <div className="p-6 sm:p-8">
+        <div>
+          <h3 className="text-foreground text-xl font-medium tracking-[-0.015em] sm:text-2xl">
+            {entry.role}
+          </h3>
+          <p className="text-text-secondary mt-1 font-mono text-xs">{entry.company}</p>
+        </div>
+
+        {/* Inline 3-column hardware metadata spec strip */}
+        <dl className="border-border bg-surface-deep/70 divide-border mt-5 grid grid-cols-1 divide-y border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="px-3.5 py-2.5">
+            <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
+              Location
+            </dt>
+            <dd className="text-foreground mt-0.5 font-mono text-xs">{entry.location}</dd>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
+              Engagement
+            </dt>
+            <dd className="text-foreground mt-0.5 font-mono text-xs">{entry.employmentType}</dd>
+          </div>
+          <div className="px-3.5 py-2.5">
+            <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
+              Tenure
+            </dt>
+            <dd className="text-accent-orange mt-0.5 font-mono text-xs tabular-nums">
+              {formatDuration(entry.durationMonths, entry.isCurrent)}
+            </dd>
+          </div>
+        </dl>
+
+        <p className="text-text-secondary mt-5 text-[15px] leading-7">{entry.summary}</p>
+
+        {/* Achievements */}
+        <ul className="border-border mt-6 space-y-3 border-t border-dashed pt-6">
+          {entry.highlights.map((item) => (
+            <li key={item} className="text-foreground/90 flex gap-3 text-sm leading-6">
+              <span
+                aria-hidden="true"
+                className="text-accent-orange mt-0.5 shrink-0 font-mono text-xs"
+              >
+                &gt;
+              </span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+
+        {/* Key deliverables */}
+        {entry.projects.length > 0 && (
+          <div className="border-border mt-6 border-t border-dashed pt-6">
+            <p className="text-muted-foreground font-mono text-[10px] tracking-[0.08em] uppercase">
+              KEY DELIVERABLES
+            </p>
+            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {entry.projects.map((projectName) => (
+                <li
+                  key={projectName}
+                  className="border-border bg-surface-deep/55 text-text-secondary flex items-baseline gap-2 border px-3 py-2 text-xs"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="text-accent-orange shrink-0 font-mono text-[11px]"
+                  >
+                    [+]
+                  </span>
+                  <span className="text-foreground/90">{projectName}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Official brand Tech Stack tags */}
+        <ul
+          className="border-border mt-6 flex flex-wrap gap-1.5 border-t border-dashed pt-6"
+          aria-label="Tech stack"
+        >
+          {entry.techStack.map((tech) => (
+            <li key={tech}>
+              <TechTag label={tech} size="sm" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </RetroPanel>
+  );
+}
+
+export function CareersSection({ careers }: CareersSectionProps): React.JSX.Element {
+  const defaultSlug = careers[0]?.slug ?? "";
+  const maxMonths = Math.max(...careers.map((entry) => entry.durationMonths), 1);
+
+  return (
+    <SectionFrame
+      id="careers"
+      surfaceClassName="bg-background"
+      marksBottom
+      borderBottom
+      innerClassName="px-6 py-20 sm:px-10 lg:py-24"
+    >
+      <header className="border-border flex flex-wrap items-end justify-between gap-4 border-b pb-6">
+        <div>
+          <p className="text-text-secondary font-mono text-xs tabular-nums">
+            <span className="text-accent-orange">03</span> / Careers
+          </p>
+          <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
+            Careers
+          </h2>
+        </div>
+        <span className="text-muted-foreground font-mono text-xs tabular-nums">
+          CH-03 · LOGBOOK [{String(careers.length).padStart(2, "0")}]
+        </span>
+      </header>
+
+      {/* Desktop: Swiss Hardware Interactive Ledger Table + Sticky Dossier Panel */}
+      {careers.length > 0 && (
+        <div className="mt-12 hidden lg:block">
+          <Tabs
+            defaultValue={defaultSlug}
+            orientation="vertical"
+            className="grid grid-cols-12 items-start gap-8"
+          >
+            <RetroPanel
+              chamfer="md"
+              footerRule
+              headerLeft={
+                <>
+                  <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                  <span className="text-foreground/90">LOG-03 {"// CAREER MATRIX"}</span>
+                </>
+              }
+              headerRight={
+                <span className="text-muted-foreground">
+                  [{String(careers.length).padStart(2, "0")} ROLES]
+                </span>
+              }
+              className="col-span-5"
+            >
+              {/* Crisp tabular column headers matching Option A spec sheet */}
+              <div
+                aria-hidden="true"
+                className="border-border bg-surface-deep/80 text-muted-foreground grid grid-cols-[2.75rem_1fr_4.75rem] border-b font-mono text-[10px] tracking-[0.08em] uppercase"
+              >
+                <span className="border-border border-r px-2 py-2 text-center">NO.</span>
+                <span className="border-border border-r px-3.5 py-2">ROLE / ORGANIZATION</span>
+                <span className="px-3 py-2 text-right">TENURE</span>
+              </div>
+
+              <TabsList
+                aria-label="Career timeline"
+                className="divide-border flex h-auto w-full flex-col items-stretch divide-y rounded-none bg-transparent p-0"
+              >
+                {careers.map((entry, idx) => {
+                  const barWidth = Math.max(
+                    16,
+                    Math.round((entry.durationMonths / maxMonths) * 100)
+                  );
+                  return (
+                    <TabsTrigger
+                      key={entry.id}
+                      value={entry.slug}
+                      className={cn(
+                        "group/row text-text-secondary hover:bg-surface-raised/60 hover:text-foreground data-active:bg-surface-raised data-active:text-foreground focus-visible:ring-accent-orange before:bg-accent-orange relative grid h-auto w-full cursor-pointer grid-cols-[2.75rem_1fr] items-stretch rounded-none border-0 p-0 text-left whitespace-normal transition-colors duration-150 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:opacity-0 before:transition-opacity after:hidden focus-visible:ring-2 focus-visible:ring-inset data-active:shadow-none data-active:before:opacity-100",
+                        idx % 2 === 1 ? "bg-surface-deep/40" : "bg-transparent"
+                      )}
+                    >
+                      {/* Column 1: Row Index */}
+                      <span className="border-border text-muted-foreground group-hover/row:text-accent-orange group-data-[active]/row:text-accent-orange flex items-start justify-center border-r pt-3.5 font-mono text-[11px] tabular-nums transition-colors duration-150">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+
+                      {/* Column 2+3: Role, Org, Period & Segmented LED Tenure Gauge */}
+                      <span className="flex min-w-0 flex-col gap-1 px-3.5 py-3">
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <span className="text-muted-foreground truncate font-mono text-[10px] tabular-nums">
+                            {entry.period}
+                          </span>
+                          <span className="text-foreground/85 inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums">
+                            {entry.isCurrent && (
+                              <span
+                                aria-hidden="true"
+                                className="bg-status-positive size-1.5 shrink-0"
+                              />
+                            )}
+                            <span>{formatDuration(entry.durationMonths, entry.isCurrent)}</span>
+                          </span>
+                        </span>
+
+                        <span className="text-foreground text-sm leading-snug font-medium">
+                          {entry.role}
+                        </span>
+                        <span className="text-text-secondary text-xs">{entry.company}</span>
+
+                        {/* Segmented vintage LED/VU hardware duration bar */}
+                        <span
+                          aria-hidden="true"
+                          className="border-border bg-surface-deep relative mt-1.5 block h-2 w-full overflow-hidden border"
+                        >
+                          <span
+                            className={cn(
+                              "block h-full",
+                              entry.isCurrent ? "bg-accent-orange" : "bg-foreground/45"
+                            )}
+                            style={{ width: `${barWidth}%` }}
+                          />
+                          <span className="retro-meter-mask pointer-events-none absolute inset-0" />
+                        </span>
+                      </span>
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </RetroPanel>
+
+            <div className="sticky top-24 col-span-7">
+              {careers.map((entry, idx) => (
+                <TabsContent key={entry.id} value={entry.slug} className="mt-0">
+                  <CareerDetailBody entry={entry} index={idx + 1} />
+                </TabsContent>
+              ))}
+            </div>
+          </Tabs>
+        </div>
+      )}
+
+      {/* Mobile & tablet: Stacked retro hardware dossier cards */}
+      <div className="mt-10 space-y-6 lg:hidden">
+        {careers.map((entry, idx) => (
+          <CareerDetailBody key={entry.id} entry={entry} index={idx + 1} />
+        ))}
+      </div>
+    </SectionFrame>
+  );
+}

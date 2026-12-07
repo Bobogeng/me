@@ -1,0 +1,185 @@
+"use client";
+
+import { useState } from "react";
+import GhostIcon from "@/components/icons/ghost";
+import {
+  RetroArrowUpRight,
+  RetroCheckIcon,
+  RetroCopyIcon,
+  RetroGitHubIcon,
+  RetroLinkedInIcon,
+  RetroMailIcon,
+  RetroYouTubeIcon,
+} from "@/components/icons/retro-ui-icons";
+import { RetroButton } from "@/components/retro/retro-button";
+import { RetroPanel } from "@/components/retro/retro-panel";
+import { SectionFrame } from "@/components/retro/section-frame";
+import { RollingText } from "@/components/ui/rolling-text";
+import type { SiteProfile, SocialPlatform } from "@/lib/content/schema";
+import { cn } from "@/lib/utils";
+
+interface FooterSectionProps {
+  profile: SiteProfile;
+}
+
+function ContactIcon({ platform }: { platform: SocialPlatform }): React.JSX.Element {
+  const iconClass =
+    "text-text-secondary group-hover:text-accent-orange size-4 shrink-0 transition-colors duration-150";
+  switch (platform) {
+    case "github":
+      return <RetroGitHubIcon className={iconClass} />;
+    case "linkedin":
+      return <RetroLinkedInIcon className={iconClass} />;
+    case "youtube":
+      return <RetroYouTubeIcon className={iconClass} />;
+    default:
+      return <RetroMailIcon className={iconClass} />;
+  }
+}
+
+export function FooterSection({ profile }: FooterSectionProps): React.JSX.Element {
+  const [copied, setCopied] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const handleCopyEmail = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      window.location.href = `mailto:${profile.email}`;
+    }
+  };
+
+  return (
+    <SectionFrame
+      as="footer"
+      id="contact"
+      surfaceClassName="bg-surface-deep"
+      marksTop
+      innerClassName="px-6 py-16 sm:px-10 lg:py-20"
+    >
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+        {/* Column 1: Brand mark & quick copy action */}
+        <div className="flex flex-col justify-between gap-8 lg:col-span-4">
+          <div>
+            <a
+              href="#top"
+              className="focus-visible:ring-accent-orange inline-flex items-center gap-3 rounded-md outline-none focus-visible:ring-2"
+            >
+              <GhostIcon className="text-accent-orange size-7 shrink-0" />
+              <span className="font-display text-foreground text-xl font-semibold tracking-tight">
+                {profile.brandName}
+              </span>
+            </a>
+
+            <p className="text-text-secondary mt-4 font-mono text-xs tabular-nums">
+              {profile.fullName} · © 2026
+            </p>
+            <p className="text-muted-foreground mt-1 font-mono text-xs">
+              {profile.location} · {profile.timezone}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <RetroButton type="button" variant="secondary" size="md" onClick={handleCopyEmail}>
+              {copied ? (
+                <RetroCheckIcon className="text-status-positive size-4" />
+              ) : (
+                <RetroCopyIcon className="text-foreground size-4" />
+              )}
+              <span>{copied ? "Email copied" : "Copy email"}</span>
+            </RetroButton>
+            <span className="sr-only" aria-live="polite">
+              {copied ? "Email address copied to clipboard" : ""}
+            </span>
+          </div>
+        </div>
+
+        {/* Column 2: Availability & consulting scope */}
+        <div className="flex flex-col gap-4 lg:col-span-3">
+          <p className="text-text-secondary font-mono text-xs tabular-nums">
+            <span className="text-accent-orange">04</span> / Contact · CH-04 COMMS
+          </p>
+          <p className="text-foreground text-sm leading-6 font-medium">
+            {profile.availabilityDetail}
+          </p>
+          <p className="text-text-secondary text-sm leading-6">{profile.availabilityNote}</p>
+        </div>
+
+        {/* Column 3: Retro hardware comms directory table */}
+        <div className="lg:col-span-5">
+          <RetroPanel
+            chamfer="sm"
+            footerRule
+            headerLeft={
+              <>
+                <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+                <span className="text-foreground/90">COMMS {"// DIRECT CHANNELS"}</span>
+              </>
+            }
+            headerRight={
+              <span className="text-muted-foreground">
+                [{String(profile.socials.length).padStart(2, "0")} LINKS]
+              </span>
+            }
+          >
+            <div
+              aria-hidden="true"
+              className="border-border bg-surface-deep/75 text-muted-foreground grid grid-cols-[2.5rem_1fr] border-b font-mono text-[10px] tracking-[0.08em] uppercase"
+            >
+              <span className="border-border border-r px-2 py-1.5 text-center">NO.</span>
+              <span className="px-3.5 py-1.5">ENDPOINT</span>
+            </div>
+
+            <ul className="divide-border divide-y">
+              {profile.socials.map((item, idx) => {
+                const isExternal = item.href.startsWith("http");
+                return (
+                  <li
+                    key={item.id}
+                    className={cn(idx % 2 === 1 ? "bg-surface-deep/40" : "bg-transparent")}
+                  >
+                    <a
+                      href={item.href}
+                      aria-label={`${item.label}: ${item.handle}`}
+                      target={isExternal ? "_blank" : undefined}
+                      rel={isExternal ? "noopener noreferrer" : undefined}
+                      onMouseEnter={() => setHoveredId(item.id)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      onFocus={() => setHoveredId(item.id)}
+                      onBlur={() => setHoveredId(null)}
+                      className="text-text-secondary hover:bg-surface-raised/65 hover:text-foreground focus-visible:ring-accent-orange group grid grid-cols-[2.5rem_1fr] items-stretch text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                    >
+                      <span className="border-border text-muted-foreground group-hover:text-accent-orange relative flex items-center justify-center border-r font-mono text-[11px] tabular-nums transition-colors duration-150">
+                        <span
+                          aria-hidden="true"
+                          className="bg-accent-orange absolute inset-y-0 left-0 w-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                        />
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+
+                      <span className="flex min-w-0 items-center justify-between gap-3 px-3.5 py-3">
+                        <span className="inline-flex min-w-0 items-center gap-2.5">
+                          <ContactIcon platform={item.platform} />
+                          <RollingText
+                            text={item.handle}
+                            hovered={hoveredId === item.id}
+                            className="truncate font-mono text-xs sm:text-[13px]"
+                            transition={{ duration: 0.28, delay: 0.015, ease: "easeInOut" }}
+                          />
+                        </span>
+
+                        <RetroArrowUpRight className="text-muted-foreground group-hover:text-accent-orange size-3.5 shrink-0 transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </RetroPanel>
+        </div>
+      </div>
+    </SectionFrame>
+  );
+}

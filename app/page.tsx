@@ -1,7 +1,26 @@
-export default function Home() {
+import { AboutSection } from "@/components/sections/about-section";
+import { CareersSection } from "@/components/sections/careers-section";
+import { FooterSection } from "@/components/sections/footer-section";
+import { HeroSection } from "@/components/sections/hero-section";
+import { ProjectsSection } from "@/components/sections/projects-section";
+import { getPortfolioContent } from "@/lib/content/repository";
+import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
+
+export default async function Home(): Promise<React.JSX.Element> {
+  const { profile, projects, careers } = await getPortfolioContent();
+  const jsonLd = buildHomeJsonLd(profile, projects);
+
   return (
-    <div className="bg-primary text-primary-foreground flex flex-1 flex-col items-center justify-center font-sans">
-      <main className="flex w-full max-w-7xl flex-1 flex-col items-center justify-between px-16 py-32 sm:items-start" />
-    </div>
+    <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
+      <HeroSection profile={profile} />
+      <AboutSection profile={profile} />
+      <ProjectsSection projects={projects} />
+      <CareersSection careers={careers} />
+      <FooterSection profile={profile} />
+    </main>
   );
 }
