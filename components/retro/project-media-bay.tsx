@@ -140,6 +140,29 @@ function RetroSchematicPreview({
                 <span className="border-border bg-card block h-5 border" />
               </div>
             </>
+          ) : category === "Game" ? (
+            <>
+              <div className="border-accent-orange/45 bg-accent-orange/10 flex items-center justify-between border px-2 py-1.5 font-mono text-[8.5px]">
+                <span className="text-accent-orange">FPS 60</span>
+                <span className="text-status-positive">URP // 3D</span>
+              </div>
+              <div className="border-border bg-card relative flex h-11 items-center justify-center border">
+                <span className="border-accent-orange/65 size-4 rotate-45 border" />
+                <span className="bg-accent-orange absolute size-1.5" />
+              </div>
+            </>
+          ) : category === "UI/UX" ? (
+            <>
+              <div className="grid grid-cols-3 gap-1.5">
+                <span className="bg-accent-orange/80 h-3" />
+                <span className="bg-foreground/30 h-3" />
+                <span className="border-border bg-card h-3 border" />
+              </div>
+              <div className="border-border bg-card space-y-1.5 border p-2">
+                <span className="bg-foreground/25 block h-1.5 w-3/4" />
+                <span className="bg-foreground/15 block h-1 w-1/2" />
+              </div>
+            </>
           ) : category === "Tools" ? (
             <>
               <div className="space-y-1.5 font-mono text-[9px]">

@@ -1,5 +1,11 @@
-import { CAREERS_SEED, PROJECTS_SEED, SITE_PROFILE_SEED } from "./seed";
-import type { CareerEntry, PortfolioContent, PortfolioProject, SiteProfile } from "./schema";
+import { CAREERS_SEED, CONFIDENTIAL_PROJECTS_SEED, PROJECTS_SEED, SITE_PROFILE_SEED } from "./seed";
+import type {
+  CareerEntry,
+  ConfidentialProject,
+  PortfolioContent,
+  PortfolioProject,
+  SiteProfile,
+} from "./schema";
 
 /**
  * Cache tags reserved for future on-demand revalidation webhooks
@@ -48,6 +54,12 @@ export async function getProjectNeighbours(slug: string): Promise<{
   return { previous, next, index: idx + 1, total };
 }
 
+export async function getPublishedConfidentialProjects(): Promise<ConfidentialProject[]> {
+  return CONFIDENTIAL_PROJECTS_SEED.filter((project) => project.status === "published").sort(
+    (a, b) => a.sortOrder - b.sortOrder
+  );
+}
+
 export async function getPublishedCareers(): Promise<CareerEntry[]> {
   return CAREERS_SEED.filter((entry) => entry.status === "published").sort(
     (a, b) => a.sortOrder - b.sortOrder
@@ -55,11 +67,12 @@ export async function getPublishedCareers(): Promise<CareerEntry[]> {
 }
 
 export async function getPortfolioContent(): Promise<PortfolioContent> {
-  const [profile, projects, careers] = await Promise.all([
+  const [profile, projects, confidentialProjects, careers] = await Promise.all([
     getSiteProfile(),
     getPublishedProjects(),
+    getPublishedConfidentialProjects(),
     getPublishedCareers(),
   ]);
 
-  return { profile, projects, careers };
+  return { profile, projects, confidentialProjects, careers };
 }

@@ -8,7 +8,7 @@
 
 export type ContentStatus = "published" | "draft" | "archived";
 
-export const PROJECT_CATEGORIES = ["Web", "Mobile", "ERP", "Tools"] as const;
+export const PROJECT_CATEGORIES = ["Web", "Mobile", "ERP", "Game", "UI/UX", "Tools"] as const;
 export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number];
 
 export type ProjectWorkStatus = "Production" | "Shipped" | "In development";
@@ -158,8 +158,22 @@ export interface CareerEntry {
   updatedAt: string;
 }
 
+export interface ConfidentialProject {
+  id: string;
+  slug: string;
+  sector: string;
+  title: string;
+  year: string;
+  summary: string;
+  points: readonly string[];
+  techStack: readonly string[];
+  status: ContentStatus;
+  sortOrder: number;
+}
+
 export interface PortfolioContent {
   profile: SiteProfile;
   projects: readonly PortfolioProject[];
+  confidentialProjects: readonly ConfidentialProject[];
   careers: readonly CareerEntry[];
 }

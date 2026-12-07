@@ -12,6 +12,7 @@ import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
 import {
   PROJECT_CATEGORIES,
+  type ConfidentialProject,
   type PortfolioProject,
   type ProjectCategory,
 } from "@/lib/content/schema";
@@ -19,9 +20,12 @@ import { cn } from "@/lib/utils";
 
 interface ProjectsSectionProps {
   projects: readonly PortfolioProject[];
+  confidentialProjects?: readonly ConfidentialProject[];
 }
 
 type FilterValue = "All" | ProjectCategory;
+
+const INITIAL_ALL_LIMIT = 7;
 
 function StatusIndicator({
   status,
@@ -163,6 +167,7 @@ function ProjectGridCard({
       chamfer="md"
       interactive
       footerRule
+      className="h-full"
       headerLeft={
         <>
           <span className="text-accent-orange">MOD-{indexLabel}</span>
@@ -261,8 +266,83 @@ function ProjectGridCard({
   );
 }
 
-export function ProjectsSection({ projects }: ProjectsSectionProps): React.JSX.Element {
+function ConfidentialProjectCard({
+  item,
+  index,
+}: {
+  item: ConfidentialProject;
+  index: number;
+}): React.JSX.Element {
+  const code = `NDA-${String(index).padStart(2, "0")}`;
+
+  return (
+    <RetroPanel
+      as="article"
+      chamfer="sm"
+      footerRule
+      className="h-full"
+      headerLeft={
+        <>
+          <span className="text-accent-orange">{code}</span>
+          <span className="text-muted-foreground">{"//"}</span>
+          <span className="text-foreground/85 truncate">{item.sector.toUpperCase()}</span>
+        </>
+      }
+      headerRight={
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase">
+            <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+            <span className="text-text-secondary">NDA</span>
+          </span>
+          <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+            {item.year}
+          </span>
+        </div>
+      }
+    >
+      <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+        <div>
+          <h4 className="text-foreground text-base font-medium tracking-[-0.01em] sm:text-lg">
+            {item.title}
+          </h4>
+
+          <p className="text-text-secondary mt-2 text-sm leading-6">{item.summary}</p>
+
+          {item.points.length > 0 && (
+            <ul className="border-border mt-4 space-y-1.5 border-t border-dashed pt-3.5">
+              {item.points.map((point) => (
+                <li
+                  key={point}
+                  className="text-text-secondary flex items-start gap-2 text-xs leading-5"
+                >
+                  <span aria-hidden="true" className="text-accent-orange shrink-0 font-mono">
+                    &gt;
+                  </span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Tech stack">
+          {item.techStack.map((tech) => (
+            <li key={tech}>
+              <TechTag label={tech} size="sm" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </RetroPanel>
+  );
+}
+
+export function ProjectsSection({
+  projects,
+  confidentialProjects = [],
+}: ProjectsSectionProps): React.JSX.Element {
   const [category, setCategory] = useState<FilterValue>("All");
+  const [showAll, setShowAll] = useState(false);
 
   const tabItems = useMemo<RetroTabItem<FilterValue>[]>(() => {
     const present = new Set(projects.map((p) => p.category));
@@ -282,9 +362,16 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): React.JSX.E
 
   const featuredProject =
     filtered.find((p) => p.featured) ?? (filtered.length > 0 ? filtered[0] : undefined);
-  const secondaryProjects = featuredProject
+  const allSecondaryProjects = featuredProject
     ? filtered.filter((p) => p.id !== featuredProject.id)
     : [];
+
+  const isCollapsedAll = category === "All" && !showAll && filtered.length > INITIAL_ALL_LIMIT;
+  const secondaryProjects = isCollapsedAll
+    ? allSecondaryProjects.slice(0, INITIAL_ALL_LIMIT - 1)
+    : allSecondaryProjects;
+  const visibleCount = (featuredProject ? 1 : 0) + secondaryProjects.length;
+  const hiddenCount = Math.max(0, filtered.length - visibleCount);
 
   return (
     <SectionFrame
@@ -356,6 +443,8 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): React.JSX.E
                   variant="chassis-drop"
                   delay={(idx % 2) * 95}
                   driftX={idx % 2 === 0 ? -10 : 10}
+                  className="h-full"
+                  innerClassName="h-full"
                   animateOnMount
                 >
                   <ProjectGridCard project={project} index={idx + 2} />
@@ -363,6 +452,81 @@ export function ProjectsSection({ projects }: ProjectsSectionProps): React.JSX.E
               ))}
             </div>
           )}
+
+          {category === "All" && filtered.length > INITIAL_ALL_LIMIT && (
+            <div className="border-border bg-surface-deep/75 flex flex-col items-start justify-between gap-4 border border-dashed px-5 py-4 sm:flex-row sm:items-center">
+              <div className="font-mono text-xs tabular-nums">
+                <span className="text-accent-orange mr-2">ARCHIVE BAY //</span>
+                <span className="text-text-secondary">
+                  SHOWING{" "}
+                  <span className="text-foreground">{String(visibleCount).padStart(2, "0")}</span>{" "}
+                  OF{" "}
+                  <span className="text-foreground">
+                    {String(filtered.length).padStart(2, "0")}
+                  </span>{" "}
+                  PUBLIC WORKS
+                  {hiddenCount > 0 ? (
+                    <span className="text-muted-foreground"> (+{hiddenCount} MORE INDEXED)</span>
+                  ) : (
+                    <span className="text-muted-foreground"> · FULL CATALOG LOADED</span>
+                  )}
+                </span>
+              </div>
+
+              <RetroButton
+                type="button"
+                variant={showAll ? "secondary" : "primary"}
+                size="md"
+                onClick={() => setShowAll((prev) => !prev)}
+                aria-expanded={showAll}
+              >
+                <span>
+                  {showAll
+                    ? `Collapse archive [${String(INITIAL_ALL_LIMIT).padStart(2, "0")}]`
+                    : `Load full archive [${String(filtered.length).padStart(2, "0")}]`}
+                </span>
+              </RetroButton>
+            </div>
+          )}
+        </div>
+      )}
+
+      {confidentialProjects.length > 0 && (
+        <div className="border-border mt-16 border-t border-dashed pt-12">
+          <ScrollReveal
+            variant="drop-mask"
+            delay={120}
+            innerClassName="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+          >
+            <div>
+              <p className="text-text-secondary font-mono text-xs tabular-nums">
+                <span className="text-accent-orange">NDA</span> {"// "}CONFIDENTIAL ARCHIVE [
+                {String(confidentialProjects.length).padStart(2, "0")}]
+              </p>
+              <h3 className="font-display text-foreground mt-1.5 text-2xl font-semibold tracking-[-0.015em]">
+                Enterprise &amp; Client NDA Systems
+              </h3>
+            </div>
+
+            <p className="text-muted-foreground font-mono text-[11px] uppercase">
+              SCREENSHOTS &amp; CLIENT UI REDACTED PER NDA
+            </p>
+          </ScrollReveal>
+
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {confidentialProjects.map((item, idx) => (
+              <ScrollReveal
+                key={item.id}
+                variant="chassis-drop"
+                delay={(idx % 2) * 90}
+                driftX={idx % 2 === 0 ? -8 : 8}
+                className="h-full"
+                innerClassName="h-full"
+              >
+                <ConfidentialProjectCard item={item} index={idx + 1} />
+              </ScrollReveal>
+            ))}
+          </div>
         </div>
       )}
     </SectionFrame>

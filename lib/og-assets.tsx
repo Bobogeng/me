@@ -37,23 +37,30 @@ export function loadOgFonts(): Promise<OgFontDescriptor[]> {
 }
 
 /**
- * Safely reads a local public/ image into a base64 data URI for embedding
- * inside Satori / next/og cards.
+ * Safely reads a local public/ image into a Satori-compatible base64 data URI.
+ * Satori does not decode WebP, so `.webp` paths automatically resolve to their
+ * pre-generated sibling `og.jpg` cover (or return null to render the CRT blueprint).
  */
 export async function loadPublicImageDataUri(publicPath?: string): Promise<string | null> {
   if (!publicPath || !publicPath.startsWith("/")) return null;
   try {
     const cleanRel = publicPath.replace(/^\/+/, "");
-    const absPath = path.join(process.cwd(), "public", cleanRel);
+    let absPath = path.join(process.cwd(), "public", cleanRel);
+    let ext = path.extname(cleanRel).toLowerCase();
+
+    if (ext === ".webp") {
+      absPath = path.join(path.dirname(absPath), "og.jpg");
+      ext = ".jpg";
+    }
+
     const buf = await readFile(absPath);
-    const ext = path.extname(cleanRel).toLowerCase();
     const mime =
       ext === ".png"
         ? "image/png"
-        : ext === ".webp"
-          ? "image/webp"
-          : ext === ".svg"
-            ? "image/svg+xml"
+        : ext === ".svg"
+          ? "image/svg+xml"
+          : ext === ".gif"
+            ? "image/gif"
             : "image/jpeg";
     return `data:${mime};base64,${buf.toString("base64")}`;
   } catch {

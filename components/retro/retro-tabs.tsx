@@ -178,7 +178,7 @@ export function RetroTabList<T extends string>({
             role="tablist"
             aria-label={ariaLabel}
             onPointerLeave={handleListLeave}
-            className="divide-border relative flex h-10 w-full items-stretch divide-x sm:w-max sm:min-w-full"
+            className="divide-border relative flex h-10 w-max min-w-full items-stretch divide-x"
           >
             {/* Gliding active hardware keyplate — locked inset-y-0 so zero overhang ever */}
             <span
@@ -224,7 +224,7 @@ export function RetroTabList<T extends string>({
                   }}
                   onKeyDown={(event) => handleKeyDown(event, idx)}
                   className={cn(
-                    "focus-visible:ring-accent-orange relative z-10 inline-flex h-full flex-1 shrink-0 cursor-pointer items-center justify-center gap-1 px-1.5 font-mono text-[11px] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:flex-none sm:gap-2 sm:px-3.5 sm:text-xs",
+                    "focus-visible:ring-accent-orange relative z-10 inline-flex h-full flex-none shrink-0 cursor-pointer items-center justify-center gap-1.5 px-3 font-mono text-[11px] whitespace-nowrap transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:gap-2 sm:px-3.5 sm:text-xs",
                     isSelected ? "text-foreground" : "text-text-secondary hover:text-foreground"
                   )}
                 >

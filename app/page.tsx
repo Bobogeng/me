@@ -7,7 +7,7 @@ import { getPortfolioContent } from "@/lib/content/repository";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 
 export default async function Home(): Promise<React.JSX.Element> {
-  const { profile, projects, careers } = await getPortfolioContent();
+  const { profile, projects, confidentialProjects, careers } = await getPortfolioContent();
   const jsonLd = buildHomeJsonLd(profile, projects);
 
   return (
@@ -18,7 +18,7 @@ export default async function Home(): Promise<React.JSX.Element> {
       />
       <HeroSection profile={profile} />
       <AboutSection profile={profile} />
-      <ProjectsSection projects={projects} />
+      <ProjectsSection projects={projects} confidentialProjects={confidentialProjects} />
       <CareersSection careers={careers} />
       <FooterSection profile={profile} />
     </main>

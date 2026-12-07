@@ -54,6 +54,27 @@ function resolveBrandSprite(key: string): BrandSpriteSpec | null {
   if (key.includes("html")) return { id: "html" };
   if (key.includes("css")) return { id: "css" };
   if (key.includes("adobe")) return { id: "adobe" };
+  if (key.includes("unity")) return { id: "unity" };
+  if (key === "rust") return { id: "rust" };
+  if (key.includes("nest")) return { id: "nestjs" };
+  if (key.includes("redis")) return { id: "redis" };
+  if (key.includes("hono")) return { id: "hono" };
+  if (key.includes("cloudflare")) {
+    return { id: "cloudflare", viewBox: "0 0 24 11.6", useHeight: "11.6", extraClassName: "w-4.5" };
+  }
+  if (key.includes("mongo")) return { id: "mongodb" };
+  if (key.includes("vue")) return { id: "vue" };
+  if (key.includes("nuxt")) return { id: "nuxt" };
+  if (key.includes("kotlin") || key.includes("jetpack")) return { id: "kotlin" };
+  if (key.includes("express")) return { id: "express" };
+  if (key.includes("turbo")) return { id: "turborepo" };
+  if (key.includes("payload")) return { id: "payload" };
+  if (key.includes("android")) {
+    return { id: "android", viewBox: "0 0 24 15", useHeight: "15", extraClassName: "w-4" };
+  }
+  if (key.includes("gsap")) {
+    return { id: "gsap", viewBox: "0 0 24 9.4", useHeight: "9.4", extraClassName: "w-5" };
+  }
   if (key === "pwa") {
     return { id: "pwa", viewBox: "0 0 24 9.8", useHeight: "9.8", extraClassName: "w-5" };
   }
@@ -91,6 +112,24 @@ export function TechIcon({ name, className, ...props }: TechIconProps): React.JS
   }
 
   /* Non-brand engineering & discipline tags — crisp 1.5px technical wireframe glyphs */
+  if (key === "c#") {
+    return (
+      <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
+        <path d="M6.25 3L4.75 13M11.25 3L9.75 13" />
+        <path d="M2.5 6H13.5M2 10H13" stroke="var(--accent-orange)" />
+      </svg>
+    );
+  }
+
+  if (key.includes("webgl")) {
+    return (
+      <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
+        <path d="M8 2L13.5 5V11L8 14L2.5 11V5L8 2Z" />
+        <path d="M2.5 5L8 8L13.5 5M8 8V14" stroke="var(--accent-orange)" />
+      </svg>
+    );
+  }
+
   if (key.includes("xml") || key.includes("api")) {
     return (
       <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>

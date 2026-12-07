@@ -44,7 +44,7 @@ const GALLERY_ITEMS = [
 const NAV_ITEMS = [
   { id: 1, index: "00", label: "Home", meta: "CRT Viewport", href: "/#top", imageId: 1 },
   { id: 2, index: "01", label: "About", meta: "Profile Spec", href: "/#about", imageId: 2 },
-  { id: 3, index: "02", label: "Projects", meta: "06 Systems", href: "/#projects", imageId: 3 },
+  { id: 3, index: "02", label: "Projects", meta: "20 Systems", href: "/#projects", imageId: 3 },
   { id: 4, index: "03", label: "Careers", meta: "09 Roles", href: "/#careers", imageId: 3 },
   { id: 5, index: "04", label: "Contact", meta: "Direct Comms", href: "/#contact", imageId: 5 },
 ] as const;

@@ -9,7 +9,7 @@ export const SITE_NAME = "Bobogeng";
 export const SITE_TITLE_DEFAULT =
   "Bobogeng — Irsal Fathi Farhat | Fullstack, Flutter & Odoo 19 Engineer";
 export const SITE_DESCRIPTION =
-  "Portfolio of Irsal Fathi Farhat, S. Kom. (Bobogeng) — Fullstack, Flutter & Odoo 19 Engineer with 5+ years shipping production HRIS apps, 18+ Odoo 19 ERP modules, Laravel/Next.js SaaS, and Tauri desktop tools.";
+  "Portfolio of Irsal Fathi Farhat, S. Kom. (Bobogeng) — Fullstack, Flutter & Odoo 19 Engineer with 5+ years shipping 24+ production web, HRIS, 26+ Odoo 19 ERP modules, Unity games, and Tauri desktop tools.";
 
 export const SITE_KEYWORDS: string[] = [
   "Bobogeng",
@@ -94,11 +94,18 @@ export function buildHomeJsonLd(
           "Odoo 19",
           "Python",
           "Fastify",
+          "NestJS",
           "Prisma",
           "Tauri",
+          "Rust",
+          "Unity",
+          "C#",
           "PostgreSQL",
           "MySQL",
+          "Redis",
           "Docker",
+          "Cloudflare Workers",
+          "UI/UX Design",
           "CI/CD",
         ],
         sameAs,
@@ -167,13 +174,21 @@ export function buildProjectJsonLd(
             ? "BusinessApplication"
             : project.category === "Tools"
               ? "DeveloperApplication"
-              : "WebApplication",
+              : project.category === "Game"
+                ? "GameApplication"
+                : project.category === "UI/UX"
+                  ? "DesignApplication"
+                  : "WebApplication",
         operatingSystem:
           project.category === "Mobile"
             ? "Android, iOS"
             : project.category === "Tools"
               ? "Windows"
-              : "Web",
+              : project.category === "Game"
+                ? "WebGL, Android, iOS"
+                : project.category === "UI/UX"
+                  ? "Web, Mobile"
+                  : "Web",
         datePublished: `${project.year}-01-01`,
         dateModified: project.updatedAt,
         keywords: project.techStack.join(", "),
