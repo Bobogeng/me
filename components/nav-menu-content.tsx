@@ -10,7 +10,7 @@ import {
   RetroLinkedInIcon,
   RetroYouTubeIcon,
 } from "@/components/icons/retro-ui-icons";
-import { DitherBackdrop } from "@/components/retro/dither-backdrop";
+import { TopographyCanvas } from "@/components/retro/topography-canvas";
 import { RollingText } from "@/components/ui/rolling-text";
 import { cn } from "@/lib/utils";
 
@@ -539,22 +539,29 @@ function TacticalSatcomMap({
     <div
       data-tactical-map=""
       data-locked-waypoint={lockedSector.code}
-      className="relative flex min-h-[260px] flex-1 flex-col overflow-hidden bg-[#080706]"
+      className="relative flex min-h-[260px] flex-1 flex-col overflow-hidden bg-[#070605]"
     >
-      {/* Monochrome Bayer graphite ambient substrate */}
-      <DitherBackdrop variant="graphite" />
+      {/* Living GPU WebGL2 procedural topographic isolines (ReactBits / Animate-UI style) */}
+      <TopographyCanvas
+        active={isOpen}
+        targetX={lockedSector.x}
+        targetY={lockedSector.y}
+        pulseTrigger={lockedSector.id}
+        levels={18}
+        speed={1}
+      />
 
-      {/* Deep War Room radial vignette */}
+      {/* Subtle War Room edge vignette framing the glowing contour field */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 75% 70% at 50% 48%, rgba(255, 102, 0, 0.055) 0%, rgba(8, 7, 6, 0.45) 62%, rgba(6, 5, 4, 0.88) 100%)",
+            "radial-gradient(ellipse 84% 80% at 50% 48%, transparent 42%, rgba(6, 5, 4, 0.72) 100%)",
         }}
       />
 
-      {/* Abstract Topographic Contour Terrain, Coordinate Grid, Radar Rings & Route Vectors */}
+      {/* Military Coordinate Grid, Radar Range Rings & Tactical Route Vectors */}
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
@@ -562,7 +569,7 @@ function TacticalSatcomMap({
         className="pointer-events-none absolute inset-0 size-full"
       >
         {/* 4x4 Tactical Grid Lines */}
-        <g stroke="rgba(245, 240, 230, 0.065)" strokeWidth="0.22">
+        <g stroke="rgba(245, 240, 230, 0.05)" strokeWidth="0.2">
           <line x1="25" y1="0" x2="25" y2="100" />
           <line x1="50" y1="0" x2="50" y2="100" />
           <line x1="75" y1="0" x2="75" y2="100" />
@@ -571,62 +578,8 @@ function TacticalSatcomMap({
           <line x1="0" y1="75" x2="100" y2="75" />
         </g>
 
-        {/* Abstract Topographic Contour Ridges (100% privacy-neutral War Room elevation bands) */}
-        <g fill="none">
-          {/* Ridge 1 — Northwest Command Plateau */}
-          <path
-            d="M -6 14 C 12 8, 34 6, 48 16 C 60 25, 56 44, 38 48 C 18 52, 4 46, -6 38 Z"
-            stroke="rgba(245, 240, 230, 0.09)"
-            strokeWidth="0.28"
-          />
-          <path
-            d="M 2 18 C 16 12, 33 12, 44 19 C 52 25, 48 38, 34 41 C 18 44, 8 38, 2 30 Z"
-            stroke="rgba(245, 240, 230, 0.065)"
-            strokeWidth="0.22"
-          />
-          <path
-            d="M 10 23 C 20 18, 34 18, 40 23 C 45 27, 40 34, 29 35 C 18 36, 12 31, 10 23 Z"
-            stroke="rgba(255, 102, 0, 0.14)"
-            strokeWidth="0.24"
-          />
-
-          {/* Ridge 2 — Eastern Armory Peak */}
-          <path
-            d="M 60 12 C 74 6, 94 12, 106 26 C 110 42, 96 58, 78 56 C 62 54, 52 38, 56 24 Z"
-            stroke="rgba(245, 240, 230, 0.095)"
-            strokeWidth="0.28"
-          />
-          <path
-            d="M 67 19 C 78 14, 92 20, 96 31 C 99 42, 89 50, 77 48 C 66 46, 61 35, 64 25 Z"
-            stroke="rgba(245, 240, 230, 0.065)"
-            strokeWidth="0.22"
-          />
-          <path
-            d="M 74 26 C 81 23, 89 27, 90 34 C 90 40, 84 44, 77 42 C 71 40, 70 32, 74 26 Z"
-            stroke="rgba(255, 102, 0, 0.16)"
-            strokeWidth="0.24"
-          />
-
-          {/* Ridge 3 — Southern Service & Comms Basin */}
-          <path
-            d="M 6 62 C 26 54, 54 58, 76 62 C 92 65, 98 84, 86 96 C 64 104, 26 102, 10 92 C 0 84, -2 70, 6 62 Z"
-            stroke="rgba(245, 240, 230, 0.09)"
-            strokeWidth="0.28"
-          />
-          <path
-            d="M 16 68 C 32 62, 54 66, 72 68 C 84 70, 86 84, 74 90 C 56 96, 30 94, 18 86 C 12 80, 10 72, 16 68 Z"
-            stroke="rgba(245, 240, 230, 0.06)"
-            strokeWidth="0.22"
-          />
-          <path
-            d="M 22 72 C 30 67, 41 69, 44 76 C 46 82, 37 87, 27 84 C 19 82, 17 76, 22 72 Z"
-            stroke="rgba(255, 102, 0, 0.14)"
-            strokeWidth="0.24"
-          />
-        </g>
-
         {/* Concentric Satcom Radar Range Rings */}
-        <g fill="none" stroke="rgba(245, 240, 230, 0.075)" strokeWidth="0.22">
+        <g fill="none" stroke="rgba(245, 240, 230, 0.065)" strokeWidth="0.2">
           <ellipse cx="50" cy="50" rx="22" ry="30" strokeDasharray="1.2 1.2" />
           <ellipse cx="50" cy="50" rx="39" ry="46" strokeDasharray="0.8 1.6" />
         </g>
