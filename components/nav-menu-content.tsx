@@ -29,6 +29,7 @@ interface TacticalSector {
   readonly x: number;
   readonly y: number;
   readonly elevation: string;
+  readonly elevationWeight: number;
   readonly brief: string;
   readonly specs: readonly [string, string];
   readonly labelSide: "top" | "bottom";
@@ -54,6 +55,7 @@ const TACTICAL_SECTORS: readonly TacticalSector[] = [
     x: 16,
     y: 28,
     elevation: "ELV 120M",
+    elevationWeight: 0.16,
     brief:
       "Amber CRT workstation launchpad, verified engineering telemetry, and kinetic title rig.",
     specs: ["UNIT BG-01", "6°S 107°E"],
@@ -74,6 +76,7 @@ const TACTICAL_SECTORS: readonly TacticalSector[] = [
     x: 46,
     y: 22,
     elevation: "ELV 340M",
+    elevationWeight: 0.22,
     brief:
       "Full-stack, mobile & Unity 6 game engineer profile, core tech stack, and 7 verified credentials.",
     specs: ["S. KOM · 3.95", "07 CERTS"],
@@ -94,6 +97,7 @@ const TACTICAL_SECTORS: readonly TacticalSector[] = [
     x: 82,
     y: 35,
     elevation: "ELV 680M",
+    elevationWeight: 0.36,
     brief:
       "20 shipped production systems across Enterprise ERP, AI SaaS, Mobile apps, and 3D games.",
     specs: ["20 PUBLIC", "04 NDA"],
@@ -114,6 +118,7 @@ const TACTICAL_SECTORS: readonly TacticalSector[] = [
     x: 29,
     y: 73,
     elevation: "ELV 510M",
+    elevationWeight: 0.29,
     brief:
       "Chronological deployment log spanning 9 engineering roles, tech lead posts, and game studios.",
     specs: ["09 ROLES", "2021—2026"],
@@ -134,6 +139,7 @@ const TACTICAL_SECTORS: readonly TacticalSector[] = [
     x: 70,
     y: 75,
     elevation: "ELV 260M",
+    elevationWeight: 0.19,
     brief:
       "Direct encrypted channel for architecture consulting, full-stack systems, and game engineering.",
     specs: ["UTC+7", "OPEN COMMS"],
@@ -541,9 +547,10 @@ function TacticalSatcomMap({
       data-locked-waypoint={lockedSector.code}
       className="relative flex min-h-[260px] flex-1 flex-col overflow-hidden bg-[#070605]"
     >
-      {/* Living GPU WebGL2 procedural topographic isolines (ReactBits / Animate-UI style) */}
+      {/* Living GPU WebGL2 procedural topographic isolines with pinned static waypoint elevation summits */}
       <TopographyCanvas
         active={isOpen}
+        waypoints={sectors}
         targetX={lockedSector.x}
         targetY={lockedSector.y}
         pulseTrigger={lockedSector.id}

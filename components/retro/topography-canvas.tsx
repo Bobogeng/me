@@ -3,20 +3,33 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
+export interface TopographyWaypoint {
+  /** Waypoint X coordinate in container percentage [0..100]. */
+  readonly x: number;
+  /** Waypoint Y coordinate in container percentage [0..100]. */
+  readonly y: number;
+  /** Relative elevation mound strength (e.g. 0.14..0.34 matching ELV 120M..680M). */
+  readonly elevationWeight: number;
+}
+
 interface TopographyCanvasProps {
   /** Whether the parent container is visible/open (pauses RAF cleanly when closed). */
   active: boolean;
-  /** Locked COD waypoint position in percentage [0..100] for amber elevation focus & sonar ping. */
+  /** Stationary waypoint anchors — contours stay rock-solid inside their elevation radius. */
+  waypoints: readonly TopographyWaypoint[];
+  /** Locked COD waypoint position in percentage [0..100] for amber spotlight & sonar ping. */
   targetX: number;
   targetY: number;
   /** Incremented whenever a waypoint lock changes to emit an expanding radar contour ripple. */
   pulseTrigger: number;
   /** Number of elevation contour slices (default 18). */
   levels?: number;
-  /** Organic drift speed multiplier (default 1). */
+  /** Organic drift speed multiplier for outer terrain outside waypoint radii (default 1). */
   speed?: number;
   className?: string;
 }
+
+const MAX_WAYPOINTS = 5;
 
 const VERTEX_SHADER_SRC = `#version 300 es
 in vec2 aPos;
@@ -28,11 +41,15 @@ void main() {
 `;
 
 /**
- * GPU WebGL2 Procedural Topographic Isoline Shader:
- * - 3-octave domain-warped 2D Simplex noise heightfield with slow organic drift
- * - Crisp screen-space fwidth() anti-aliased elevation contours + thicker every-5th index lines
- * - Interactive cursor elevation peak lift + locked COD waypoint amber summit highlight
- * - Expanding sonar ripple wave (crest + trough) emitted on waypoint switch or map click
+ * GPU WebGL2 Procedural Topographic Isoline Shader with Pinned Waypoint Elevation Zones:
+ * - Each waypoint anchors a 100% stationary elevation summit (`r <= 0.125` in aspect-UV)
+ *   scaled by its actual elevation weight (ELV 120M -> 680M) so concentric elevation rings
+ *   around every point remain rock-solid and clearly legible.
+ * - Beyond the elevation radius (`0.125 -> 0.26`), the heightfield smoothly blends into
+ *   living, organically drifting 4-octave Simplex terrain (`mix(hStatic, hDynamic, motionMask)`)
+ *   with zero seam pinching over time.
+ * - Cursor terrain lift operates cleanly outside the pinned waypoint cores, while the locked
+ *   waypoint glows in luminous Amber (#FF6600) and emits an expanding sonar illumination wave.
  */
 const FRAGMENT_SHADER_SRC = `#version 300 es
 precision highp float;
@@ -48,6 +65,7 @@ uniform vec2 uMouse;
 uniform float uMouseActive;
 uniform vec2 uPulseOrigin;
 uniform float uPulseAge;
+uniform vec3 uWaypoints[5]; // xy = UV [0..1], z = elevation mound strength
 
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -99,25 +117,47 @@ void main() {
   vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
   vec2 p = uv * aspect;
 
-  // Slow organic topographic drift + gentle domain warp for crisp geological ridges
-  vec2 drift = vec2(uTime * 0.026, -uTime * 0.018);
-  vec2 warp = vec2(
-    fbm(p * 1.15 + drift * 0.7 + vec2(3.1, 1.4)),
-    fbm(p * 1.15 - drift * 0.5 + vec2(-2.2, 4.6))
+  // Evaluate nearest waypoint distance + build permanent static elevation peaks at each waypoint
+  float minWpDist = 10.0;
+  float wpMounds = 0.0;
+  for (int i = 0; i < 5; i++) {
+    vec3 wp = uWaypoints[i];
+    if (wp.z > 0.0) {
+      float d = length((uv - wp.xy) * aspect);
+      minWpDist = min(minWpDist, d);
+      // Crisp radial elevation hill anchored permanently to each waypoint (taller for higher ELV)
+      wpMounds += wp.z * exp(-d * d * 42.0);
+    }
+  }
+
+  // Rock-solid stationary zone inside radius 0.125 around every waypoint; smoothly animates outside
+  float motionMask = smoothstep(0.125, 0.265, minWpDist);
+
+  // 1) Permanent stationary terrain field (frozen elevation ridges around all 5 waypoints)
+  vec2 staticWarp = vec2(
+    fbm(p * 1.12 + vec2(3.1, 1.4)),
+    fbm(p * 1.12 + vec2(-2.2, 4.6))
   );
-  float h = fbm(p * 1.48 + warp * 0.28 + drift) * 0.56 + 0.52;
+  float hStatic = fbm(p * 1.46 + staticWarp * 0.24) * 0.48 + 0.44;
 
-  // Locked COD waypoint gently elevates terrain into a tactical summit
-  float dTarget = length((uv - uTarget) * aspect);
-  float targetMound = exp(-dTarget * dTarget * 10.5);
-  h += 0.20 * targetMound;
+  // 2) Living outer terrain field drifting organically outside waypoint radii
+  vec2 drift = vec2(uTime * 0.028, -uTime * 0.020);
+  vec2 dynWarp = vec2(
+    fbm(p * 1.12 + drift * 0.75 + vec2(3.1, 1.4)),
+    fbm(p * 1.12 - drift * 0.55 + vec2(-2.2, 4.6))
+  );
+  float hDynamic = fbm(p * 1.46 + dynWarp * 0.26 + drift) * 0.48 + 0.44;
 
-  // Interactive cursor lift (ReactBits / Animate-UI terrain peak)
+  // Seamless heightfield blend (0% drift inside waypoint radius, 100% living drift outside)
+  float h = mix(hStatic, hDynamic, motionMask) + wpMounds;
+
+  // Interactive cursor lift applies smoothly outside the pinned waypoint elevation cores
   float dMouse = length((uv - uMouse) * aspect);
-  float mouseMound = uMouseActive * exp(-dMouse * dMouse * 18.0);
-  h += 0.22 * mouseMound;
+  float mouseMound = uMouseActive * motionMask * exp(-dMouse * dMouse * 18.0);
+  h += 0.20 * mouseMound;
 
-  // Expanding sonar ripple wave emitted on target lock switch or map click
+  // Expanding sonar ripple wave emitted on waypoint lock switch or map click
+  // Illuminates all contours as it passes; bends terrain gently only in the living outer zone
   float pulseGlow = 0.0;
   if (uPulseAge >= 0.0 && uPulseAge < 2.2) {
     float dPulse = length((uv - uPulseOrigin) * aspect);
@@ -125,7 +165,7 @@ void main() {
     float ring = dPulse - radius;
     float fade = 1.0 - smoothstep(0.0, 2.2, uPulseAge);
     float env = exp(-ring * ring * 64.0) * fade;
-    h += sin(ring * 26.0) * 0.044 * env;
+    h += sin(ring * 26.0) * 0.042 * env * motionMask;
     pulseGlow = env;
   }
 
@@ -146,28 +186,37 @@ void main() {
   vec3 amber = vec3(1.0, 0.40, 0.0);
   vec3 amberHot = vec3(1.0, 0.65, 0.30);
 
-  // Regional amber illumination around locked waypoint, cursor lift, and passing sonar ring
-  float targetGlow = exp(-dTarget * dTarget * 6.5);
-  float mouseGlow = uMouseActive * exp(-dMouse * dMouse * 12.0);
-  float heat = clamp(targetGlow * 0.85 + mouseGlow * 0.65 + pulseGlow * 1.15, 0.0, 1.0);
+  // Amber illumination focused on the locked waypoint elevation summit, cursor, and sonar ring
+  float dTarget = length((uv - uTarget) * aspect);
+  float targetGlow = exp(-dTarget * dTarget * 10.0);
+  float mouseGlow = uMouseActive * motionMask * exp(-dMouse * dMouse * 14.0);
+  float heat = clamp(targetGlow * 0.92 + mouseGlow * 0.62 + pulseGlow * 1.1, 0.0, 1.0);
 
-  // Subtle ambient summit tint on high elevation contour bands
-  float summitMask = smoothstep(0.68, 0.96, h) * 0.35;
-  float amberMix = clamp(heat + summitMask, 0.0, 1.0);
+  // Subtle warm tint on stationary waypoint elevation summits so peaks read immediately
+  float staticPeakTint = (1.0 - motionMask) * smoothstep(0.55, 0.95, h) * 0.42;
+  float amberMix = clamp(heat + staticPeakTint, 0.0, 1.0);
 
   vec3 minorCol = mix(parchment, amber, amberMix);
   vec3 majorCol = mix(creamBright, amberHot, clamp(amberMix * 1.05, 0.0, 1.0));
 
-  float minorAlpha = minorLine * (0.14 + heat * 0.34);
-  float majorAlpha = majorLine * (0.30 + heat * 0.46);
+  // Slightly crisper line contrast inside stationary waypoint elevation zones
+  float zoneBoost = (1.0 - motionMask) * 0.09;
+  float minorAlpha = minorLine * (0.14 + zoneBoost + heat * 0.36);
+  float majorAlpha = majorLine * (0.30 + zoneBoost * 1.3 + heat * 0.48);
 
   float alpha = max(minorAlpha, majorAlpha);
   vec3 col = mix(minorCol, majorCol, smoothstep(0.1, 0.85, majorLine));
 
+  // Subtle dashed elevation-lock perimeter ring marking the static radius around the locked target
+  float perimeterDist = abs(dTarget - 0.135);
+  float angle = atan(uv.y - uTarget.y, uv.x - uTarget.x);
+  float dash = step(0.0, sin(angle * 24.0));
+  float perimeterRing = (1.0 - smoothstep(0.001, 0.0045, perimeterDist)) * dash * 0.24;
+
   // Subtle phosphor surface haze under active sonar pulse & target summit
-  float fillAlpha = (targetGlow * 0.045 + mouseGlow * 0.03 + pulseGlow * 0.09);
-  vec3 outCol = col * alpha + amber * fillAlpha;
-  float outAlpha = clamp(alpha + fillAlpha, 0.0, 1.0);
+  float fillAlpha = (targetGlow * 0.045 + mouseGlow * 0.025 + pulseGlow * 0.085);
+  vec3 outCol = col * alpha + amber * (fillAlpha + perimeterRing);
+  float outAlpha = clamp(alpha + fillAlpha + perimeterRing, 0.0, 1.0);
 
   // Soft perimeter fade so contours dissolve gracefully into panel borders
   float edgeX = smoothstep(0.0, 0.05, uv.x) * smoothstep(1.0, 0.95, uv.x);
@@ -192,6 +241,16 @@ function compileShader(
     return null;
   }
   return shader;
+}
+
+function packWaypoints(waypoints: readonly TopographyWaypoint[]): Float32Array {
+  const packed = new Float32Array(MAX_WAYPOINTS * 3);
+  for (let i = 0; i < Math.min(MAX_WAYPOINTS, waypoints.length); i++) {
+    packed[i * 3] = waypoints[i].x / 100;
+    packed[i * 3 + 1] = waypoints[i].y / 100;
+    packed[i * 3 + 2] = waypoints[i].elevationWeight;
+  }
+  return packed;
 }
 
 /** Deterministic 2D value-noise helper for 2D Canvas Marching-Squares fallback. */
@@ -230,12 +289,19 @@ function fbm2d(x: number, y: number): number {
   return v;
 }
 
+function smoothstepJS(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
- * Interactive WebGL2 GPU Procedural Topographic Contour Canvas (inspired by React Bits &
- * Animate UI Topography) with automatic 2D Canvas Marching-Squares fallback.
+ * Interactive WebGL2 GPU Procedural Topographic Contour Canvas with stationary elevation
+ * zones anchored around each COD waypoint (moving contours live outside each point's radius),
+ * plus automatic 2D Canvas Marching-Squares fallback.
  */
 export function TopographyCanvas({
   active,
+  waypoints,
   targetX,
   targetY,
   pulseTrigger,
@@ -244,6 +310,8 @@ export function TopographyCanvas({
   className,
 }: TopographyCanvasProps): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const packedWaypointsRef = useRef<Float32Array>(packWaypoints(waypoints));
+
   const stateRef = useRef({
     goalTargetX: targetX / 100,
     goalTargetY: targetY / 100,
@@ -260,6 +328,10 @@ export function TopographyCanvas({
     pulseStartMs: -10000,
     elapsed: 0,
   });
+
+  useEffect(() => {
+    packedWaypointsRef.current = packWaypoints(waypoints);
+  }, [waypoints]);
 
   /* Sync target coordinates & emit expanding sonar ripple when locked waypoint changes */
   useEffect(() => {
@@ -386,6 +458,7 @@ export function TopographyCanvas({
           const uMouseActive = gl.getUniformLocation(program, "uMouseActive");
           const uPulseOrigin = gl.getUniformLocation(program, "uPulseOrigin");
           const uPulseAge = gl.getUniformLocation(program, "uPulseAge");
+          const uWaypoints = gl.getUniformLocation(program, "uWaypoints[0]");
 
           gl.useProgram(program);
           gl.enable(gl.BLEND);
@@ -421,6 +494,7 @@ export function TopographyCanvas({
               gl.uniform1f(uMouseActive, s.curMouseActive);
               gl.uniform2f(uPulseOrigin, s.pulseOriginX, s.pulseOriginY);
               gl.uniform1f(uPulseAge, pulseAge);
+              gl.uniform3fv(uWaypoints, packedWaypointsRef.current);
 
               gl.bindVertexArray(vao);
               gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -448,7 +522,7 @@ export function TopographyCanvas({
       if (fs) gl.deleteShader(fs);
     }
 
-    /* Graceful 2D Canvas Marching-Squares fallback when WebGL2 is unavailable */
+    /* Graceful 2D Canvas Marching-Squares fallback honoring the same pinned waypoint radii */
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       return () => {
@@ -467,22 +541,35 @@ export function TopographyCanvas({
         lastNow = now;
         const s = stateRef.current;
         s.elapsed += dt * speed;
-        s.curTargetX += (s.goalTargetX - s.curTargetX) * (1 - Math.exp(-dt * 9));
-        s.curTargetY += (s.goalTargetY - s.curTargetY) * (1 - Math.exp(-dt * 9));
+        const packed = packedWaypointsRef.current;
 
         const w = canvas.width;
         const h = canvas.height;
+        const aspectX = w / Math.max(1, h);
         ctx.clearRect(0, 0, w, h);
 
         for (let r = 0; r <= ROWS; r++) {
           const uy = r / ROWS;
           for (let c = 0; c <= COLS; c++) {
             const ux = c / COLS;
-            let v = fbm2d(ux * 3.1 + s.elapsed * 0.04, uy * 2.2 - s.elapsed * 0.03);
-            const dx = ux - s.curTargetX;
-            const dy = uy - s.curTargetY;
-            v += 0.22 * Math.exp(-(dx * dx + dy * dy) * 14);
-            field[r * (COLS + 1) + c] = v;
+            let minD = 10;
+            let mounds = 0;
+            for (let i = 0; i < MAX_WAYPOINTS; i++) {
+              const wx = packed[i * 3];
+              const wy = packed[i * 3 + 1];
+              const wz = packed[i * 3 + 2];
+              if (wz > 0) {
+                const dx = (ux - wx) * aspectX;
+                const dy = uy - wy;
+                const d = Math.hypot(dx, dy);
+                if (d < minD) minD = d;
+                mounds += wz * Math.exp(-d * d * 42);
+              }
+            }
+            const motionMask = smoothstepJS(0.125, 0.265, minD);
+            const hStat = fbm2d(ux * 3.0, uy * 2.2);
+            const hDyn = fbm2d(ux * 3.0 + s.elapsed * 0.04, uy * 2.2 - s.elapsed * 0.03);
+            field[r * (COLS + 1) + c] = hStat + (hDyn - hStat) * motionMask + mounds;
           }
         }
 
@@ -491,7 +578,7 @@ export function TopographyCanvas({
         const stepCount = Math.max(10, Math.round(levels * 0.85));
 
         for (let lvl = 1; lvl < stepCount; lvl++) {
-          const iso = (lvl / stepCount) * 1.15;
+          const iso = (lvl / stepCount) * 1.25;
           const isMajor = lvl % 5 === 0;
           ctx.beginPath();
           ctx.strokeStyle = isMajor ? "rgba(255, 130, 51, 0.36)" : "rgba(245, 240, 230, 0.14)";
