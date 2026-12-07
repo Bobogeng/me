@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://bobogeng.com">
-  <img src="https://bobogeng.com/opengraph-image" alt="Bobogeng — Irsal Fathi Farhat | Amber CRT Workstation Portfolio" width="100%" />
+  <img src="./docs/assets/hero-banner.webp" alt="Bobogeng — Irsal Fathi Farhat | Amber CRT Workstation Portfolio" width="1000" height="525" />
 </a>
 
 <br />

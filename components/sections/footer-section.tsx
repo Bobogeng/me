@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import GhostIcon from "@/components/icons/ghost";
 import {
   RetroArrowUpRight,
@@ -41,12 +41,20 @@ function ContactIcon({ platform }: { platform: SocialPlatform }): React.JSX.Elem
 export function FooterSection({ profile }: FooterSectionProps): React.JSX.Element {
   const [copied, setCopied] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const handleCopyEmail = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(profile.email);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2400);
     } catch {
       window.location.href = `mailto:${profile.email}`;
     }
@@ -89,7 +97,7 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <RetroButton type="button" variant="secondary" size="md" onClick={handleCopyEmail}>
               {copied ? (
                 <RetroCheckIcon className="text-status-positive size-4" />
@@ -98,6 +106,12 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
               )}
               <span>{copied ? "Email copied" : "Copy email"}</span>
             </RetroButton>
+            {copied ? (
+              <span className="border-status-positive/40 bg-background text-status-positive inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] uppercase">
+                <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+                <span>CLIPBOARD READY</span>
+              </span>
+            ) : null}
             <span className="sr-only" aria-live="polite">
               {copied ? "Email address copied to clipboard" : ""}
             </span>

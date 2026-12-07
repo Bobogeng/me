@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { RetroArrowUpRight, RetroCodeIcon } from "@/components/icons/retro-ui-icons";
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -44,225 +45,341 @@ function StatusIndicator({
   );
 }
 
-function FeaturedProjectCard({ project }: { project: PortfolioProject }): React.JSX.Element {
+function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return (
-    <RetroPanel
-      as="article"
-      chamfer="lg"
-      interactive
-      footerRule
-      headerLeft={
-        <>
-          <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-          <span className="text-foreground/90 truncate">
-            MOD-01 {"// "}
-            <span className="hidden sm:inline">FEATURED · </span>
-            {project.category.toUpperCase()}
-          </span>
-        </>
-      }
-      headerRight={
-        <div className="flex items-center gap-3">
-          <StatusIndicator status={project.workStatus} />
-          <span className="text-foreground/80 font-mono text-[11px] tabular-nums">
-            {project.year}
-          </span>
-        </div>
-      }
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+function FeaturedProjectCard({
+  project,
+  isLoading,
+  onPrefetch,
+  onNavigateStart,
+}: {
+  project: PortfolioProject;
+  isLoading: boolean;
+  onPrefetch: (slug: string) => void;
+  onNavigateStart: (slug: string) => void;
+}): React.JSX.Element {
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (isPlainLeftClick(event)) onNavigateStart(project.slug);
+  };
+
+  return (
+    <div
+      data-project-card={project.slug}
+      data-nav-pending={isLoading ? "true" : "false"}
+      aria-busy={isLoading ? "true" : undefined}
+      onMouseEnter={() => onPrefetch(project.slug)}
+      onFocusCapture={() => onPrefetch(project.slug)}
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: Interactive CRT media viewport, thumbnail filmstrip & credits readout */}
-        <div className="border-border bg-surface-deep flex flex-col border-b lg:col-span-6 lg:border-r lg:border-b-0">
-          <ProjectMediaBay project={project} variant="featured" />
+      <RetroPanel
+        as="article"
+        chamfer="lg"
+        interactive
+        footerRule
+        footerLoading={isLoading}
+        className={cn(isLoading && "[&_.retro-chamfer-outer]:!bg-[rgba(255,102,0,0.85)]")}
+        headerLeft={
+          <>
+            <span
+              aria-hidden="true"
+              className={cn("bg-accent-orange size-1.5 shrink-0", isLoading && "animate-pulse")}
+            />
+            <span
+              className={cn("truncate", isLoading ? "text-accent-orange" : "text-foreground/90")}
+            >
+              {isLoading ? (
+                "LOADING MODULE..."
+              ) : (
+                <>
+                  MOD-01 {"// "}
+                  <span className="hidden sm:inline">FEATURED · </span>
+                  {project.category.toUpperCase()}
+                </>
+              )}
+            </span>
+          </>
+        }
+        headerRight={
+          <div className="flex items-center gap-3">
+            <StatusIndicator status={project.workStatus} />
+            <span className="text-foreground/80 font-mono text-[11px] tabular-nums">
+              {project.year}
+            </span>
+          </div>
+        }
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          {/* Left: Interactive CRT media viewport, thumbnail filmstrip & credits readout */}
+          <div className="border-border bg-surface-deep flex flex-col border-b lg:col-span-6 lg:border-r lg:border-b-0">
+            <ProjectMediaBay project={project} variant="featured" />
 
-          {project.credits.length > 0 && (
-            <dl className="border-border divide-border grid grid-cols-1 divide-y border-t sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {project.credits.map((credit) => (
-                <div key={credit.label} className="bg-surface-deep px-3.5 py-2.5">
-                  <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
-                    {credit.label}
-                  </dt>
-                  <dd className="text-foreground mt-0.5 font-mono text-[11px] leading-snug">
-                    {credit.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
+            {project.credits.length > 0 && (
+              <dl className="border-border divide-border grid grid-cols-1 divide-y border-t sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {project.credits.map((credit) => (
+                  <div key={credit.label} className="bg-surface-deep px-3.5 py-2.5">
+                    <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
+                      {credit.label}
+                    </dt>
+                    <dd className="text-foreground mt-0.5 font-mono text-[11px] leading-snug">
+                      {credit.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
 
-        {/* Right: Structured copy, official brand tech tags, and 3D RetroButtons */}
-        <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
-          <div>
-            <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
-              ID: <span className="text-accent-orange">{project.slug}</span>
-            </p>
+          {/* Right: Structured copy, official brand tech tags, and 3D RetroButtons */}
+          <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
+            <div>
+              <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                ID: <span className="text-accent-orange">{project.slug}</span>
+              </p>
 
-            <h3 className="text-foreground mt-2.5 text-2xl font-medium tracking-[-0.015em]">
-              <Link
-                href={`/projects/${project.slug}`}
-                className="hover:text-accent-orange focus-visible:ring-accent-orange rounded-sm transition-colors duration-150 outline-none focus-visible:ring-2"
-              >
-                {project.title}
-              </Link>
-            </h3>
+              <h3 className="text-foreground mt-2.5 text-2xl font-medium tracking-[-0.015em]">
+                <Link
+                  href={`/projects/${project.slug}`}
+                  onClick={handleLinkClick}
+                  className={cn(
+                    "hover:text-accent-orange focus-visible:ring-accent-orange rounded-sm transition-colors duration-150 outline-none focus-visible:ring-2",
+                    isLoading && "text-accent-orange"
+                  )}
+                >
+                  {project.title}
+                </Link>
+              </h3>
 
-            <p className="text-text-secondary mt-3 text-[15px] leading-7">{project.summary}</p>
+              <p className="text-text-secondary mt-3 text-[15px] leading-7">{project.summary}</p>
 
-            <div className="border-border bg-surface-deep/65 mt-5 border border-dashed px-3.5 py-2 font-mono text-[11px]">
-              <span className="text-accent-orange mr-2">ARCH //</span>
-              <span className="text-text-secondary">{project.architectureNote}</span>
+              <div className="border-border bg-surface-deep/65 mt-5 border border-dashed px-3.5 py-2 font-mono text-[11px]">
+                <span className="text-accent-orange mr-2">ARCH //</span>
+                <span className="text-text-secondary">{project.architectureNote}</span>
+              </div>
+
+              <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Tech stack">
+                {project.techStack.map((tech) => (
+                  <li key={tech}>
+                    <TechTag label={tech} size="md" />
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Tech stack">
-              {project.techStack.map((tech) => (
-                <li key={tech}>
-                  <TechTag label={tech} size="md" />
-                </li>
-              ))}
-            </ul>
-          </div>
+            <div className="border-border mt-8 flex flex-wrap items-center gap-3 border-t border-dashed pt-6">
+              <RetroButton
+                href={`/projects/${project.slug}`}
+                variant="primary"
+                size="md"
+                onClick={handleLinkClick}
+              >
+                {isLoading ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
+                    />
+                    <span>Loading dossier...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>View case study</span>
+                    <RetroArrowUpRight className="size-4" />
+                  </>
+                )}
+              </RetroButton>
 
-          <div className="border-border mt-8 flex flex-wrap items-center gap-3 border-t border-dashed pt-6">
-            <RetroButton href={`/projects/${project.slug}`} variant="primary" size="md">
-              <span>View case study</span>
-              <RetroArrowUpRight className="size-4" />
-            </RetroButton>
-
-            {project.links
-              .filter((link) => link.href.startsWith("http"))
-              .map((link) => (
-                <RetroButton
-                  key={link.label}
-                  href={link.href}
-                  variant="secondary"
-                  size="md"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {link.kind === "source" ? <RetroCodeIcon className="size-4" /> : null}
-                  <span>{link.label}</span>
-                  {link.kind !== "source" ? <RetroArrowUpRight className="size-4" /> : null}
-                </RetroButton>
-              ))}
+              {project.links
+                .filter((link) => link.href.startsWith("http"))
+                .map((link) => (
+                  <RetroButton
+                    key={link.label}
+                    href={link.href}
+                    variant="secondary"
+                    size="md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {link.kind === "source" ? <RetroCodeIcon className="size-4" /> : null}
+                    <span>{link.label}</span>
+                    {link.kind !== "source" ? <RetroArrowUpRight className="size-4" /> : null}
+                  </RetroButton>
+                ))}
+            </div>
           </div>
         </div>
-      </div>
-    </RetroPanel>
+      </RetroPanel>
+    </div>
   );
 }
 
 function ProjectGridCard({
   project,
   index,
+  isLoading,
+  onPrefetch,
+  onNavigateStart,
 }: {
   project: PortfolioProject;
   index: number;
+  isLoading: boolean;
+  onPrefetch: (slug: string) => void;
+  onNavigateStart: (slug: string) => void;
 }): React.JSX.Element {
   const indexLabel = String(index).padStart(2, "0");
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (isPlainLeftClick(event)) onNavigateStart(project.slug);
+  };
 
   return (
-    <RetroPanel
-      as="article"
-      chamfer="md"
-      interactive
-      footerRule
+    <div
+      data-project-card={project.slug}
+      data-nav-pending={isLoading ? "true" : "false"}
+      aria-busy={isLoading ? "true" : undefined}
+      onMouseEnter={() => onPrefetch(project.slug)}
+      onFocusCapture={() => onPrefetch(project.slug)}
       className="h-full"
-      headerLeft={
-        <>
-          <span className="text-accent-orange">MOD-{indexLabel}</span>
-          <span className="text-muted-foreground">{"//"}</span>
-          <span className="text-foreground/85">{project.category.toUpperCase()}</span>
-        </>
-      }
-      headerRight={
-        <div className="flex items-center gap-2.5">
-          <StatusIndicator status={project.workStatus} />
-          <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
-            {project.year}
-          </span>
-        </div>
-      }
     >
-      {/* Top 16:10 CRT Media Bay — renders CMS thumbnails/shots/gallery or schematic preview */}
-      <ProjectMediaBay project={project} variant="card" />
-
-      <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
-        <div>
-          <h3 className="text-foreground text-lg font-medium tracking-[-0.01em]">
-            <Link
-              href={`/projects/${project.slug}`}
-              className="hover:text-accent-orange focus-visible:ring-accent-orange rounded-sm transition-colors duration-150 outline-none focus-visible:ring-2"
-            >
-              {project.title}
-            </Link>
-          </h3>
-
-          <p className="text-text-secondary mt-2 text-sm leading-6">{project.summary}</p>
-
-          {/* Compact spec mini-row for credits */}
-          {project.credits.length > 0 && (
-            <dl className="border-border bg-surface-deep/60 divide-border mt-4 grid grid-cols-1 divide-y border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-              {project.credits.slice(0, 2).map((credit) => (
-                <div key={credit.label} className="px-3 py-2">
-                  <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
-                    {credit.label}
-                  </dt>
-                  <dd className="text-foreground mt-0.5 font-mono text-[11px] leading-snug">
-                    {credit.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <p className="text-muted-foreground mt-3.5 font-mono text-[11px]">
-            <span className="text-accent-orange mr-1.5">{"//"}</span>
-            {project.architectureNote}
-          </p>
-        </div>
-
-        <div className="mt-5">
-          <ul className="flex flex-wrap gap-1.5" aria-label="Tech stack">
-            {project.techStack.map((tech) => (
-              <li key={tech}>
-                <TechTag label={tech} size="sm" />
-              </li>
-            ))}
-          </ul>
-
-          <div className="border-border mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-dashed pt-4">
-            <div className="flex flex-wrap items-center gap-4">
-              <Link
-                href={`/projects/${project.slug}`}
-                className="text-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 rounded-sm font-mono text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
-              >
-                <span>View details</span>
-                <RetroArrowUpRight className="text-accent-orange size-3.5" />
-              </Link>
-
-              {project.links
-                .filter((link) => link.href.startsWith("http"))
-                .map((link) => (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-text-secondary hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 rounded-sm font-mono text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
-                  >
-                    <span>{link.label}</span>
-                    <RetroArrowUpRight className="size-3.5" />
-                  </a>
-                ))}
-            </div>
-            <span className="text-muted-foreground font-mono text-[10px] break-all tabular-nums">
-              {project.slug}
+      <RetroPanel
+        as="article"
+        chamfer="md"
+        interactive
+        footerRule
+        footerLoading={isLoading}
+        className={cn("h-full", isLoading && "[&_.retro-chamfer-outer]:!bg-[rgba(255,102,0,0.85)]")}
+        headerLeft={
+          isLoading ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
+              />
+              <span className="text-accent-orange">LOADING MODULE...</span>
+            </>
+          ) : (
+            <>
+              <span className="text-accent-orange">MOD-{indexLabel}</span>
+              <span className="text-muted-foreground">{"//"}</span>
+              <span className="text-foreground/85">{project.category.toUpperCase()}</span>
+            </>
+          )
+        }
+        headerRight={
+          <div className="flex items-center gap-2.5">
+            <StatusIndicator status={project.workStatus} />
+            <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+              {project.year}
             </span>
           </div>
+        }
+      >
+        {/* Top 16:10 CRT Media Bay — renders CMS thumbnails/shots/gallery or schematic preview */}
+        <ProjectMediaBay project={project} variant="card" />
+
+        <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+          <div>
+            <h3 className="text-foreground text-lg font-medium tracking-[-0.01em]">
+              <Link
+                href={`/projects/${project.slug}`}
+                onClick={handleLinkClick}
+                className={cn(
+                  "hover:text-accent-orange focus-visible:ring-accent-orange rounded-sm transition-colors duration-150 outline-none focus-visible:ring-2",
+                  isLoading && "text-accent-orange"
+                )}
+              >
+                {project.title}
+              </Link>
+            </h3>
+
+            <p className="text-text-secondary mt-2 text-sm leading-6">{project.summary}</p>
+
+            {/* Compact spec mini-row for credits */}
+            {project.credits.length > 0 && (
+              <dl className="border-border bg-surface-deep/60 divide-border mt-4 grid grid-cols-1 divide-y border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                {project.credits.slice(0, 2).map((credit) => (
+                  <div key={credit.label} className="px-3 py-2">
+                    <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
+                      {credit.label}
+                    </dt>
+                    <dd className="text-foreground mt-0.5 font-mono text-[11px] leading-snug">
+                      {credit.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            <p className="text-muted-foreground mt-3.5 font-mono text-[11px]">
+              <span className="text-accent-orange mr-1.5">{"//"}</span>
+              {project.architectureNote}
+            </p>
+          </div>
+
+          <div className="mt-5">
+            <ul className="flex flex-wrap gap-1.5" aria-label="Tech stack">
+              {project.techStack.map((tech) => (
+                <li key={tech}>
+                  <TechTag label={tech} size="sm" />
+                </li>
+              ))}
+            </ul>
+
+            <div className="border-border mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-dashed pt-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  href={`/projects/${project.slug}`}
+                  onClick={handleLinkClick}
+                  className={cn(
+                    "hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 rounded-sm font-mono text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2",
+                    isLoading ? "text-accent-orange uppercase" : "text-foreground"
+                  )}
+                >
+                  {isLoading ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
+                      />
+                      <span>Loading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>View details</span>
+                      <RetroArrowUpRight className="text-accent-orange size-3.5" />
+                    </>
+                  )}
+                </Link>
+
+                {project.links
+                  .filter((link) => link.href.startsWith("http"))
+                  .map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-text-secondary hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 rounded-sm font-mono text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
+                    >
+                      <span>{link.label}</span>
+                      <RetroArrowUpRight className="size-3.5" />
+                    </a>
+                  ))}
+              </div>
+              <span className="text-muted-foreground font-mono text-[10px] break-all tabular-nums">
+                {project.slug}
+              </span>
+            </div>
+          </div>
         </div>
-      </div>
-    </RetroPanel>
+      </RetroPanel>
+    </div>
   );
 }
 
@@ -341,8 +458,28 @@ export function ProjectsSection({
   projects,
   confidentialProjects = [],
 }: ProjectsSectionProps): React.JSX.Element {
+  const router = useRouter();
+  const pathname = usePathname();
   const [category, setCategory] = useState<FilterValue>("All");
   const [showAll, setShowAll] = useState(false);
+  const [clickedState, setClickedState] = useState<{ fromPath: string; slug: string } | null>(null);
+
+  const activeLoadingSlug =
+    clickedState && clickedState.fromPath === pathname ? clickedState.slug : null;
+
+  useEffect(() => {
+    if (!activeLoadingSlug) return;
+    const guard = window.setTimeout(() => setClickedState(null), 8000);
+    return () => window.clearTimeout(guard);
+  }, [activeLoadingSlug]);
+
+  const handlePrefetch = (slug: string): void => {
+    router.prefetch(`/projects/${slug}`);
+  };
+
+  const handleNavigateStart = (slug: string): void => {
+    setClickedState({ fromPath: pathname, slug });
+  };
 
   const tabItems = useMemo<RetroTabItem<FilterValue>[]>(() => {
     const present = new Set(projects.map((p) => p.category));
@@ -431,7 +568,12 @@ export function ProjectsSection({
               delay={250}
               animateOnMount
             >
-              <FeaturedProjectCard project={featuredProject} />
+              <FeaturedProjectCard
+                project={featuredProject}
+                isLoading={activeLoadingSlug === featuredProject.slug}
+                onPrefetch={handlePrefetch}
+                onNavigateStart={handleNavigateStart}
+              />
             </ScrollReveal>
           )}
 
@@ -447,7 +589,13 @@ export function ProjectsSection({
                   innerClassName="h-full"
                   animateOnMount
                 >
-                  <ProjectGridCard project={project} index={idx + 2} />
+                  <ProjectGridCard
+                    project={project}
+                    index={idx + 2}
+                    isLoading={activeLoadingSlug === project.slug}
+                    onPrefetch={handlePrefetch}
+                    onNavigateStart={handleNavigateStart}
+                  />
                 </ScrollReveal>
               ))}
             </div>

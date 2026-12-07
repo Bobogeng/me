@@ -310,24 +310,59 @@ export function RetroButton(props: RetroButtonProps): React.JSX.Element {
   };
 
   if ("href" in props && props.href !== undefined) {
-    const { href, variant: _v, size: _s, className: _c, children: _ch, ...anchorRest } = props;
+    const {
+      href,
+      variant: _v,
+      size: _s,
+      className: _c,
+      children: _ch,
+      onMouseEnter,
+      onMouseLeave,
+      onMouseDown,
+      onMouseUp,
+      onBlur,
+      ...anchorRest
+    } = props;
     void _v;
     void _s;
     void _c;
     void _ch;
 
+    const composedAnchorHandlers = {
+      onMouseEnter: (e: React.MouseEvent<HTMLAnchorElement>) => {
+        pointerHandlers.onMouseEnter();
+        onMouseEnter?.(e);
+      },
+      onMouseLeave: (e: React.MouseEvent<HTMLAnchorElement>) => {
+        pointerHandlers.onMouseLeave();
+        onMouseLeave?.(e);
+      },
+      onMouseDown: (e: React.MouseEvent<HTMLAnchorElement>) => {
+        pointerHandlers.onMouseDown();
+        onMouseDown?.(e);
+      },
+      onMouseUp: (e: React.MouseEvent<HTMLAnchorElement>) => {
+        pointerHandlers.onMouseUp();
+        onMouseUp?.(e);
+      },
+      onBlur: (e: React.FocusEvent<HTMLAnchorElement>) => {
+        pointerHandlers.onBlur();
+        onBlur?.(e);
+      },
+    };
+
     const isInternalRoute = href.startsWith("/");
 
     if (isInternalRoute) {
       return (
-        <Link href={href} className={sharedClassName} {...pointerHandlers} {...anchorRest}>
+        <Link href={href} className={sharedClassName} {...anchorRest} {...composedAnchorHandlers}>
           {innerContent}
         </Link>
       );
     }
 
     return (
-      <a href={href} className={sharedClassName} {...pointerHandlers} {...anchorRest}>
+      <a href={href} className={sharedClassName} {...anchorRest} {...composedAnchorHandlers}>
         {innerContent}
       </a>
     );
@@ -339,6 +374,11 @@ export function RetroButton(props: RetroButtonProps): React.JSX.Element {
     size: _s,
     className: _c,
     children: _ch,
+    onMouseEnter,
+    onMouseLeave,
+    onMouseDown,
+    onMouseUp,
+    onBlur,
     ...buttonRest
   } = props;
   void _v;
@@ -346,8 +386,31 @@ export function RetroButton(props: RetroButtonProps): React.JSX.Element {
   void _c;
   void _ch;
 
+  const composedButtonHandlers = {
+    onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => {
+      pointerHandlers.onMouseEnter();
+      onMouseEnter?.(e);
+    },
+    onMouseLeave: (e: React.MouseEvent<HTMLButtonElement>) => {
+      pointerHandlers.onMouseLeave();
+      onMouseLeave?.(e);
+    },
+    onMouseDown: (e: React.MouseEvent<HTMLButtonElement>) => {
+      pointerHandlers.onMouseDown();
+      onMouseDown?.(e);
+    },
+    onMouseUp: (e: React.MouseEvent<HTMLButtonElement>) => {
+      pointerHandlers.onMouseUp();
+      onMouseUp?.(e);
+    },
+    onBlur: (e: React.FocusEvent<HTMLButtonElement>) => {
+      pointerHandlers.onBlur();
+      onBlur?.(e);
+    },
+  };
+
   return (
-    <button type={type} className={sharedClassName} {...pointerHandlers} {...buttonRest}>
+    <button type={type} className={sharedClassName} {...buttonRest} {...composedButtonHandlers}>
       {innerContent}
     </button>
   );

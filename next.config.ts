@@ -1,6 +1,29 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
+const isDev = process.env.NODE_ENV !== "production";
+
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://static.cloudflareinsights.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://cloudflareinsights.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
+  "worker-src 'self' blob:",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
+const OG_CACHE_HEADERS = [
+  {
+    key: "Cache-Control",
+    value: "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+  },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   images: {
@@ -18,12 +41,49 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           {
+            key: "Content-Security-Policy",
+            value: CONTENT_SECURITY_POLICY,
+          },
+          {
             key: "X-Content-Type-Options",
             value: "nosniff",
           },
           {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+          {
             key: "Referrer-Policy",
             value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      {
+        source: "/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/projects/:slug/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/projects/:slug/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/icons/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=2592000, stale-while-revalidate=86400",
           },
         ],
       },
