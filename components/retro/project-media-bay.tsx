@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { RetroImageViewer } from "@/components/retro/retro-image-viewer";
 import type { PortfolioProject, ProjectCategory, ProjectGalleryItem } from "@/lib/content/schema";
@@ -10,6 +10,8 @@ interface ProjectMediaBayProps {
   project: PortfolioProject;
   variant: "featured" | "card";
 }
+
+type FrameOrientation = "landscape" | "portrait";
 
 function ExpandIcon({ className }: { className?: string }): React.JSX.Element {
   return (
@@ -235,46 +237,64 @@ function RetroSchematicPreview({
 }
 
 /**
- * Twin Staggered Amber CRT Hardware Windows framing real screenshots
- * (unifies Coding Folks' WebWindows overlapping showcase with Bobogeng's
- * dark drafting grid, warm amber glow, and retro hardware window headers).
+ * Twin Staggered Amber CRT Hardware Windows framing real screenshots at 100%
+ * full width (`w-full h-auto`) so horizontal edges are NEVER cropped — whether
+ * the active frame is 16:9 game footage, 16:10 web UI, 2:1 banner, or portrait app.
  */
 function RetroTwinWindowStage({
   frontSrc,
   backSrc,
   category,
   slug,
-  layout,
-  variant,
+  defaultLayout,
 }: {
   frontSrc: string;
   backSrc: string;
   category: ProjectCategory;
   slug: string;
-  layout: "landscape" | "portrait";
-  variant: "featured" | "card";
+  defaultLayout: FrameOrientation;
 }): React.JSX.Element {
-  const isPortrait = layout === "portrait";
-  const frontSizes =
-    variant === "featured"
-      ? isPortrait
-        ? "(max-width: 1024px) 45vw, 260px"
-        : "(max-width: 1024px) 68vw, 390px"
-      : isPortrait
-        ? "(max-width: 768px) 44vw, 240px"
-        : "(max-width: 768px) 64vw, 350px";
+  const [orientations, setOrientations] = useState<Record<string, FrameOrientation>>({});
+  const frontImgRef = useRef<HTMLImageElement | null>(null);
+  const backImgRef = useRef<HTMLImageElement | null>(null);
+
+  const registerOrientation = useCallback(
+    (src: string, naturalWidth: number, naturalHeight: number): void => {
+      if (!naturalWidth || !naturalHeight) return;
+      // Narrow portrait mobile/tray screens have aspect < 0.72; desktop pages & banners are >= 0.72
+      const next: FrameOrientation = naturalWidth / naturalHeight < 0.72 ? "portrait" : "landscape";
+      setOrientations((prev) => (prev[src] === next ? prev : { ...prev, [src]: next }));
+    },
+    []
+  );
+
+  useEffect(() => {
+    const f = frontImgRef.current;
+    if (f && f.complete && f.naturalWidth > 0) {
+      registerOrientation(frontSrc, f.naturalWidth, f.naturalHeight);
+    }
+    const b = backImgRef.current;
+    if (b && b.complete && b.naturalWidth > 0) {
+      registerOrientation(backSrc, b.naturalWidth, b.naturalHeight);
+    }
+  }, [backSrc, frontSrc, registerOrientation]);
+
+  const frontOrientation = orientations[frontSrc] ?? defaultLayout;
+  const backOrientation = orientations[backSrc] ?? defaultLayout;
+  const frontPortrait = frontOrientation === "portrait";
+  const backPortrait = backOrientation === "portrait";
 
   return (
     <div className="bg-surface-deep relative h-full w-full overflow-hidden">
       <RetroStageBackdrop />
 
-      {/* Back staggered hardware window (top-right) with preserved retro bezel header */}
+      {/* Back staggered hardware window (top-right) — full image width, zero horizontal crop */}
       <div
         className={cn(
-          "border-border-strong/75 bg-card absolute flex flex-col overflow-hidden border shadow-[5px_5px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:translate-x-1 group-hover/media:-translate-y-0.5",
-          isPortrait
-            ? "top-[7%] right-[13%] h-[80%] w-[41%]"
-            : "top-[10%] right-[6%] h-[68%] w-[60%]"
+          "border-border-strong/75 bg-card absolute flex flex-col overflow-hidden border shadow-[5px_5px_0px_#060504] transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:translate-x-1 group-hover/media:-translate-y-0.5",
+          backPortrait
+            ? "top-[7%] right-[12%] h-[80%] w-[41%]"
+            : "top-[8%] right-[4.5%] max-h-[74%] w-[68%]"
         )}
       >
         <div className="border-border bg-surface-deep flex h-6 shrink-0 items-center justify-between border-b px-2.5">
@@ -288,14 +308,23 @@ function RetroTwinWindowStage({
           </span>
         </div>
 
-        <div className="bg-surface-deep relative flex-1 overflow-hidden">
-          <Image
+        <div className="bg-surface-deep relative w-full flex-1 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- exact natural width-fit prevents horizontal cropping across mixed aspect ratios */}
+          <img
+            ref={backImgRef}
             src={backSrc}
             alt=""
             aria-hidden="true"
-            fill
-            sizes={frontSizes}
-            className="object-cover object-top brightness-[0.88] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.02]"
+            decoding="async"
+            loading="lazy"
+            onLoad={(e) =>
+              registerOrientation(
+                backSrc,
+                e.currentTarget.naturalWidth,
+                e.currentTarget.naturalHeight
+              )
+            }
+            className="block h-auto w-full brightness-[0.88] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] select-none group-hover/media:scale-[1.015]"
           />
           <div
             aria-hidden="true"
@@ -304,30 +333,38 @@ function RetroTwinWindowStage({
         </div>
       </div>
 
-      {/* Front staggered hardware window (bottom-left) with preserved retro bezel header */}
+      {/* Front staggered hardware window (bottom-left) — full image width, zero horizontal crop */}
       <div
         className={cn(
-          "border-border-strong bg-surface-deep absolute z-10 flex flex-col overflow-hidden border shadow-[6px_6px_0px_#060504] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:-translate-x-1 group-hover/media:-translate-y-1",
-          isPortrait
-            ? "bottom-[-5%] left-[12%] h-[82%] w-[43%]"
-            : "bottom-[-4%] left-[6%] h-[69%] w-[63%]"
+          "border-border-strong bg-surface-deep absolute z-10 flex flex-col overflow-hidden border shadow-[6px_6px_0px_#060504] transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:-translate-x-1 group-hover/media:-translate-y-1",
+          frontPortrait
+            ? "bottom-[-4%] left-[11%] h-[82%] w-[43%]"
+            : "bottom-[4%] left-[4.5%] max-h-[75%] w-[70%]"
         )}
       >
         <div className="border-border bg-card flex h-6 shrink-0 items-center justify-between border-b px-2.5">
           <span className="text-accent-orange shrink-0 font-mono text-[9px] uppercase">
-            {isPortrait ? "APP" : "VIEW-01"}
+            {frontPortrait ? "APP" : "VIEW-01"}
           </span>
           <span className="text-muted-foreground truncate pl-2 font-mono text-[9px]">{slug}</span>
         </div>
 
-        <div className="bg-surface-deep relative flex-1 overflow-hidden">
-          <Image
+        <div className="bg-surface-deep relative w-full flex-1 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- exact natural width-fit prevents horizontal cropping across mixed aspect ratios */}
+          <img
+            ref={frontImgRef}
             src={frontSrc}
             alt=""
             aria-hidden="true"
-            fill
-            sizes={frontSizes}
-            className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/media:scale-[1.02]"
+            decoding="async"
+            onLoad={(e) =>
+              registerOrientation(
+                frontSrc,
+                e.currentTarget.naturalWidth,
+                e.currentTarget.naturalHeight
+              )
+            }
+            className="block h-auto w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] select-none group-hover/media:scale-[1.015]"
           />
         </div>
       </div>
@@ -338,7 +375,7 @@ function RetroTwinWindowStage({
         className="pointer-events-none absolute inset-0 z-10"
         style={{
           backgroundImage:
-            "linear-gradient(to bottom, rgba(11, 10, 9, 0.22), transparent 24%), radial-gradient(ellipse at 50% 95%, transparent 55%, rgba(11, 10, 9, 0.34) 100%)",
+            "linear-gradient(to bottom, rgba(11, 10, 9, 0.2), transparent 22%), radial-gradient(ellipse at 50% 95%, transparent 58%, rgba(11, 10, 9, 0.32) 100%)",
         }}
       />
     </div>
@@ -350,6 +387,8 @@ function RetroTwinWindowStage({
  * - Always renders the consistent Twin Staggered Hardware Window stage (with preserved
  *   retro window headers, drafting grid, and warm bottom phosphor glow) on BOTH featured
  *   and grid cards whenever real screenshots exist.
+ * - Images always span 100% full width inside their windows with zero horizontal cropping
+ *   and auto-adapt between landscape and portrait framing per active frame.
  * - Clicking filmstrip thumbnails dynamically cycles VIEW-01 (front) & VIEW-02 (back).
  * - Clicking the viewport or SHOTS button opens the full-screen RetroImageViewer lightbox.
  * - Falls back seamlessly to the matching RetroSchematicPreview for NDA ERP systems.
@@ -392,7 +431,7 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
     safeIndex === 0 && project.shots
       ? project.shots.back
       : (images[(safeIndex + 1) % Math.max(1, images.length)]?.src ?? frontSrc);
-  const windowLayout = project.shots?.layout ?? "landscape";
+  const defaultLayout: FrameOrientation = project.shots?.layout ?? "landscape";
 
   const openViewerAt = (idx: number): void => {
     setActiveIndex(idx);
@@ -423,8 +462,7 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
                 backSrc={backSrc}
                 category={project.category}
                 slug={project.slug}
-                layout={windowLayout}
-                variant={variant}
+                defaultLayout={defaultLayout}
               />
 
               {/* CRT scanlines + diagonal glass glare sheen */}

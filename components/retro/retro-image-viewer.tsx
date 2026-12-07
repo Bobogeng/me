@@ -70,8 +70,8 @@ interface StageProps {
 }
 
 /**
- * Inner stateful viewer keyed by image index so switching screenshots cleanly
- * resets zoom/pan/rotation without needing setState inside useEffect.
+ * Persistent viewer stage kept mounted across image switches so keyboard
+ * listeners, focus, and looping navigation never drop after switching frames.
  */
 function ViewerStage({
   projectTitle,
@@ -80,7 +80,9 @@ function ViewerStage({
   onIndexChange,
   onClose,
 }: StageProps): React.JSX.Element {
-  const image = images[index];
+  const safeIndex =
+    images.length > 0 ? ((index % images.length) + images.length) % images.length : 0;
+  const image = images[safeIndex];
   const [view, setView] = useState<ViewState>(FIT);
   const [eased, setEased] = useState(false);
   const [ratio, setRatio] = useState(1);
@@ -159,31 +161,48 @@ function ViewerStage({
     [maxScale, place]
   );
 
-  const zoomBy = (factor: number): void => zoomAt(viewRef.current.scale * factor, 0, 0, true);
-  const fit = (): void => place(FIT, true);
-  const actualSize = (): void => {
+  const zoomBy = useCallback(
+    (factor: number): void => zoomAt(viewRef.current.scale * factor, 0, 0, true),
+    [zoomAt]
+  );
+
+  const fit = useCallback((): void => place(FIT, true), [place]);
+
+  const actualSize = useCallback((): void => {
     const img = imageRef.current;
     if (!img || img.offsetWidth === 0) return;
     zoomAt(img.naturalWidth / img.offsetWidth, 0, 0, true);
-  };
-  const rotate = (turns: number): void =>
-    place({ ...viewRef.current, rotation: viewRef.current.rotation + turns * 90 }, true);
+  }, [zoomAt]);
 
+  const rotate = useCallback(
+    (turns: number): void =>
+      place({ ...viewRef.current, rotation: viewRef.current.rotation + turns * 90 }, true),
+    [place]
+  );
+
+  /** Looping navigation across all screenshots (wraps cleanly 0 <-> length - 1) */
   const go = useCallback(
     (nextIndex: number) => {
-      if (nextIndex < 0 || nextIndex >= images.length) return;
-      onIndexChange(nextIndex);
+      if (images.length <= 1) return;
+      const wrapped = ((nextIndex % images.length) + images.length) % images.length;
+      setEased(false);
+      viewRef.current = FIT;
+      setView(FIT);
+      pointers.current.clear();
+      pinchDistRef.current = 0;
+      setGrabbing(false);
+      onIndexChange(wrapped);
     },
     [images.length, onIndexChange]
   );
 
-  const toggleFullscreen = (): void => {
+  const toggleFullscreen = useCallback((): void => {
     if (document.fullscreenElement) {
       void document.exitFullscreen();
     } else {
       void contentRef.current?.requestFullscreen?.();
     }
-  };
+  }, []);
 
   useEffect(() => {
     window.addEventListener("resize", measure, { passive: true });
@@ -203,6 +222,85 @@ function ViewerStage({
     stageEl.addEventListener("wheel", onWheel, { passive: false });
     return () => stageEl.removeEventListener("wheel", onWheel);
   }, [stageEl, zoomAt]);
+
+  /* Global keyboard handler while viewer is open so shortcuts never break on focus/switch */
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const { scale } = viewRef.current;
+      const pan = (dx: number, dy: number): void =>
+        place({ ...viewRef.current, x: viewRef.current.x + dx, y: viewRef.current.y + dy }, true);
+
+      switch (e.key) {
+        case "+":
+        case "=":
+          e.preventDefault();
+          e.stopPropagation();
+          zoomBy(STEP);
+          break;
+        case "-":
+        case "_":
+          e.preventDefault();
+          e.stopPropagation();
+          zoomBy(1 / STEP);
+          break;
+        case "0":
+          e.preventDefault();
+          e.stopPropagation();
+          fit();
+          break;
+        case "1":
+          e.preventDefault();
+          e.stopPropagation();
+          actualSize();
+          break;
+        case "r":
+        case "R":
+          e.preventDefault();
+          e.stopPropagation();
+          rotate(e.shiftKey ? -1 : 1);
+          break;
+        case "f":
+        case "F":
+          e.preventDefault();
+          e.stopPropagation();
+          toggleFullscreen();
+          break;
+        case "ArrowLeft":
+          e.preventDefault();
+          e.stopPropagation();
+          if (scale > 1.01) pan(PAN_STEP, 0);
+          else go(safeIndex - 1);
+          break;
+        case "ArrowRight":
+          e.preventDefault();
+          e.stopPropagation();
+          if (scale > 1.01) pan(-PAN_STEP, 0);
+          else go(safeIndex + 1);
+          break;
+        case "ArrowUp":
+          if (scale > 1.01) {
+            e.preventDefault();
+            e.stopPropagation();
+            pan(0, PAN_STEP);
+          }
+          break;
+        case "ArrowDown":
+          if (scale > 1.01) {
+            e.preventDefault();
+            e.stopPropagation();
+            pan(0, -PAN_STEP);
+          }
+          break;
+        default:
+          break;
+      }
+    };
+
+    /* Capture phase intercepts Arrow keys before Base UI Dialog.Popup swallows COMPOSITE_KEYS */
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [actualSize, fit, go, place, rotate, safeIndex, toggleFullscreen, zoomBy]);
 
   const computePinch = (): number => {
     const [a, b] = [...pointers.current.values()];
@@ -268,53 +366,6 @@ function ViewerStage({
     );
   };
 
-  const onKeyDown = (e: React.KeyboardEvent): void => {
-    const { scale } = viewRef.current;
-    const pan = (dx: number, dy: number): void =>
-      place({ ...viewRef.current, x: viewRef.current.x + dx, y: viewRef.current.y + dy }, true);
-
-    switch (e.key) {
-      case "+":
-      case "=":
-        zoomBy(STEP);
-        break;
-      case "-":
-      case "_":
-        zoomBy(1 / STEP);
-        break;
-      case "0":
-        fit();
-        break;
-      case "1":
-        actualSize();
-        break;
-      case "r":
-      case "R":
-        rotate(e.shiftKey ? -1 : 1);
-        break;
-      case "f":
-      case "F":
-        toggleFullscreen();
-        break;
-      case "ArrowLeft":
-        if (scale > 1.01) pan(PAN_STEP, 0);
-        else go(index - 1);
-        break;
-      case "ArrowRight":
-        if (scale > 1.01) pan(-PAN_STEP, 0);
-        else go(index + 1);
-        break;
-      case "ArrowUp":
-        if (scale > 1.01) pan(0, PAN_STEP);
-        break;
-      case "ArrowDown":
-        if (scale > 1.01) pan(0, -PAN_STEP);
-        break;
-      default:
-        break;
-    }
-  };
-
   const zoomed = view.scale > 1.01;
   const percent = Math.round(view.scale * ratio * 100);
 
@@ -322,15 +373,14 @@ function ViewerStage({
     <div
       ref={contentRef}
       tabIndex={-1}
-      onKeyDown={onKeyDown}
-      className="bg-surface-deep/98 fixed inset-0 z-[85] flex flex-col outline-none"
+      className="bg-surface-deep/98 flex h-full w-full flex-col outline-none"
     >
       {/* Top Amber CRT hardware toolbar */}
       <div className="border-border bg-surface-deep retro-hatch-header flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5 font-mono text-xs tabular-nums">
           <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
           <span className="text-foreground shrink-0">
-            SCR {String(index + 1).padStart(2, "0")}/{String(images.length).padStart(2, "0")}
+            SCR {String(safeIndex + 1).padStart(2, "0")}/{String(images.length).padStart(2, "0")}
           </span>
           <span className="text-muted-foreground hidden sm:inline">{"//"}</span>
           <span className="text-text-secondary hidden truncate sm:inline">
@@ -471,10 +521,9 @@ function ViewerStage({
             <button
               type="button"
               aria-label="Previous screenshot"
-              disabled={index === 0}
               onPointerDown={(e) => e.stopPropagation()}
               onDoubleClick={(e) => e.stopPropagation()}
-              onClick={() => go(index - 1)}
+              onClick={() => go(safeIndex - 1)}
               className={cn(
                 TOOL_BUTTON,
                 "bg-surface-deep/90 absolute top-1/2 left-4 z-10 size-10 -translate-y-1/2"
@@ -486,10 +535,9 @@ function ViewerStage({
             <button
               type="button"
               aria-label="Next screenshot"
-              disabled={index === images.length - 1}
               onPointerDown={(e) => e.stopPropagation()}
               onDoubleClick={(e) => e.stopPropagation()}
-              onClick={() => go(index + 1)}
+              onClick={() => go(safeIndex + 1)}
               className={cn(
                 TOOL_BUTTON,
                 "bg-surface-deep/90 absolute top-1/2 right-4 z-10 size-10 -translate-y-1/2"
@@ -506,7 +554,7 @@ function ViewerStage({
         {images.length > 1 && (
           <div className="flex items-center justify-center gap-2 overflow-x-auto pb-0.5">
             {images.map((item, idx) => {
-              const active = idx === index;
+              const active = idx === safeIndex;
               return (
                 <button
                   key={`${item.src}-${idx}`}
@@ -526,7 +574,7 @@ function ViewerStage({
                     src={item.src}
                     alt=""
                     aria-hidden="true"
-                    className="size-full object-cover"
+                    className="size-full object-cover object-top"
                   />
                   <span
                     className={cn(
@@ -543,7 +591,7 @@ function ViewerStage({
         )}
 
         <p className="text-muted-foreground hidden text-center font-mono text-[10px] tracking-[0.06em] uppercase sm:block">
-          WHEEL ZOOM · DOUBLE-CLICK 2.4× · DRAG PAN · ← / → SWITCH · R ROTATE · ESC CLOSE
+          WHEEL ZOOM · DOUBLE-CLICK 2.4× · DRAG PAN · ← / → LOOP SWITCH · R ROTATE · ESC CLOSE
         </p>
       </div>
     </div>
@@ -551,7 +599,10 @@ function ViewerStage({
 }
 
 /**
- * Full-screen Amber CRT Screenshot Inspector adapted from Coding Folks' ImageViewer.
+ * Full-screen Amber CRT Screenshot Inspector:
+ * - Positions DialogPrimitive.Popup directly as `fixed inset-0` and suppresses
+ *   scroll-on-focus-return so pressing Esc NEVER jumps scroll to the footer.
+ * - Keeps ViewerStage mounted across slide switches with global looping keybinds.
  */
 export function RetroImageViewer({
   projectTitle,
@@ -561,17 +612,48 @@ export function RetroImageViewer({
   onOpenChange,
   onIndexChange,
 }: RetroImageViewerProps): React.JSX.Element {
+  const savedScrollYRef = useRef<number | null>(null);
+  const triggerElRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      savedScrollYRef.current = window.scrollY;
+      triggerElRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      return;
+    }
+
+    if (savedScrollYRef.current !== null) {
+      const targetY = savedScrollYRef.current;
+      const triggerEl = triggerElRef.current;
+      savedScrollYRef.current = null;
+      triggerElRef.current = null;
+
+      window.requestAnimationFrame(() => {
+        if (triggerEl && triggerEl.isConnected) {
+          triggerEl.focus({ preventScroll: true });
+        }
+        if (Math.abs(window.scrollY - targetY) > 2) {
+          window.scrollTo({ top: targetY, behavior: "instant" });
+        }
+      });
+    }
+  }, [open]);
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-[84] bg-black/85" />
-        <DialogPrimitive.Popup aria-label={`${projectTitle} screenshot viewer`}>
+        <DialogPrimitive.Popup
+          finalFocus={false}
+          aria-label={`${projectTitle} screenshot viewer`}
+          className="fixed inset-0 z-[85] outline-none"
+        >
           <DialogPrimitive.Title className="sr-only">
             {projectTitle} screenshots
           </DialogPrimitive.Title>
           {open && images.length > 0 && (
             <ViewerStage
-              key={`${projectTitle}-${index}`}
               projectTitle={projectTitle}
               images={images}
               index={index}
