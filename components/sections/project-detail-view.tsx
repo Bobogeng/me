@@ -1,0 +1,521 @@
+import Link from "next/link";
+import {
+  RetroArrowDownRight,
+  RetroArrowUpRight,
+  RetroCodeIcon,
+} from "@/components/icons/retro-ui-icons";
+import { DitherBackdrop } from "@/components/retro/dither-backdrop";
+import { RegistrationStarSvg } from "@/components/retro/hero-detail-marks";
+import { ProjectMediaBay } from "@/components/retro/project-media-bay";
+import { ProjectScreenCarousel } from "@/components/retro/project-screen-carousel";
+import { RetroButton } from "@/components/retro/retro-button";
+import { RetroPanel } from "@/components/retro/retro-panel";
+import { SectionFrame } from "@/components/retro/section-frame";
+import { TechTag } from "@/components/retro/tech-tag";
+import { FooterSection } from "@/components/sections/footer-section";
+import type { PortfolioProject, SiteProfile } from "@/lib/content/schema";
+import { cn } from "@/lib/utils";
+
+interface ProjectDetailViewProps {
+  project: PortfolioProject;
+  previous: PortfolioProject;
+  next: PortfolioProject;
+  index: number;
+  total: number;
+  profile: SiteProfile;
+}
+
+function StatusDot({ status }: { status: PortfolioProject["workStatus"] }): React.JSX.Element {
+  const isPositive = status === "Production" || status === "Shipped";
+  return (
+    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase">
+      <span
+        aria-hidden="true"
+        className={cn("size-1.5 shrink-0", isPositive ? "bg-status-positive" : "bg-accent-orange")}
+      />
+      <span className="text-foreground">{status}</span>
+    </span>
+  );
+}
+
+function DossierRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <div className="grid grid-cols-1 gap-2 px-5 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6 sm:px-6 sm:py-5">
+      <dt className="text-muted-foreground pt-0.5 font-mono text-[11px] tracking-[0.06em] uppercase">
+        {label}
+      </dt>
+      <dd className="text-foreground min-w-0 text-sm leading-6">{children}</dd>
+    </div>
+  );
+}
+
+export function ProjectDetailView({
+  project,
+  previous,
+  next,
+  index,
+  total,
+  profile,
+}: ProjectDetailViewProps): React.JSX.Element {
+  const moduleCode = `MOD-${String(index).padStart(2, "0")}`;
+  const overviewParagraphs =
+    project.overview && project.overview.length > 0 ? project.overview : [project.summary];
+  const roleLabel =
+    project.role ??
+    project.credits.find((c) => c.label.toLowerCase() === "role")?.value ??
+    "Lead Engineer";
+  const scopeLabel = project.scope ?? project.architectureNote;
+  const externalLinks = project.links.filter((link) => link.href.startsWith("http"));
+  const hasRealScreens =
+    project.gallery.length > 0 || Boolean(project.shots) || Boolean(project.previewImage);
+
+  return (
+    <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
+      {/* 1. Detail Hero over live Graphite Bayer 4x4 WebGL Shader */}
+      <SectionFrame
+        surfaceClassName="bg-background"
+        marksBottom
+        borderBottom
+        outerClassName="pt-16"
+        innerClassName="relative flex flex-col justify-between"
+      >
+        {/* Top solid breadcrumb & telemetry bezel */}
+        <div className="border-border bg-surface-deep/95 relative z-10 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2.5 font-mono text-xs sm:px-10">
+          <Link
+            href="/#projects"
+            className="text-text-secondary hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-2 rounded-sm transition-colors duration-150 outline-none focus-visible:ring-2"
+          >
+            <span aria-hidden="true" className="text-accent-orange">
+              ←
+            </span>
+            <span>BACK TO PROJECTS</span>
+          </Link>
+
+          <span className="text-muted-foreground hidden text-[11px] tracking-[0.06em] uppercase tabular-nums md:inline">
+            {moduleCode} {"// "}
+            {project.slug} [{String(index).padStart(2, "0")}/{String(total).padStart(2, "0")}]
+          </span>
+
+          <div className="inline-flex items-center gap-3 tabular-nums">
+            <StatusDot status={project.workStatus} />
+            <span className="text-muted-foreground">{project.year}</span>
+          </div>
+        </div>
+
+        {/* Split Hero Composition */}
+        <div className="relative overflow-hidden">
+          <DitherBackdrop variant="graphite" surface="base" />
+
+          {/* Viewfinder corner ticks */}
+          <span
+            aria-hidden="true"
+            className="border-foreground/30 pointer-events-none absolute top-4 left-4 z-10 size-3 border-t border-l sm:top-5 sm:left-6"
+          />
+          <span
+            aria-hidden="true"
+            className="border-foreground/30 pointer-events-none absolute top-4 right-4 z-10 size-3 border-t border-r sm:top-5 sm:right-6"
+          />
+
+          <div className="relative z-10 grid grid-cols-1 items-center gap-8 px-6 py-10 sm:px-10 lg:grid-cols-12 lg:gap-10 lg:py-14">
+            {/* Left: Module identifier, Display Title, Summary, CTAs */}
+            <div className="flex flex-col items-start lg:col-span-6">
+              <div className="border-border-strong bg-surface-deep/90 inline-flex items-center gap-2.5 border px-2.5 py-1 font-mono text-[11px] tracking-[0.06em] uppercase tabular-nums">
+                <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                <span className="text-accent-orange">{moduleCode}</span>
+                <span aria-hidden="true" className="text-muted-foreground">
+                  {"//"}
+                </span>
+                <span className="text-foreground">{project.category} SYSTEM</span>
+              </div>
+
+              <h1 className="font-display text-foreground mt-4 text-3xl leading-[1.02] font-semibold tracking-[-0.02em] sm:text-4xl lg:text-[2.85rem]">
+                {project.title}
+              </h1>
+
+              <p className="text-text-secondary mt-4 max-w-xl text-[15px] leading-7 sm:text-base">
+                {project.summary}
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                <RetroButton href="#screens" variant="primary" size="md">
+                  <span>{hasRealScreens ? "Inspect screens" : "View screen slots"}</span>
+                  <RetroArrowDownRight className="size-4" />
+                </RetroButton>
+
+                {externalLinks.map((link) => (
+                  <RetroButton
+                    key={link.label}
+                    href={link.href}
+                    variant="secondary"
+                    size="md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {link.kind === "source" ? <RetroCodeIcon className="size-4" /> : null}
+                    <span>{link.label}</span>
+                    {link.kind !== "source" ? <RetroArrowUpRight className="size-4" /> : null}
+                  </RetroButton>
+                ))}
+
+                <RetroButton href="#contact" variant="secondary" size="md">
+                  <span>Discuss project</span>
+                </RetroButton>
+              </div>
+            </div>
+
+            {/* Right: Chamfered CRT Showcase Bay */}
+            <div className="lg:col-span-6">
+              <RetroPanel
+                chamfer="md"
+                footerRule
+                headerLeft={
+                  <>
+                    <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                    <span>PREVIEW {"// "}</span>
+                    <span className="text-foreground/90 truncate">{project.slug}</span>
+                  </>
+                }
+                headerRight={
+                  <span className="text-muted-foreground font-mono text-[10px] uppercase">
+                    {project.category}
+                  </span>
+                }
+              >
+                <ProjectMediaBay project={project} variant="featured" />
+              </RetroPanel>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Project Facts Bar (Coding Folks DetailHero rhythm + centered tick rail) */}
+        <div className="border-border bg-surface-deep/95 relative z-10 border-t">
+          <dl
+            aria-label="Project specifications"
+            className="divide-border grid grid-cols-2 divide-x divide-y lg:grid-cols-4 lg:divide-y-0"
+          >
+            <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
+              <dt className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.06em] uppercase">
+                <span>F-01 {"// CATEGORY"}</span>
+                <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
+              </dt>
+              <dd className="text-foreground font-mono text-sm font-medium">{project.category}</dd>
+            </div>
+
+            <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
+              <dt className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.06em] uppercase">
+                <span>F-02 {"// ROLE"}</span>
+                <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
+              </dt>
+              <dd className="text-foreground font-mono text-xs leading-5 font-medium sm:text-[13px]">
+                {roleLabel}
+              </dd>
+            </div>
+
+            <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
+              <dt className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.06em] uppercase">
+                <span>F-03 {"// SCOPE"}</span>
+                <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
+              </dt>
+              <dd className="text-foreground font-mono text-xs leading-5 font-medium sm:text-[13px]">
+                {scopeLabel}
+              </dd>
+            </div>
+
+            <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
+              <dt className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.06em] uppercase">
+                <span>F-04 {"// RELEASE"}</span>
+                <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
+              </dt>
+              <dd className="text-foreground font-mono text-sm font-medium tabular-nums">
+                {project.workStatus} · {project.year}
+              </dd>
+            </div>
+          </dl>
+
+          <div aria-hidden="true" className="border-border retro-tick-rule h-1.5 w-full border-t" />
+        </div>
+      </SectionFrame>
+
+      {/* 2. Interactive Visual Deck / CMS Blueprint Section */}
+      <SectionFrame
+        surfaceClassName="bg-surface-deep"
+        marksBottom
+        borderBottom
+        innerClassName="px-6 py-16 sm:px-10 lg:py-20"
+      >
+        <div className="border-border mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+          <div>
+            <p className="text-text-secondary font-mono text-xs tabular-nums">
+              <span className="text-accent-orange">01</span> / Visual Deck ·{" "}
+              {hasRealScreens ? "SCREEN CAPTURE" : "SCREEN PLACEHOLDERS (16:9)"}
+            </p>
+            <h2 className="font-display text-foreground mt-2 text-2xl font-semibold tracking-[-0.015em] sm:text-3xl">
+              Screens &amp; Interface
+            </h2>
+          </div>
+
+          <span className="text-muted-foreground inline-flex items-center gap-2 font-mono text-[11px] uppercase tabular-nums">
+            <RegistrationStarSvg className="text-foreground/45 size-3.5" />
+            <span>{project.architectureNote}</span>
+          </span>
+        </div>
+
+        <ProjectScreenCarousel project={project} />
+      </SectionFrame>
+
+      {/* 3. Case Study Overview + Technical Specification Dossier (5/7 split) */}
+      <SectionFrame
+        id="dossier"
+        surfaceClassName="bg-background"
+        marksBottom
+        borderBottom
+        innerClassName="px-6 py-16 sm:px-10 lg:py-20"
+      >
+        <div className="border-border mb-10 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+          <div>
+            <p className="text-text-secondary font-mono text-xs tabular-nums">
+              <span className="text-accent-orange">02</span> / Case Brief · TECHNICAL DOSSIER
+            </p>
+            <h2 className="font-display text-foreground mt-2 text-2xl font-semibold tracking-[-0.015em] sm:text-3xl">
+              Overview &amp; Engineering Spec
+            </h2>
+          </div>
+          <span className="text-muted-foreground font-mono text-[11px] uppercase tabular-nums">
+            {moduleCode} · {project.year}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left 5 cols: Editorial narrative, outcomes, and verified tech stack */}
+          <div className="space-y-8 lg:col-span-5">
+            <div className="space-y-4">
+              <h3 className="text-muted-foreground font-mono text-xs tracking-[0.08em] uppercase">
+                ABOUT THE BUILD
+              </h3>
+              {overviewParagraphs.map((paragraph, idx) => (
+                <p
+                  key={idx}
+                  className={cn(
+                    "leading-7",
+                    idx === 0
+                      ? "text-foreground text-base sm:text-[17px]"
+                      : "text-text-secondary text-[15px]"
+                  )}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+
+            {project.outcomes && project.outcomes.length > 0 && (
+              <RetroPanel
+                chamfer="sm"
+                headerLeft={
+                  <>
+                    <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+                    <span>DELIVERY OUTCOMES</span>
+                  </>
+                }
+                headerRight={
+                  <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
+                    [{String(project.outcomes.length).padStart(2, "0")}]
+                  </span>
+                }
+              >
+                <ul className="divide-border divide-y">
+                  {project.outcomes.map((outcome) => (
+                    <li
+                      key={outcome}
+                      className="text-text-secondary flex items-start gap-3 px-4 py-3 text-sm leading-6"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="bg-accent-orange mt-2 size-1.5 shrink-0"
+                      />
+                      <span>{outcome}</span>
+                    </li>
+                  ))}
+                </ul>
+              </RetroPanel>
+            )}
+
+            <div>
+              <h3 className="text-muted-foreground mb-3 font-mono text-xs tracking-[0.08em] uppercase">
+                TECH STACK [{String(project.techStack.length).padStart(2, "0")}]
+              </h3>
+              <ul className="flex flex-wrap gap-2" aria-label="Technologies used">
+                {project.techStack.map((tech) => (
+                  <li key={tech}>
+                    <TechTag label={tech} size="md" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Right 7 cols: Structured Hardware Spec Table */}
+          <div className="lg:col-span-7">
+            <RetroPanel
+              chamfer="md"
+              footerRule
+              headerLeft={
+                <>
+                  <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                  <span>SPEC {"// SYSTEM DOSSIER"}</span>
+                </>
+              }
+              headerRight={
+                <span className="text-muted-foreground font-mono text-[10px] uppercase">
+                  {project.slug}
+                </span>
+              }
+            >
+              <dl className="divide-border divide-y">
+                <DossierRow label="Role">{roleLabel}</DossierRow>
+                <DossierRow label="Scope">{scopeLabel}</DossierRow>
+
+                {project.credits.length > 0 && (
+                  <DossierRow label="Credits">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {project.credits.map((credit) => (
+                        <div
+                          key={credit.label}
+                          className="border-border bg-surface-deep/70 border px-3 py-2"
+                        >
+                          <p className="text-muted-foreground font-mono text-[10px] uppercase">
+                            {credit.label}
+                          </p>
+                          <p className="text-foreground mt-0.5 font-mono text-xs">{credit.value}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </DossierRow>
+                )}
+
+                {project.highlights && project.highlights.length > 0 && (
+                  <DossierRow label="Deliverables">
+                    <ul className="space-y-4">
+                      {project.highlights.map((item, idx) => (
+                        <li key={item.title} className="flex items-start gap-3">
+                          <span className="text-accent-orange pt-0.5 font-mono text-[11px] tabular-nums">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <div>
+                            <p className="text-foreground font-medium">{item.title}</p>
+                            <p className="text-text-secondary mt-0.5 text-sm leading-6">
+                              {item.detail}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </DossierRow>
+                )}
+
+                {project.architectureStack && project.architectureStack.length > 0 && (
+                  <DossierRow label="Architecture">
+                    <div className="border-border divide-border bg-surface-deep/60 divide-y border">
+                      {project.architectureStack.map((item) => (
+                        <div
+                          key={item.layer}
+                          className="flex flex-col gap-0.5 px-3.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+                        >
+                          <span className="text-accent-orange shrink-0 font-mono text-[11px] uppercase">
+                            {item.layer}
+                          </span>
+                          <span className="text-text-secondary font-mono text-xs sm:text-right">
+                            {item.detail}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </DossierRow>
+                )}
+              </dl>
+            </RetroPanel>
+          </div>
+        </div>
+      </SectionFrame>
+
+      {/* 4. Previous / Next Project Navigation Deck */}
+      <SectionFrame
+        surfaceClassName="bg-surface-deep"
+        marksBottom
+        borderBottom
+        innerClassName="px-6 py-16 sm:px-10 lg:py-20"
+      >
+        <div className="border-border mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+          <div>
+            <p className="text-text-secondary font-mono text-xs tabular-nums">
+              <span className="text-accent-orange">03</span> / Archive Nav · MORE SYSTEMS
+            </p>
+            <h2 className="font-display text-foreground mt-2 text-2xl font-semibold tracking-[-0.015em] sm:text-3xl">
+              Next &amp; Previous Projects
+            </h2>
+          </div>
+
+          <RetroButton href="/#projects" variant="secondary" size="md">
+            <span>All projects</span>
+            <RetroArrowUpRight className="size-4" />
+          </RetroButton>
+        </div>
+
+        <nav aria-label="Adjacent projects" className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {[
+            { label: "← PREVIOUS MODULE", item: previous, align: "left" as const },
+            { label: "NEXT MODULE →", item: next, align: "right" as const },
+          ].map(({ label, item }) => (
+            <Link
+              key={label}
+              href={`/projects/${item.slug}`}
+              className="focus-visible:ring-accent-orange block outline-none focus-visible:ring-2"
+            >
+              <RetroPanel
+                chamfer="md"
+                interactive
+                footerRule
+                className="h-full"
+                headerLeft={
+                  <span className="text-accent-orange font-mono text-[11px]">{label}</span>
+                }
+                headerRight={
+                  <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                    {item.category.toUpperCase()} · {item.year}
+                  </span>
+                }
+              >
+                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                  <div>
+                    <h3 className="text-foreground group-hover/panel:text-accent-orange text-lg font-medium tracking-[-0.01em] transition-colors duration-150">
+                      {item.title}
+                    </h3>
+                    <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
+                      {item.summary}
+                    </p>
+                  </div>
+
+                  <div className="border-border mt-5 flex items-center justify-between gap-3 border-t border-dashed pt-4 font-mono text-xs">
+                    <span className="text-muted-foreground truncate">{item.slug}</span>
+                    <span className="text-accent-orange inline-flex shrink-0 items-center gap-1">
+                      <span>Open dossier</span>
+                      <RetroArrowUpRight className="size-3.5" />
+                    </span>
+                  </div>
+                </div>
+              </RetroPanel>
+            </Link>
+          ))}
+        </nav>
+      </SectionFrame>
+
+      {/* Shared Contact / Direct Channels Footer */}
+      <FooterSection profile={profile} />
+    </main>
+  );
+}
