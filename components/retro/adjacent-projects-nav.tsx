@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
@@ -30,111 +29,76 @@ function AdjacentCardInner({
   const isLoading = pending || optimisticPending;
 
   return (
-    <>
-      {/* Top-of-viewport Amber CRT Route Progress Rail portaled to document.body so ancestor transforms/clip-path never trap fixed positioning */}
-      {isLoading &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            role="progressbar"
-            aria-label={`Loading ${item.title}`}
-            data-route-progress-bar=""
-            className="bg-surface-deep/90 border-border pointer-events-none fixed inset-x-0 top-16 z-[65] h-[3px] overflow-hidden border-b"
-          >
-            <span className="crt-suspense-bar bg-accent-orange block h-full w-2/5 shadow-[0_0_12px_rgba(255,102,0,0.85)]" />
-            <span className="retro-meter-mask pointer-events-none absolute inset-0" />
-          </div>,
-          document.body
-        )}
-
-      <div
-        data-adjacent-card={item.slug}
-        data-nav-pending={isLoading ? "true" : "false"}
-        aria-busy={isLoading ? "true" : undefined}
-        className={cn(
-          "h-full transition-opacity duration-200",
-          otherPending && !isLoading && "opacity-60"
-        )}
+    <div
+      data-adjacent-card={item.slug}
+      data-nav-pending={isLoading ? "true" : "false"}
+      aria-busy={isLoading ? "true" : undefined}
+      className={cn(
+        "h-full transition-opacity duration-200",
+        otherPending && !isLoading && "opacity-60"
+      )}
+    >
+      <RetroPanel
+        chamfer="md"
+        interactive
+        footerRule
+        footerLoading={isLoading}
+        className={cn("h-full", isLoading && "[&_.retro-chamfer-outer]:!bg-[rgba(255,102,0,0.85)]")}
+        headerLeft={
+          <span className="inline-flex items-center gap-2 font-mono text-[11px]">
+            {isLoading && (
+              <span
+                aria-hidden="true"
+                className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
+              />
+            )}
+            <span className="text-accent-orange">{isLoading ? "LOADING MODULE..." : label}</span>
+          </span>
+        }
+        headerRight={
+          <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+            {item.category.toUpperCase()} · {item.year}
+          </span>
+        }
       >
-        <RetroPanel
-          chamfer="md"
-          interactive
-          footerRule
-          className={cn(
-            "h-full",
-            isLoading && "[&_.retro-chamfer-outer]:!bg-[rgba(255,102,0,0.85)]"
-          )}
-          headerLeft={
-            <span className="inline-flex items-center gap-2 font-mono text-[11px]">
-              {isLoading && (
+        <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+          <div>
+            <h3
+              className={cn(
+                "text-lg font-medium tracking-[-0.01em] transition-colors duration-150",
+                isLoading
+                  ? "text-accent-orange"
+                  : "text-foreground group-hover/panel:text-accent-orange"
+              )}
+            >
+              {item.title}
+            </h3>
+            <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
+              {item.summary}
+            </p>
+          </div>
+
+          <div className="border-border mt-5 flex items-center justify-between gap-3 border-t border-dashed pt-4 font-mono text-xs">
+            <span className="text-muted-foreground truncate">{item.slug}</span>
+
+            {isLoading ? (
+              <span className="text-accent-orange inline-flex shrink-0 items-center gap-1.5 uppercase">
                 <span
                   aria-hidden="true"
                   className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
                 />
-              )}
-              <span className="text-accent-orange">{isLoading ? "LOADING MODULE..." : label}</span>
-            </span>
-          }
-          headerRight={
-            <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
-              {item.category.toUpperCase()} · {item.year}
-            </span>
-          }
-        >
-          <div className="relative flex flex-1 flex-col justify-between p-5 sm:p-6">
-            <div>
-              <h3
-                className={cn(
-                  "text-lg font-medium tracking-[-0.01em] transition-colors duration-150",
-                  isLoading
-                    ? "text-accent-orange"
-                    : "text-foreground group-hover/panel:text-accent-orange"
-                )}
-              >
-                {item.title}
-              </h3>
-              <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
-                {item.summary}
-              </p>
-            </div>
-
-            <div className="border-border mt-5 flex items-center justify-between gap-3 border-t border-dashed pt-4 font-mono text-xs">
-              <span className="text-muted-foreground truncate">{item.slug}</span>
-
-              {isLoading ? (
-                <span className="text-accent-orange inline-flex shrink-0 items-center gap-2 uppercase">
-                  <span
-                    aria-hidden="true"
-                    className="border-accent-orange/60 bg-surface-deep relative inline-block h-1.5 w-12 overflow-hidden border"
-                  >
-                    <span className="crt-suspense-bar bg-accent-orange block h-full w-1/2" />
-                    <span className="retro-meter-mask pointer-events-none absolute inset-0" />
-                  </span>
-                  <span>LOADING</span>
-                </span>
-              ) : (
-                <span className="text-accent-orange inline-flex shrink-0 items-center gap-1">
-                  <span>Open dossier</span>
-                  <RetroArrowUpRight className="size-3.5" />
-                </span>
-              )}
-            </div>
-
-            {/* Segmented LED bottom progress bar inside the clicked card while transitioning */}
-            <div
-              aria-hidden="true"
-              className={cn(
-                "bg-surface-deep border-border pointer-events-none absolute inset-x-0 bottom-0 h-1.5 overflow-hidden border-t transition-opacity duration-200",
-                isLoading ? "opacity-100" : "opacity-0"
-              )}
-            >
-              <span className="crt-suspense-bar bg-accent-orange block h-full w-2/5" />
-              <span className="retro-meter-mask pointer-events-none absolute inset-0" />
-            </div>
+                <span>Loading...</span>
+              </span>
+            ) : (
+              <span className="text-accent-orange inline-flex shrink-0 items-center gap-1">
+                <span>Open dossier</span>
+                <RetroArrowUpRight className="size-3.5" />
+              </span>
+            )}
           </div>
-        </RetroPanel>
-      </div>
-    </>
+        </div>
+      </RetroPanel>
+    </div>
   );
 }
 
@@ -142,8 +106,8 @@ function AdjacentCardInner({
  * Client-enhanced Previous / Next Project Navigation Deck:
  * - Proactively prefetches both adjacent project routes (`router.prefetch` + `prefetch={true}`)
  *   soon after mount so clicking Prev/Next feels instantaneous instead of waiting on cold RSC.
- * - Uses Next.js 16 `useLinkStatus()` + frame-0 click feedback + top-of-viewport CRT progress
- *   rail so users always see unmistakable loading feedback on slow networks.
+ * - Uses Next.js 16 `useLinkStatus()` + frame-0 click feedback directly inside the card's
+ *   existing bottom micro-ruler (`footerRule` + `footerLoading`) with zero extra chrome.
  */
 export function AdjacentProjectsNav({
   previous,

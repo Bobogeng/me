@@ -17,6 +17,8 @@ interface RetroPanelProps {
   showVents?: boolean;
   /** Adds a subtle recessed hardware micro-ruler seam along the bottom edge */
   footerRule?: boolean;
+  /** Illuminates the existing bottom micro-ruler cells with an amber CRT loading sweep */
+  footerLoading?: boolean;
   /** Surface fill inside the chamfered frame */
   surfaceClassName?: string;
   className?: string;
@@ -37,6 +39,7 @@ export function RetroPanel({
   headerRight,
   showVents = true,
   footerRule = false,
+  footerLoading = false,
   surfaceClassName = "bg-card",
   className,
   innerClassName,
@@ -94,8 +97,19 @@ export function RetroPanel({
           {footerRule && (
             <div
               aria-hidden="true"
-              className="border-border bg-surface-deep retro-tick-rule h-1.5 w-full shrink-0 border-t"
-            />
+              data-footer-loading={footerLoading ? "true" : undefined}
+              className={cn(
+                "bg-surface-deep retro-tick-rule relative h-1.5 w-full shrink-0 overflow-hidden border-t transition-colors duration-200",
+                footerLoading ? "border-accent-orange/45" : "border-border"
+              )}
+            >
+              {footerLoading && (
+                <>
+                  <span className="crt-suspense-bar bg-accent-orange block h-full w-2/5 shadow-[0_0_10px_rgba(255,102,0,0.8)]" />
+                  <span className="retro-tick-mask pointer-events-none absolute inset-0" />
+                </>
+              )}
+            </div>
           )}
         </div>
       </div>

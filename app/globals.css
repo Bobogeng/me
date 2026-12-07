@@ -148,6 +148,22 @@
   background-repeat: repeat-x;
 }
 
+/* Exact 12px-pitch centered divider mask matching retro-tick-rule so LED sweeps light existing ruler cells */
+@utility retro-tick-mask {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 4.5px,
+    rgba(11, 10, 9, 0.94) 4.5px,
+    rgba(11, 10, 9, 0.94) 6.5px,
+    transparent 6.5px,
+    transparent 12px
+  );
+  background-size: 12px 100%;
+  background-position: center top;
+  background-repeat: repeat-x;
+}
+
 /* Quiet SSR ambient dot bed that crossfades out smoothly once WebGL warms in */
 @utility retro-dot-fallback {
   background-color: #11100e;
