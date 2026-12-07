@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import GhostIcon from "@/components/icons/ghost";
-import { RetroArrowDownRight } from "@/components/icons/retro-ui-icons";
+import { RetroArrowDownRight, RetroDownloadIcon } from "@/components/icons/retro-ui-icons";
 import { TechIcon } from "@/components/icons/tech-icons";
 import { DitherBackdrop } from "@/components/retro/dither-backdrop";
 import {
@@ -15,6 +15,7 @@ import { RetroButton } from "@/components/retro/retro-button";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { HeroSocials } from "@/components/sections/hero-socials";
 import type { SiteProfile } from "@/lib/content/schema";
+import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
 
 interface HeroSectionProps {
   profile: SiteProfile;
@@ -116,11 +117,21 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
             {/* Primary CTA Cluster + Core Stack Spec Readout */}
             <div
               style={{ "--he-delay": "350ms", "--he-dur": "480ms" } as CSSProperties}
-              className="hero-enter-drop mt-7 flex flex-wrap items-center gap-4"
+              className="hero-enter-drop mt-7 flex flex-wrap items-center gap-3.5"
             >
               <RetroButton href="#projects" variant="primary" size="lg">
                 <span>View projects</span>
                 <RetroArrowDownRight className="size-4" />
+              </RetroButton>
+
+              <RetroButton
+                href={CV_PDF_PATH}
+                download={CV_PDF_FILENAME}
+                variant="secondary"
+                size="lg"
+              >
+                <RetroDownloadIcon className="size-4" />
+                <span>Download CV</span>
               </RetroButton>
 
               <RetroButton href="#contact" variant="secondary" size="lg">

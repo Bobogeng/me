@@ -1,9 +1,16 @@
+import {
+  RetroArrowUpRight,
+  RetroDocumentIcon,
+  RetroDownloadIcon,
+} from "@/components/icons/retro-ui-icons";
 import { DitheredPortrait } from "@/components/retro/dithered-portrait";
+import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroSpecTable } from "@/components/retro/retro-table";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import type { SiteProfile } from "@/lib/content/schema";
+import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
 
 interface AboutSectionProps {
   profile: SiteProfile;
@@ -65,6 +72,38 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
               valueHeader="SPECIFICATION"
               rows={profile.specs}
             />
+          </ScrollReveal>
+
+          <ScrollReveal variant="signal-drop" delay={440}>
+            <div className="border-border bg-surface-deep/75 flex flex-col gap-4 border p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-foreground inline-flex items-center gap-2 font-mono text-xs uppercase">
+                  <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                  <span>DOSSIER {"// CURRICULUM VITAE"}</span>
+                </p>
+                <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                  ATS-CLEAN A4 PDF · 09 ROLES · REV 2026
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <RetroButton
+                  href={CV_PDF_PATH}
+                  download={CV_PDF_FILENAME}
+                  variant="primary"
+                  size="md"
+                >
+                  <RetroDownloadIcon className="size-4" />
+                  <span>Download CV</span>
+                </RetroButton>
+
+                <RetroButton href="/resume" variant="secondary" size="md">
+                  <RetroDocumentIcon className="size-4" />
+                  <span>View /resume</span>
+                  <RetroArrowUpRight className="size-3.5" />
+                </RetroButton>
+              </div>
+            </div>
           </ScrollReveal>
         </div>
 

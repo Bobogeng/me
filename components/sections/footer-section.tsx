@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Link from "next/link";
 import GhostIcon from "@/components/icons/ghost";
 import {
   RetroArrowUpRight,
   RetroCheckIcon,
   RetroCopyIcon,
+  RetroDownloadIcon,
   RetroGitHubIcon,
   RetroLinkedInIcon,
   RetroMailIcon,
@@ -17,6 +19,7 @@ import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { RollingText } from "@/components/ui/rolling-text";
 import type { SiteProfile, SocialPlatform } from "@/lib/content/schema";
+import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
 import { cn } from "@/lib/utils";
 
 interface FooterSectionProps {
@@ -97,24 +100,45 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <RetroButton type="button" variant="secondary" size="md" onClick={handleCopyEmail}>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <RetroButton type="button" variant="secondary" size="md" onClick={handleCopyEmail}>
+                {copied ? (
+                  <RetroCheckIcon className="text-status-positive size-4" />
+                ) : (
+                  <RetroCopyIcon className="text-foreground size-4" />
+                )}
+                <span>{copied ? "Email copied" : "Copy email"}</span>
+              </RetroButton>
+
+              <RetroButton
+                href={CV_PDF_PATH}
+                download={CV_PDF_FILENAME}
+                variant="secondary"
+                size="md"
+              >
+                <RetroDownloadIcon className="text-foreground size-4" />
+                <span>Download CV</span>
+              </RetroButton>
+
               {copied ? (
-                <RetroCheckIcon className="text-status-positive size-4" />
-              ) : (
-                <RetroCopyIcon className="text-foreground size-4" />
-              )}
-              <span>{copied ? "Email copied" : "Copy email"}</span>
-            </RetroButton>
-            {copied ? (
-              <span className="border-status-positive/40 bg-background text-status-positive inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] uppercase">
-                <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                <span>CLIPBOARD READY</span>
+                <span className="border-status-positive/40 bg-background text-status-positive inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] uppercase">
+                  <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+                  <span>CLIPBOARD READY</span>
+                </span>
+              ) : null}
+              <span className="sr-only" aria-live="polite">
+                {copied ? "Email address copied to clipboard" : ""}
               </span>
-            ) : null}
-            <span className="sr-only" aria-live="polite">
-              {copied ? "Email address copied to clipboard" : ""}
-            </span>
+            </div>
+
+            <Link
+              href="/resume"
+              className="text-muted-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex w-fit items-center gap-1.5 rounded-sm font-mono text-xs transition-colors duration-150 outline-none focus-visible:ring-2"
+            >
+              <span>Open printable /resume</span>
+              <RetroArrowUpRight className="size-3.5" />
+            </Link>
           </div>
         </ScrollReveal>
 

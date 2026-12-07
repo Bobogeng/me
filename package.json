@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",
+    "cv": "node --experimental-strip-types scripts/generate-cv-pdf.mjs",
     "icon": "svgr --config-file scripts/svgr.config.js public/icons",
     "prepare": "husky"
   },

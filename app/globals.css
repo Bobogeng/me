@@ -1480,3 +1480,126 @@ html[data-boot-done="true"] {
     animation: none;
   }
 }
+
+/* ============================================================================
+ * Clean White-Paper A4 Print Stylesheet (for /resume Print / Save PDF)
+ * Strips CRT overlays, cursor chrome, fixed navbar, and dark surfaces so
+ * browser Print -> Save as PDF yields an ATS-parseable white-paper resume.
+ * ============================================================================ */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm 13mm;
+  }
+
+  [data-crt-overlay],
+  [data-crt-boot],
+  [data-site-navbar],
+  .retro-cursor-reticle,
+  .retro-autoscroll-anchor,
+  .retro-click-ripple {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #161513 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .hatch-gutter-dark {
+    background-image: none !important;
+    background-color: #ffffff !important;
+  }
+
+  .resume-print-root,
+  .resume-print-root section,
+  .resume-print-root div {
+    background-color: transparent !important;
+    border-color: #dcd6cc !important;
+    box-shadow: none !important;
+  }
+
+  .resume-print-root [class*="border-x"],
+  .resume-print-root .retro-chamfer-outer,
+  .resume-print-root .retro-chamfer-inner {
+    border-left: none !important;
+    border-right: none !important;
+    clip-path: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  .resume-print-panel .retro-hatch-header {
+    display: none !important;
+  }
+
+  .resume-print-root h1,
+  .resume-print-root h2,
+  .resume-print-root h3,
+  .resume-print-root strong,
+  .resume-print-root dt,
+  .resume-print-root a,
+  .resume-print-root .text-foreground {
+    color: #11100e !important;
+  }
+
+  .resume-print-root p,
+  .resume-print-root li,
+  .resume-print-root dd,
+  .resume-print-root .text-text-secondary {
+    color: #2b2824 !important;
+  }
+
+  .resume-print-root .text-muted-foreground {
+    color: #57524b !important;
+  }
+
+  .resume-print-root .text-accent-orange {
+    color: #d95200 !important;
+  }
+
+  .resume-print-root .bg-accent-orange {
+    background-color: #ff6600 !important;
+  }
+
+  .resume-print-bar {
+    background: linear-gradient(
+      90deg,
+      #ff6600 0%,
+      #ff6600 28%,
+      #161513 28%,
+      #161513 100%
+    ) !important;
+  }
+
+  .resume-inline-code {
+    background-color: #f5f2ed !important;
+    border-color: #e2ddd5 !important;
+    color: #161513 !important;
+    font-size: 7.8pt !important;
+  }
+
+  .resume-nda-callout {
+    background-color: #faf8f5 !important;
+    border-left: 2pt solid #ff6600 !important;
+    padding-left: 8pt !important;
+  }
+
+  .resume-section-head {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .resume-entry {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .resume-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+}

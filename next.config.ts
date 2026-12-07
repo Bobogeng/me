@@ -87,6 +87,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/cv/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=86400",
+          },
+        ],
+      },
     ];
   },
 };

@@ -86,6 +86,38 @@ export function RetroCloseIcon(props: IconProps): React.JSX.Element {
   );
 }
 
+export function RetroDownloadIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <path d="M8 2.5V10.5" stroke="var(--accent-orange)" />
+      <path d="M5 7.75L8 10.75L11 7.75" stroke="var(--accent-orange)" />
+      <path d="M2.5 11.25V13.5H13.5V11.25" />
+    </svg>
+  );
+}
+
+export function RetroPrinterIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <path d="M4.5 6V2.5H11.5V6" />
+      <path d="M2.5 6H13.5V11H11.5M4.5 11H2.5V6" />
+      <path d="M4.5 9.25H11.5V13.5H4.5V9.25Z" />
+      <path d="M6.25 11.25H9.75" stroke="var(--accent-orange)" />
+    </svg>
+  );
+}
+
+export function RetroDocumentIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <path d="M3.5 2H9.75L12.5 4.75V14H3.5V2Z" />
+      <path d="M9.5 2.25V5H12.25" />
+      <path d="M5.75 8H10.25" stroke="var(--accent-orange)" />
+      <path d="M5.75 10.75H8.75" />
+    </svg>
+  );
+}
+
 /** Official GitHub Invertocat mark (canonical 24x24 silhouette, themed via currentColor) */
 export function RetroGitHubIcon(props: IconProps): React.JSX.Element {
   return (

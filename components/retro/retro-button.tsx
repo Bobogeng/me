@@ -351,7 +351,8 @@ export function RetroButton(props: RetroButtonProps): React.JSX.Element {
       },
     };
 
-    const isInternalRoute = href.startsWith("/");
+    const isInternalRoute =
+      href.startsWith("/") && !href.endsWith(".pdf") && anchorRest.download === undefined;
 
     if (isInternalRoute) {
       return (

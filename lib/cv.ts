@@ -1,0 +1,57 @@
+export const CV_PDF_FILENAME = "Irsal-Fathi-Farhat-CV-2026.pdf" as const;
+export const CV_PDF_PATH = `/cv/${CV_PDF_FILENAME}` as const;
+
+export interface CvSkillGroup {
+  readonly label: string;
+  readonly value: string;
+}
+
+export const CV_SKILL_GROUPS: readonly CvSkillGroup[] = [
+  {
+    label: "Fullstack Web",
+    value:
+      "Next.js 16, React 19, TypeScript, Laravel, PHP, NestJS, Fastify, Hono, Tailwind CSS, Vue/Nuxt, Payload CMS",
+  },
+  {
+    label: "Mobile & Desktop",
+    value:
+      "Flutter, Dart (Clean Architecture & BLoC), Android (Kotlin / Jetpack Compose), Tauri 2, Rust, Offline-first PWA",
+  },
+  {
+    label: "ERP & Interactive",
+    value:
+      "Odoo 19 (26+ custom modules, Python ORM, XML, OWL), Unity 6 URP, C#, WebGL, Figma, UI/UX Design Systems",
+  },
+  {
+    label: "Data & DevOps",
+    value:
+      "PostgreSQL, MySQL, MongoDB, Redis, Prisma ORM, Docker, GitLab CI, GitHub Actions, Cloudflare R2, Nginx",
+  },
+] as const;
+
+export interface CvEducationEntry {
+  readonly institution: string;
+  readonly program: string;
+  readonly location: string;
+}
+
+export const CV_EDUCATION: readonly CvEducationEntry[] = [
+  {
+    institution: "STT Terpadu Nurul Fikri",
+    program: "B.Sc. in Informatics (S. Kom.) · GPA 3.95 / 4.00 (Cumlaude)",
+    location: "Depok, Indonesia",
+  },
+  {
+    institution: "SMK Al Muhajirin",
+    program: "Computer & Network Engineering",
+    location: "Depok, Indonesia",
+  },
+] as const;
+
+export const CV_FLAGSHIP_SLUGS = [
+  "sihris-platform",
+  "mflash-odoo-19-erp",
+  "claude-switcher",
+  "rakit-ai-platform",
+  "craftboard-heroes",
+] as const;
