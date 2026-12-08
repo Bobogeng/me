@@ -336,6 +336,8 @@ function RetroTwinWindowStage({
             src={backSrc}
             alt=""
             aria-hidden="true"
+            width={backPortrait ? 720 : 1280}
+            height={backPortrait ? 1280 : 800}
             decoding="async"
             loading="lazy"
             onLoad={(e) =>
@@ -387,7 +389,10 @@ function RetroTwinWindowStage({
             src={frontSrc}
             alt=""
             aria-hidden="true"
+            width={frontPortrait ? 720 : 1280}
+            height={frontPortrait ? 1280 : 800}
             decoding="async"
+            loading="lazy"
             onLoad={(e) =>
               registerOrientation(
                 frontSrc,

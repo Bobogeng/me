@@ -143,12 +143,16 @@ export function Navbar(): React.JSX.Element {
           <button
             type="button"
             onClick={dispatchOpenCommandPalette}
-            aria-label="Open command palette (Ctrl+K)"
+            aria-label="Search commands and projects"
+            title="Search commands and projects (Ctrl+K)"
             className="border-border-strong bg-card text-text-secondary hover:border-accent-orange/65 hover:text-foreground focus-visible:ring-accent-orange inline-flex h-9 cursor-pointer items-center gap-2 border px-2.5 font-mono text-[11px] transition-colors duration-150 outline-none focus-visible:ring-2"
           >
             <RetroSearchIcon className="size-3.5 shrink-0" />
             <span className="hidden sm:inline">SEARCH</span>
-            <kbd className="border-border bg-surface-deep text-muted-foreground border px-1 py-0.5 text-[10px] leading-none">
+            <kbd
+              aria-hidden="true"
+              className="border-border bg-surface-deep text-muted-foreground border px-1 py-0.5 text-[10px] leading-none"
+            >
               ⌘K
             </kbd>
           </button>
