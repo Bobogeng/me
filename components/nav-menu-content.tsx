@@ -487,9 +487,9 @@ export function NavMenuContent({
             </div>
 
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-6 py-2.5 leading-none sm:px-10 lg:h-11 lg:flex-nowrap lg:px-8 lg:py-0 xl:px-10">
-              <ul className="flex flex-wrap items-center gap-4 xl:gap-5">
+              <ul className="flex flex-wrap items-center gap-4 lg:flex-nowrap xl:gap-5">
                 {SOCIAL_LINKS.map((link, i) => (
-                  <li key={link.label} className="flex items-center">
+                  <li key={link.label} className="flex shrink-0 items-center">
                     <RevealClip
                       isOpen={isOpen}
                       openDelay={0.2 + i * 0.04}
@@ -537,12 +537,6 @@ export function NavMenuContent({
                 >
                   /resume
                 </Link>
-                <span aria-hidden="true" className="text-border-strong hidden 2xl:inline">
-                  ·
-                </span>
-                <span className="text-muted-foreground hidden tabular-nums 2xl:inline">
-                  6°S 107°E · UTC+7
-                </span>
               </div>
             </div>
           </div>
