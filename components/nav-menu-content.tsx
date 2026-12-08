@@ -519,9 +519,31 @@ export function NavMenuContent({
                 ))}
               </ul>
 
-              <span className="text-muted-foreground hidden font-mono text-[11px] leading-none tabular-nums sm:inline">
-                6°S 107°E · UTC+7
-              </span>
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] leading-none">
+                <Link
+                  href="/notes"
+                  onClick={onNavigate}
+                  className="text-text-secondary hover:text-accent-orange transition-colors"
+                >
+                  /notes
+                </Link>
+                <span aria-hidden="true" className="text-border-strong">
+                  ·
+                </span>
+                <Link
+                  href="/resume"
+                  onClick={onNavigate}
+                  className="text-text-secondary hover:text-accent-orange transition-colors"
+                >
+                  /resume
+                </Link>
+                <span aria-hidden="true" className="text-border-strong hidden sm:inline">
+                  ·
+                </span>
+                <span className="text-muted-foreground hidden tabular-nums sm:inline">
+                  6°S 107°E · UTC+7
+                </span>
+              </div>
             </div>
           </div>
         </div>

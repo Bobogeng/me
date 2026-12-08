@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import GhostIcon from "@/components/icons/ghost";
 import { RetroArrowDownRight, RetroDownloadIcon } from "@/components/icons/retro-ui-icons";
 import { TechIcon } from "@/components/icons/tech-icons";
+import { T } from "@/components/i18n/locale-provider";
 import { DitherBackdrop } from "@/components/retro/dither-backdrop";
 import {
   ContentRatedBadge,
@@ -103,8 +104,8 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
               style={{ "--he-delay": "220ms", "--he-dur": "520ms" } as CSSProperties}
               className="hero-enter-drop text-foreground mt-4 max-w-2xl text-lg leading-snug font-medium tracking-[-0.015em] sm:text-[1.35rem]"
             >
-              End-to-End Software <span className="text-accent-orange">{"//"}</span> Built for Real
-              Operations.
+              <T k="hero.valueLeft" /> <span className="text-accent-orange">{"//"}</span>{" "}
+              <T k="hero.valueRight" />
             </p>
 
             <p
@@ -120,7 +121,9 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
               className="hero-enter-drop mt-7 flex flex-wrap items-center gap-3.5"
             >
               <RetroButton href="#projects" variant="primary" size="lg">
-                <span>View projects</span>
+                <span>
+                  <T k="hero.viewProjects" />
+                </span>
                 <RetroArrowDownRight className="size-4" />
               </RetroButton>
 
@@ -131,11 +134,15 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
                 size="lg"
               >
                 <RetroDownloadIcon className="size-4" />
-                <span>Download CV</span>
+                <span>
+                  <T k="hero.downloadCv" />
+                </span>
               </RetroButton>
 
               <RetroButton href="#contact" variant="secondary" size="lg">
-                <span>Get in touch</span>
+                <span>
+                  <T k="hero.getInTouch" />
+                </span>
               </RetroButton>
             </div>
 

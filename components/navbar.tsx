@@ -1,32 +1,49 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import GhostIcon from "@/components/icons/ghost";
 import { RetroMenuWarpIcon } from "@/components/icons/retro-menu-warp-icon";
 import { RetroSearchIcon } from "@/components/icons/retro-ui-icons";
-import { dispatchOpenCommandPalette } from "@/components/retro/command-palette";
+import { LocaleToggle, useLocale } from "@/components/i18n/locale-provider";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { NavMenuContent } from "@/components/nav-menu-content";
+import { dispatchOpenCommandPalette } from "@/lib/events";
+import type { TranslationKey } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
 
-const SECTION_LINKS = [
-  { index: "01", label: "About", href: "/#about", id: "about" },
-  { index: "02", label: "Projects", href: "/#projects", id: "projects" },
-  { index: "03", label: "Careers", href: "/#careers", id: "careers" },
-  { index: "04", label: "Contact", href: "/#contact", id: "contact" },
-] as const;
+const LazyNavMenuContent = dynamic(
+  () => import("@/components/nav-menu-content").then((mod) => mod.NavMenuContent),
+  { ssr: false }
+);
+
+const SECTION_LINKS: ReadonlyArray<{
+  index: string;
+  labelKey: TranslationKey;
+  href: string;
+  id: string;
+  scrollSpy?: boolean;
+}> = [
+  { index: "01", labelKey: "nav.about", href: "/#about", id: "about", scrollSpy: true },
+  { index: "02", labelKey: "nav.projects", href: "/#projects", id: "projects", scrollSpy: true },
+  { index: "03", labelKey: "nav.careers", href: "/#careers", id: "careers", scrollSpy: true },
+  { index: "04", labelKey: "nav.contact", href: "/#contact", id: "contact", scrollSpy: true },
+  { index: "05", labelKey: "nav.notes", href: "/notes", id: "notes" },
+];
 
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
   const [openSession, setOpenSession] = useState(0);
   const [scrollSection, setScrollSection] = useState<string>("");
 
   const handleOpenChange = (next: boolean): void => {
     if (next) {
+      setHasOpened(true);
       setOpenSession((prev) => prev + 1);
     }
     setOpen(next);
@@ -35,7 +52,7 @@ export function Navbar(): React.JSX.Element {
   useEffect(() => {
     if (pathname !== "/") return;
 
-    const ids = SECTION_LINKS.map((item) => item.id);
+    const ids = SECTION_LINKS.filter((item) => item.scrollSpy).map((item) => item.id);
     let rafId = 0;
 
     const updateActiveSection = () => {
@@ -83,9 +100,11 @@ export function Navbar(): React.JSX.Element {
 
   const activeSection = pathname.startsWith("/projects")
     ? "projects"
-    : pathname === "/"
-      ? scrollSection
-      : "";
+    : pathname.startsWith("/notes")
+      ? "notes"
+      : pathname === "/"
+        ? scrollSection
+        : "";
 
   return (
     /* z-[60] sits above the fullscreen sheet overlay (z-50) */
@@ -109,7 +128,10 @@ export function Navbar(): React.JSX.Element {
         </Link>
 
         {/* Center: Truly centered anchor navigation */}
-        <nav aria-label="Primary" className="hidden items-center gap-1 justify-self-center md:flex">
+        <nav
+          aria-label="Primary"
+          className="hidden items-center gap-0.5 justify-self-center md:flex lg:gap-1"
+        >
           {SECTION_LINKS.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -118,7 +140,7 @@ export function Navbar(): React.JSX.Element {
                 href={item.href}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "focus-visible:ring-accent-orange inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors duration-150 outline-none focus-visible:ring-2",
+                  "focus-visible:ring-accent-orange inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 lg:px-3",
                   isActive
                     ? "border-border-strong bg-surface-raised text-foreground border"
                     : "text-text-secondary hover:bg-surface-raised/60 hover:text-foreground border border-transparent"
@@ -132,14 +154,16 @@ export function Navbar(): React.JSX.Element {
                 >
                   {item.index}
                 </span>
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
               </Link>
             );
           })}
         </nav>
 
-        {/* Right: Quick Command Palette (Ctrl+K) + Fullscreen LiquidButton drawer trigger */}
+        {/* Right: EN|ID Switch + Quick Command Palette (Ctrl+K) + Fullscreen Drawer */}
         <div className="flex items-center gap-2 justify-self-end">
+          <LocaleToggle />
+
           <button
             type="button"
             onClick={dispatchOpenCommandPalette}
@@ -148,10 +172,10 @@ export function Navbar(): React.JSX.Element {
             className="border-border-strong bg-card text-text-secondary hover:border-accent-orange/65 hover:text-foreground focus-visible:ring-accent-orange inline-flex h-9 cursor-pointer items-center gap-2 border px-2.5 font-mono text-[11px] transition-colors duration-150 outline-none focus-visible:ring-2"
           >
             <RetroSearchIcon className="size-3.5 shrink-0" />
-            <span className="hidden sm:inline">SEARCH</span>
+            <span className="hidden xl:inline">{t("nav.search")}</span>
             <kbd
               aria-hidden="true"
-              className="border-border bg-surface-deep text-muted-foreground border px-1 py-0.5 text-[10px] leading-none"
+              className="border-border bg-surface-deep text-muted-foreground hidden border px-1 py-0.5 text-[10px] leading-none sm:inline"
             >
               ⌘K
             </kbd>
@@ -159,7 +183,7 @@ export function Navbar(): React.JSX.Element {
 
           <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetTrigger
-              aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+              aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
               render={
                 <LiquidButton
                   icon
@@ -168,20 +192,20 @@ export function Navbar(): React.JSX.Element {
                 />
               }
             >
-              <span className="sr-only">
-                {open ? "Close navigation menu" : "Open navigation menu"}
-              </span>
+              <span className="sr-only">{open ? t("nav.closeMenu") : t("nav.openMenu")}</span>
               <RetroMenuWarpIcon open={open} className="size-4.5" />
             </SheetTrigger>
 
             <SheetContent side="right" showCloseButton={false} fullscreen initialFocus={false}>
               <SheetTitle className="sr-only">Navigation</SheetTitle>
-              <NavMenuContent
-                isOpen={open}
-                openSession={openSession}
-                activeSection={activeSection}
-                onNavigate={() => setOpen(false)}
-              />
+              {hasOpened ? (
+                <LazyNavMenuContent
+                  isOpen={open}
+                  openSession={openSession}
+                  activeSection={activeSection}
+                  onNavigate={() => setOpen(false)}
+                />
+              ) : null}
             </SheetContent>
           </Sheet>
         </div>

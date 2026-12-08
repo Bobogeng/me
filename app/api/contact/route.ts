@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool } from "@/lib/db/pool";
+import { sendTelegramInquiryAlert } from "@/lib/notifications/telegram";
 import { checkRateLimit, extractClientIp, hashClientIp } from "@/lib/security/rate-limit";
 import { postSafeWebhook } from "@/lib/security/ssrf";
 
@@ -113,7 +114,18 @@ export async function POST(request: Request): Promise<NextResponse> {
   const row = inserted.rows[0];
   const ticketId = `INQ-${String(row?.id ?? "1").padStart(4, "0")}`;
 
-  // Optional SSRF-safe webhook alert (e.g. n8n/Discord/Telegram bridge)
+  // Direct real-time Telegram Bot alert (non-blocking)
+  void sendTelegramInquiryAlert({
+    ticketId,
+    name,
+    email,
+    company,
+    projectType,
+    budgetRange,
+    message,
+  });
+
+  // Optional SSRF-safe webhook alert (e.g. n8n/Discord bridge)
   if (process.env.INQUIRY_WEBHOOK_URL) {
     void postSafeWebhook(process.env.INQUIRY_WEBHOOK_URL, {
       event: "bobogeng.inquiry.created",

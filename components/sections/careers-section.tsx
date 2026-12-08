@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
@@ -30,6 +31,7 @@ function CareerDetailBody({
   entry: CareerEntry;
   index: number;
 }): React.JSX.Element {
+  const { t } = useLocale();
   const indexLabel = String(index).padStart(2, "0");
 
   return (
@@ -49,7 +51,7 @@ function CareerDetailBody({
           />
           <span className="text-foreground/90">
             ENTRY-{indexLabel} {"// "}
-            {entry.isCurrent ? "ACTIVE ROLE" : "LOG ARCHIVE"}
+            {entry.isCurrent ? t("careers.activeRole") : t("careers.logArchive")}
           </span>
         </>
       }
@@ -71,19 +73,19 @@ function CareerDetailBody({
         <dl className="border-border bg-surface-deep/70 divide-border mt-5 grid grid-cols-1 divide-y border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="px-3.5 py-2.5">
             <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
-              Location
+              {t("careers.location")}
             </dt>
             <dd className="text-foreground mt-0.5 font-mono text-xs">{entry.location}</dd>
           </div>
           <div className="px-3.5 py-2.5">
             <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
-              Engagement
+              {t("careers.engagement")}
             </dt>
             <dd className="text-foreground mt-0.5 font-mono text-xs">{entry.employmentType}</dd>
           </div>
           <div className="px-3.5 py-2.5">
             <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
-              Tenure
+              {t("careers.tenure")}
             </dt>
             <dd className="text-accent-orange mt-0.5 font-mono text-xs tabular-nums">
               {formatDuration(entry.durationMonths, entry.isCurrent)}
@@ -112,7 +114,7 @@ function CareerDetailBody({
         {entry.projects.length > 0 && (
           <div className="border-border mt-6 border-t border-dashed pt-6">
             <p className="text-muted-foreground font-mono text-[10px] tracking-[0.08em] uppercase">
-              KEY DELIVERABLES
+              {t("careers.keyDeliverables")}
             </p>
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {entry.projects.map((projectName) => (
@@ -150,6 +152,7 @@ function CareerDetailBody({
 }
 
 export function CareersSection({ careers }: CareersSectionProps): React.JSX.Element {
+  const { t } = useLocale();
   const defaultSlug = careers[0]?.slug ?? "";
   const maxMonths = Math.max(...careers.map((entry) => entry.durationMonths), 1);
 
@@ -167,10 +170,10 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
-              <span className="text-accent-orange">03</span> / Careers
+              <span className="text-accent-orange">03</span> / {t("careers.eyebrow")}
             </p>
             <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
-              Careers
+              {t("careers.heading")}
             </h2>
           </div>
           <span className="text-muted-foreground font-mono text-xs tabular-nums">
@@ -203,7 +206,7 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
                 }
                 headerRight={
                   <span className="text-muted-foreground">
-                    [{String(careers.length).padStart(2, "0")} ROLES]
+                    [{String(careers.length).padStart(2, "0")} {t("careers.roles")}]
                   </span>
                 }
               >

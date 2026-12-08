@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { verifyPassword } from "@/lib/auth/crypto";
+import { generateOpaqueToken, hashSessionToken, verifyPassword } from "@/lib/auth/crypto";
 import {
   assertSameOrigin,
   createAdminSession,
@@ -12,6 +12,7 @@ import { checkRateLimit, extractClientIp, hashClientIp } from "@/lib/security/ra
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
+const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 
 export async function POST(request: Request): Promise<NextResponse> {
   if (!assertSameOrigin(request)) {
@@ -21,7 +22,6 @@ export async function POST(request: Request): Promise<NextResponse> {
   const ip = extractClientIp(request.headers);
   const ipHash = hashClientIp(ip);
 
-  // 10 login attempts per 15 minutes per IP
   const limit = checkRateLimit(`admin-login:${ipHash}`, 10, 15 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
@@ -62,8 +62,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     password_hash: string;
     failed_attempts: number;
     locked_until: Date | null;
+    totp_enabled: boolean;
   }>(
-    `SELECT id::text AS id, email, password_hash, failed_attempts, locked_until
+    `SELECT id::text AS id, email, password_hash, failed_attempts, locked_until, totp_enabled
      FROM admin_users
      WHERE email = $1
      LIMIT 1`,
@@ -117,6 +118,21 @@ export async function POST(request: Request): Promise<NextResponse> {
     [user.id]
   );
 
+  if (user.totp_enabled) {
+    const challengeToken = generateOpaqueToken();
+    const expiresAt = new Date(Date.now() + CHALLENGE_TTL_MS);
+    await pool.query(
+      `INSERT INTO admin_login_challenges (token_hash, user_id, expires_at)
+       VALUES ($1, $2::bigint, $3::timestamptz)`,
+      [hashSessionToken(challengeToken), user.id, expiresAt.toISOString()]
+    );
+    await pool
+      .query("DELETE FROM admin_login_challenges WHERE expires_at < now()")
+      .catch(() => undefined);
+
+    return NextResponse.json({ ok: true, requiresTotp: true, challengeToken });
+  }
+
   await createAdminSession({
     userId: user.id,
     ipHash,
@@ -129,7 +145,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     action: "auth.login_succeeded",
     entityType: "admin_user",
     entityId: user.id,
-    metadata: { ipHash },
+    metadata: { ipHash, aal: "aal1" },
   });
 
   return NextResponse.json({ ok: true, email: user.email });

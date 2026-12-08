@@ -14,7 +14,7 @@ import {
   RetroSendIcon,
   RetroYouTubeIcon,
 } from "@/components/icons/retro-ui-icons";
-import { dispatchOpenInquiry } from "@/components/retro/command-palette";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
@@ -22,6 +22,7 @@ import { SectionFrame } from "@/components/retro/section-frame";
 import { RollingText } from "@/components/ui/rolling-text";
 import type { SiteProfile, SocialPlatform } from "@/lib/content/schema";
 import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
+import { dispatchOpenInquiry } from "@/lib/events";
 import { cn } from "@/lib/utils";
 
 interface FooterSectionProps {
@@ -44,6 +45,7 @@ function ContactIcon({ platform }: { platform: SocialPlatform }): React.JSX.Elem
 }
 
 export function FooterSection({ profile }: FooterSectionProps): React.JSX.Element {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -110,7 +112,7 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
                 ) : (
                   <RetroCopyIcon className="text-foreground size-4" />
                 )}
-                <span>{copied ? "Email copied" : "Copy email"}</span>
+                <span>{copied ? t("footer.emailCopied") : t("footer.copyEmail")}</span>
               </RetroButton>
 
               <RetroButton
@@ -120,13 +122,13 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
                 size="md"
               >
                 <RetroDownloadIcon className="text-foreground size-4" />
-                <span>Download CV</span>
+                <span>{t("footer.downloadCv")}</span>
               </RetroButton>
 
               {copied ? (
                 <span className="border-status-positive/40 bg-background text-status-positive inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] uppercase">
                   <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                  <span>CLIPBOARD READY</span>
+                  <span>{t("footer.clipboardReady")}</span>
                 </span>
               ) : null}
               <span className="sr-only" aria-live="polite">
@@ -134,13 +136,23 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
               </span>
             </div>
 
-            <Link
-              href="/resume"
-              className="text-muted-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex w-fit items-center gap-1.5 rounded-sm font-mono text-xs transition-colors duration-150 outline-none focus-visible:ring-2"
-            >
-              <span>Open printable /resume</span>
-              <RetroArrowUpRight className="size-3.5" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Link
+                href="/resume"
+                className="text-muted-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex w-fit items-center gap-1.5 rounded-sm font-mono text-xs transition-colors duration-150 outline-none focus-visible:ring-2"
+              >
+                <span>{t("footer.openResume")}</span>
+                <RetroArrowUpRight className="size-3.5" />
+              </Link>
+
+              <Link
+                href="/notes"
+                className="text-muted-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex w-fit items-center gap-1.5 rounded-sm font-mono text-xs transition-colors duration-150 outline-none focus-visible:ring-2"
+              >
+                <span>{t("footer.openNotes")}</span>
+                <RetroArrowUpRight className="size-3.5" />
+              </Link>
+            </div>
           </div>
         </ScrollReveal>
 
@@ -152,7 +164,7 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
           innerClassName="flex flex-col gap-4"
         >
           <p className="text-text-secondary font-mono text-xs tabular-nums">
-            <span className="text-accent-orange">04</span> / Contact · CH-04 COMMS
+            <span className="text-accent-orange">04</span> / {t("footer.contactEyebrow")}
           </p>
           <p className="text-foreground text-sm leading-6 font-medium">
             {profile.availabilityDetail}
@@ -166,7 +178,7 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
               onClick={() => dispatchOpenInquiry()}
             >
               <RetroSendIcon className="size-4" />
-              <span>Send project brief</span>
+              <span>{t("footer.sendBrief")}</span>
             </RetroButton>
           </div>
         </ScrollReveal>
@@ -179,7 +191,9 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
             headerLeft={
               <>
                 <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                <span className="text-foreground/90">COMMS {"// DIRECT CHANNELS"}</span>
+                <span className="text-foreground/90">
+                  COMMS {"//"} {t("footer.directChannels")}
+                </span>
               </>
             }
             headerRight={

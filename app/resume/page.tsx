@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
+import { T } from "@/components/i18n/locale-provider";
 import { ResumeActions } from "@/components/retro/resume-actions";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
@@ -106,7 +107,9 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             <span aria-hidden="true" className="text-accent-orange">
               ←
             </span>
-            <span>BACK TO PORTFOLIO</span>
+            <span>
+              <T k="resume.backPortfolio" />
+            </span>
           </Link>
 
           <span className="text-muted-foreground text-[11px] tracking-[0.06em] uppercase tabular-nums">
@@ -480,7 +483,9 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
               <span aria-hidden="true" className="text-accent-orange">
                 ←
               </span>
-              <span>Return to Bobogeng Portfolio</span>
+              <span>
+                <T k="resume.returnPortfolio" />
+              </span>
             </Link>
             <p className="text-muted-foreground mt-1.5 font-mono text-[11px] uppercase tabular-nums">
               IRSAL FATHI FARHAT, S. KOM. · ATS-VERIFIED DOSSIER · 2026

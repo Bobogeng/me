@@ -1,5 +1,8 @@
 export const CV_PDF_FILENAME = "Irsal-Fathi-Farhat-CV-2026.pdf" as const;
-export const CV_PDF_PATH = `/cv/${CV_PDF_FILENAME}` as const;
+/** Live PostgreSQL-backed ATS PDF endpoint (always synced with Admin CMS edits). */
+export const CV_PDF_PATH = "/api/cv" as const;
+/** Static snapshot generated via `pnpm cv`. */
+export const CV_STATIC_PDF_PATH = `/cv/${CV_PDF_FILENAME}` as const;
 
 export interface CvSkillGroup {
   readonly label: string;

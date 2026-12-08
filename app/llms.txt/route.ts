@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { getPortfolioContent } from "@/lib/content/repository";
+import { getPortfolioContent, getPublishedNotes } from "@/lib/content/repository";
 import { CV_EDUCATION, CV_PDF_PATH, CV_SKILL_GROUPS } from "@/lib/cv";
 import { SITE_URL } from "@/lib/seo";
 
 export async function GET(): Promise<NextResponse> {
-  const { profile, projects, confidentialProjects, careers } = await getPortfolioContent();
+  const [{ profile, projects, confidentialProjects, careers }, notes] = await Promise.all([
+    getPortfolioContent(),
+    getPublishedNotes(),
+  ]);
 
   const lines: string[] = [
     `# ${profile.brandName} — ${profile.fullName}, ${profile.degreeSuffix}`,
@@ -17,8 +20,9 @@ export async function GET(): Promise<NextResponse> {
     "",
     "## Primary Links",
     `- Portfolio: ${SITE_URL}`,
+    `- Engineering Notes: ${SITE_URL}/notes`,
     `- Interactive / Printable Resume: ${SITE_URL}/resume`,
-    `- Direct ATS CV PDF: ${SITE_URL}${CV_PDF_PATH}`,
+    `- Direct Live ATS CV PDF: ${SITE_URL}${CV_PDF_PATH}`,
     `- Email: mailto:${profile.email}`,
     ...profile.socials
       .filter((s) => s.href.startsWith("http"))
@@ -26,6 +30,12 @@ export async function GET(): Promise<NextResponse> {
     "",
     "## Core Technical Stack",
     ...CV_SKILL_GROUPS.map((g) => `- **${g.label}**: ${g.value}`),
+    "",
+    `## Engineering Notes (${notes.length} Published Articles)`,
+    ...notes.map(
+      (n) =>
+        `- [${n.title}](${SITE_URL}/notes/${n.slug}) (${n.category}, ${n.readingMinutes} min read): ${n.excerpt} [${n.tags.join(", ")}]`
+    ),
     "",
     `## Professional Experience (${careers.length} Roles)`,
     ...careers.flatMap((c) => [

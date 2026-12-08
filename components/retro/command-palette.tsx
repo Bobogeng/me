@@ -13,8 +13,22 @@ import {
   RetroSendIcon,
   RetroShieldIcon,
 } from "@/components/icons/retro-ui-icons";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
+import {
+  OPEN_COMMAND_PALETTE_EVENT,
+  OPEN_INQUIRY_EVENT,
+  dispatchOpenCommandPalette,
+  dispatchOpenInquiry,
+} from "@/lib/events";
 import { cn } from "@/lib/utils";
+
+export {
+  OPEN_COMMAND_PALETTE_EVENT,
+  OPEN_INQUIRY_EVENT,
+  dispatchOpenCommandPalette,
+  dispatchOpenInquiry,
+};
 
 export interface CommandPaletteProject {
   slug: string;
@@ -32,15 +46,25 @@ export interface CommandPaletteCareer {
   period: string;
 }
 
+export interface CommandPaletteNote {
+  slug: string;
+  title: string;
+  category: string;
+  readingMinutes: number;
+  tags: readonly string[];
+}
+
 interface CommandPaletteProps {
   email: string;
   projects: CommandPaletteProject[];
   careers: CommandPaletteCareer[];
+  notes?: CommandPaletteNote[];
+  initialOpen?: boolean;
 }
 
 interface PaletteItem {
   id: string;
-  group: "ACTIONS" | "SECTIONS" | "PROJECTS" | "EXPERIENCE";
+  group: "ACTIONS" | "SECTIONS" | "NOTES" | "PROJECTS" | "EXPERIENCE";
   code: string;
   label: string;
   sublabel: string;
@@ -50,28 +74,16 @@ interface PaletteItem {
   run: () => void;
 }
 
-export const OPEN_COMMAND_PALETTE_EVENT = "bobogeng:open-command-palette";
-export const OPEN_INQUIRY_EVENT = "bobogeng:open-inquiry";
-
-export function dispatchOpenCommandPalette(): void {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT));
-  }
-}
-
-export function dispatchOpenInquiry(subject?: string): void {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(OPEN_INQUIRY_EVENT, { detail: { subject } }));
-  }
-}
-
 export function CommandPalette({
   email,
   projects,
   careers,
+  notes = [],
+  initialOpen = false,
 }: CommandPaletteProps): React.JSX.Element | null {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const { t } = useLocale();
+  const [open, setOpen] = useState(initialOpen);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -90,8 +102,8 @@ export function CommandPalette({
         id: "act-inquiry",
         group: "ACTIONS",
         code: "ACT-01",
-        label: "Send Project Brief / Inquiry",
-        sublabel: "Open direct encrypted brief form for consulting or builds",
+        label: t("palette.sendBrief"),
+        sublabel: t("palette.sendBriefSub"),
         keywords: "contact inquiry brief hire consult freelance project form email",
         badge: "DIRECT",
         icon: "send",
@@ -104,8 +116,8 @@ export function CommandPalette({
         id: "act-resume",
         group: "ACTIONS",
         code: "ACT-02",
-        label: "Open Interactive /resume",
-        sublabel: "Printable A4 ATS Curriculum Vitae dossier",
+        label: t("palette.openResume"),
+        sublabel: t("palette.openResumeSub"),
         keywords: "resume cv curriculum vitae print pdf experience",
         badge: "/resume",
         icon: "doc",
@@ -118,7 +130,7 @@ export function CommandPalette({
         id: "act-cv-pdf",
         group: "ACTIONS",
         code: "ACT-03",
-        label: "Download ATS CV (PDF)",
+        label: t("palette.downloadCv"),
         sublabel: CV_PDF_FILENAME,
         keywords: "download cv pdf resume ats file",
         badge: "A4 PDF",
@@ -134,10 +146,24 @@ export function CommandPalette({
         },
       },
       {
-        id: "act-copy-email",
+        id: "act-notes",
         group: "ACTIONS",
         code: "ACT-04",
-        label: copiedEmail ? "Email Copied to Clipboard" : `Copy Email (${email})`,
+        label: t("palette.openNotes"),
+        sublabel: t("palette.openNotesSub"),
+        keywords: "notes blog articles engineering odoo flutter docker writeups",
+        badge: "/notes",
+        icon: "doc",
+        run: () => {
+          close();
+          router.push("/notes");
+        },
+      },
+      {
+        id: "act-copy-email",
+        group: "ACTIONS",
+        code: "ACT-05",
+        label: copiedEmail ? t("palette.emailCopied") : `${t("palette.copyEmail")} (${email})`,
         sublabel: "Direct comms address",
         keywords: `copy email mailto contact ${email}`,
         badge: copiedEmail ? "COPIED" : "CLIP",
@@ -155,9 +181,9 @@ export function CommandPalette({
       {
         id: "act-admin",
         group: "ACTIONS",
-        code: "ACT-05",
-        label: "Open Admin CMS Console",
-        sublabel: "Protected PostgreSQL content & inquiries dashboard",
+        code: "ACT-06",
+        label: t("palette.openAdmin"),
+        sublabel: t("palette.openAdminSub"),
         keywords: "admin cms dashboard login postgres",
         badge: "/admin",
         icon: "shield",
@@ -186,9 +212,9 @@ export function CommandPalette({
         id: "sec-about",
         group: "SECTIONS",
         code: "CH-01",
-        label: "01 / About & Credentials",
+        label: `01 / ${t("nav.about")}`,
         sublabel: "Profile specs, portrait & 7 verified awards",
-        keywords: "about bio profile specs awards certifications",
+        keywords: "about bio profile specs awards certifications tentang",
         icon: "arrow",
         run: () => {
           close();
@@ -199,9 +225,9 @@ export function CommandPalette({
         id: "sec-projects",
         group: "SECTIONS",
         code: "CH-02",
-        label: "02 / Projects Archive",
+        label: `02 / ${t("nav.projects")}`,
         sublabel: `${projects.length} public systems + 4 NDA enterprise dossiers`,
-        keywords: "projects portfolio archive work case study nda",
+        keywords: "projects portfolio archive work case study nda proyek",
         icon: "arrow",
         run: () => {
           close();
@@ -212,9 +238,9 @@ export function CommandPalette({
         id: "sec-careers",
         group: "SECTIONS",
         code: "CH-03",
-        label: "03 / Service Record (Careers)",
+        label: `03 / ${t("nav.careers")}`,
         sublabel: `${careers.length} engineering roles (2021 — 2026)`,
-        keywords: "careers experience jobs history work timeline",
+        keywords: "careers experience jobs history work timeline karier",
         icon: "arrow",
         run: () => {
           close();
@@ -225,16 +251,44 @@ export function CommandPalette({
         id: "sec-contact",
         group: "SECTIONS",
         code: "CH-04",
-        label: "04 / Contact & Direct Channels",
+        label: `04 / ${t("nav.contact")}`,
         sublabel: "GitHub, LinkedIn, YouTube & direct inquiry",
-        keywords: "contact socials github linkedin youtube footer",
+        keywords: "contact socials github linkedin youtube footer kontak",
         icon: "arrow",
         run: () => {
           close();
           router.push("/#contact");
         },
       },
+      {
+        id: "sec-notes",
+        group: "SECTIONS",
+        code: "CH-05",
+        label: `05 / ${t("nav.notes")}`,
+        sublabel: `${notes.length} engineering field logs & architecture breakdowns`,
+        keywords: "notes blog articles catatan teknis",
+        icon: "arrow",
+        run: () => {
+          close();
+          router.push("/notes");
+        },
+      },
     ];
+
+    const noteItems: PaletteItem[] = notes.map((note, idx) => ({
+      id: `note-${note.slug}`,
+      group: "NOTES",
+      code: `LOG-${String(idx + 1).padStart(2, "0")}`,
+      label: note.title,
+      sublabel: note.tags.slice(0, 5).join(" · "),
+      keywords: `${note.title} ${note.slug} ${note.category} ${note.tags.join(" ")} note article`,
+      badge: `${note.category} · ${note.readingMinutes}M`,
+      icon: "doc",
+      run: () => {
+        close();
+        router.push(`/notes/${note.slug}`);
+      },
+    }));
 
     const projectItems: PaletteItem[] = projects.map((project, idx) => ({
       id: `proj-${project.slug}`,
@@ -254,7 +308,7 @@ export function CommandPalette({
     const careerItems: PaletteItem[] = careers.map((career, idx) => ({
       id: `car-${career.id}`,
       group: "EXPERIENCE",
-      code: `LOG-${String(idx + 1).padStart(2, "0")}`,
+      code: `EXP-${String(idx + 1).padStart(2, "0")}`,
       label: `${career.role} — ${career.company}`,
       sublabel: career.period,
       keywords: `${career.role} ${career.company} ${career.period} career experience`,
@@ -266,8 +320,8 @@ export function CommandPalette({
       },
     }));
 
-    return [...actions, ...sections, ...projectItems, ...careerItems];
-  }, [careers, close, copiedEmail, email, projects, router]);
+    return [...actions, ...sections, ...noteItems, ...projectItems, ...careerItems];
+  }, [careers, close, copiedEmail, email, notes, projects, router, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -323,6 +377,7 @@ export function CommandPalette({
   const groupedOrder: Array<PaletteItem["group"]> = [
     "ACTIONS",
     "SECTIONS",
+    "NOTES",
     "PROJECTS",
     "EXPERIENCE",
   ];
@@ -415,7 +470,7 @@ export function CommandPalette({
                     filtered[safeActiveIndex]?.run();
                   }
                 }}
-                placeholder="Search 20 projects, tech stack (Odoo 19, Flutter, Unity), /resume, or actions..."
+                placeholder={t("palette.placeholder")}
                 aria-label="Search commands and projects"
                 className="text-foreground placeholder:text-muted-foreground w-full bg-transparent font-mono text-sm outline-none"
               />
@@ -442,11 +497,10 @@ export function CommandPalette({
             <div ref={listRef} className="min-h-[160px] flex-1 overflow-y-auto py-2">
               {filtered.length === 0 ? (
                 <div className="px-6 py-10 text-center font-mono text-xs">
-                  <p className="text-foreground">NO MATCH FOR &ldquo;{query}&rdquo;</p>
-                  <p className="text-muted-foreground mt-1.5">
-                    Try searching &ldquo;Odoo 19&rdquo;, &ldquo;Flutter&rdquo;, &ldquo;Unity&rdquo;,
-                    &ldquo;resume&rdquo;, or &ldquo;brief&rdquo;.
+                  <p className="text-foreground">
+                    {t("palette.noMatch")} &ldquo;{query}&rdquo;
                   </p>
+                  <p className="text-muted-foreground mt-1.5">{t("palette.noMatchHint")}</p>
                 </div>
               ) : (
                 groupedOrder.map((group) => {

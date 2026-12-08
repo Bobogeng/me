@@ -1,4 +1,4 @@
-name: CI — Lint, Typecheck & Build
+name: CI — Lint, Test, Typecheck & Build
 
 on:
   push:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Lint, Typecheck & Production Build
+    name: Lint, Test, Typecheck & Production Build
     runs-on: ubuntu-latest
     env:
       NEXT_TELEMETRY_DISABLED: "1"
@@ -38,6 +38,9 @@ jobs:
 
       - name: Run ESLint
         run: pnpm lint
+
+      - name: Run unit & security tests
+        run: pnpm test
 
       - name: Run TypeScript typecheck
         run: pnpm exec tsc --noEmit

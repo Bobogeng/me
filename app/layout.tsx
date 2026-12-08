@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import ConsoleTrademark from "@/components/console-trademark";
+import { T } from "@/components/i18n/locale-provider";
 import { Navbar } from "@/components/navbar";
-import { CommandPalette } from "@/components/retro/command-palette";
 import { CrtBootLoader } from "@/components/retro/crt-boot-loader";
 import { CrtOverlay } from "@/components/retro/crt-overlay";
-import { ProjectInquiryModal } from "@/components/retro/project-inquiry-modal";
-import { RetroCursor } from "@/components/retro/retro-cursor";
-import { getPortfolioContent } from "@/lib/content/repository";
+import { GlobalModals } from "@/components/retro/global-modals";
+import { RetroCursorLoader } from "@/components/retro/retro-cursor-loader";
+import { getPortfolioContent, getPublishedNotes } from "@/lib/content/repository";
 import {
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
@@ -103,7 +103,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>): Promise<React.JSX.Element> {
-  const { profile, projects, careers } = await getPortfolioContent();
+  const [{ profile, projects, careers }, notes] = await Promise.all([
+    getPortfolioContent(),
+    getPublishedNotes(),
+  ]);
+
   const paletteProjects = projects.map((p) => ({
     slug: p.slug,
     title: p.title,
@@ -118,6 +122,13 @@ export default async function RootLayout({
     company: c.company,
     period: c.period,
   }));
+  const paletteNotes = notes.map((n) => ({
+    slug: n.slug,
+    title: n.title,
+    category: n.category,
+    readingMinutes: n.readingMinutes,
+    tags: n.tags,
+  }));
 
   return (
     <html
@@ -129,15 +140,19 @@ export default async function RootLayout({
           href="#main-content"
           className="bg-accent-orange text-accent-orange-foreground sr-only fixed top-3 left-3 z-[80] rounded-lg px-4 py-2 text-sm font-medium focus:not-sr-only focus:outline-none"
         >
-          Skip to content
+          <T k="nav.skip" />
         </a>
         <CrtBootLoader />
-        <RetroCursor />
+        <RetroCursorLoader />
         <CrtOverlay />
         <ConsoleTrademark />
         <Navbar />
-        <CommandPalette email={profile.email} projects={paletteProjects} careers={paletteCareers} />
-        <ProjectInquiryModal email={profile.email} />
+        <GlobalModals
+          email={profile.email}
+          projects={paletteProjects}
+          careers={paletteCareers}
+          notes={paletteNotes}
+        />
         {children}
       </body>
     </html>

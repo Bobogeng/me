@@ -7,10 +7,18 @@ import {
 } from "@/components/admin/admin-console";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { getCurrentAdminSession } from "@/lib/auth/session";
-import type { CareerEntry, PortfolioProject, SiteProfile } from "@/lib/content/schema";
+import type { EngineeringNote } from "@/lib/content/notes-seed";
+import type {
+  CareerEntry,
+  ConfidentialProject,
+  PortfolioProject,
+  SiteProfile,
+} from "@/lib/content/schema";
 import { SITE_PROFILE_SEED } from "@/lib/content/seed";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool } from "@/lib/db/pool";
+import { isTelegramConfigured } from "@/lib/notifications/telegram";
+import { isR2Configured } from "@/lib/storage/r2";
 
 export const dynamic = "force-dynamic";
 
@@ -28,16 +36,42 @@ export default async function AdminDashboardPage(): Promise<React.JSX.Element> {
   await ensureDbReady();
   const pool = getDbPool();
 
-  const [profileRes, projectsRes, careersRes, inquiriesRes, auditRes] = await Promise.all([
+  const [
+    profileRes,
+    projectsRes,
+    ndaRes,
+    careersRes,
+    notesRes,
+    inquiriesRes,
+    auditRes,
+    userSecurityRes,
+    recoveryRes,
+  ] = await Promise.all([
     pool.query<{ payload: SiteProfile; updated_at: Date }>(
       "SELECT payload, updated_at FROM site_profile WHERE id = 1 LIMIT 1"
     ),
     pool.query<{ payload: PortfolioProject; updated_at: Date }>(
       "SELECT payload, updated_at FROM projects ORDER BY sort_order ASC, year DESC"
     ),
+    pool.query<{ payload: ConfidentialProject }>(
+      "SELECT payload FROM confidential_projects ORDER BY sort_order ASC"
+    ),
     pool.query<{ payload: CareerEntry; updated_at: Date }>(
       "SELECT payload, updated_at FROM careers ORDER BY sort_order ASC"
     ),
+    pool.query<{
+      id: string;
+      slug: string;
+      title: string;
+      excerpt: string;
+      category: EngineeringNote["category"];
+      tags: string[];
+      content_md: string;
+      reading_minutes: number;
+      status: "published" | "draft";
+      published_at: Date;
+      updated_at: Date;
+    }>("SELECT * FROM notes ORDER BY published_at DESC"),
     pool.query<{
       id: string;
       name: string;
@@ -67,6 +101,14 @@ export default async function AdminDashboardPage(): Promise<React.JSX.Element> {
        ORDER BY created_at DESC
        LIMIT 40`
     ),
+    pool.query<{ totp_enabled: boolean }>(
+      "SELECT totp_enabled FROM admin_users WHERE id = $1::bigint LIMIT 1",
+      [session.userId]
+    ),
+    pool.query<{ cnt: string }>(
+      "SELECT count(*)::text AS cnt FROM admin_recovery_codes WHERE user_id = $1::bigint AND used_at IS NULL",
+      [session.userId]
+    ),
   ]);
 
   const profileRow = profileRes.rows[0];
@@ -83,8 +125,24 @@ export default async function AdminDashboardPage(): Promise<React.JSX.Element> {
     updatedAt: r.updated_at.toISOString(),
   }));
 
+  const initialNda: ConfidentialProject[] = ndaRes.rows.map((r) => r.payload);
+
   const initialCareers: CareerEntry[] = careersRes.rows.map((r) => ({
     ...r.payload,
+    updatedAt: r.updated_at.toISOString(),
+  }));
+
+  const initialNotes: EngineeringNote[] = notesRes.rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    excerpt: r.excerpt,
+    category: r.category,
+    tags: Array.isArray(r.tags) ? r.tags : [],
+    contentMd: r.content_md,
+    readingMinutes: r.reading_minutes,
+    status: r.status,
+    publishedAt: r.published_at.toISOString(),
     updatedAt: r.updated_at.toISOString(),
   }));
 
@@ -121,9 +179,15 @@ export default async function AdminDashboardPage(): Promise<React.JSX.Element> {
           actorEmail={session.email}
           initialProfile={initialProfile}
           initialProjects={initialProjects}
+          initialNda={initialNda}
           initialCareers={initialCareers}
+          initialNotes={initialNotes}
           initialInquiries={initialInquiries}
           initialAuditLogs={initialAuditLogs}
+          initialTotpEnabled={Boolean(userSecurityRes.rows[0]?.totp_enabled)}
+          initialRecoveryRemaining={Number.parseInt(recoveryRes.rows[0]?.cnt ?? "0", 10) || 0}
+          telegramConfigured={isTelegramConfigured()}
+          r2Configured={isR2Configured()}
         />
       </SectionFrame>
     </main>

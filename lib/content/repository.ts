@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { NOTES_SEED, type EngineeringNote } from "@/lib/content/notes-seed";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool, isDatabaseConfigured } from "@/lib/db/pool";
 import { CAREERS_SEED, CONFIDENTIAL_PROJECTS_SEED, PROJECTS_SEED, SITE_PROFILE_SEED } from "./seed";
@@ -14,6 +15,7 @@ export const CONTENT_CACHE_TAGS = {
   profile: "portfolio:profile",
   projects: "portfolio:projects",
   careers: "portfolio:careers",
+  notes: "portfolio:notes",
 } as const;
 
 const CACHE_REVALIDATE_SECONDS = 3600;
@@ -208,8 +210,75 @@ export async function getPortfolioContent(): Promise<PortfolioContent> {
   return { profile, projects, confidentialProjects, careers };
 }
 
+async function queryPublishedNotes(): Promise<EngineeringNote[]> {
+  if (!isDatabaseConfigured()) {
+    return NOTES_SEED.filter((n) => n.status === "published").sort(
+      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
+  }
+  try {
+    await ensureDbReady();
+    const pool = getDbPool();
+    const res = await pool.query<{
+      id: string;
+      slug: string;
+      title: string;
+      excerpt: string;
+      category: EngineeringNote["category"];
+      tags: string[];
+      content_md: string;
+      reading_minutes: number;
+      status: "published" | "draft";
+      published_at: Date;
+      updated_at: Date;
+    }>(
+      `SELECT id, slug, title, excerpt, category, tags, content_md, reading_minutes, status, published_at, updated_at
+       FROM notes
+       WHERE status = 'published'
+       ORDER BY published_at DESC`
+    );
+    if (res.rows.length === 0) {
+      return NOTES_SEED.filter((n) => n.status === "published");
+    }
+    return res.rows.map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      excerpt: r.excerpt,
+      category: r.category,
+      tags: Array.isArray(r.tags) ? r.tags : [],
+      contentMd: r.content_md,
+      readingMinutes: r.reading_minutes,
+      status: r.status,
+      publishedAt: r.published_at.toISOString(),
+      updatedAt: r.updated_at.toISOString(),
+    }));
+  } catch {
+    return NOTES_SEED.filter((n) => n.status === "published");
+  }
+}
+
+const getCachedPublishedNotes = unstable_cache(queryPublishedNotes, ["portfolio-published-notes"], {
+  tags: [CONTENT_CACHE_TAGS.notes],
+  revalidate: CACHE_REVALIDATE_SECONDS,
+});
+
+export async function getPublishedNotes(): Promise<EngineeringNote[]> {
+  return getCachedPublishedNotes();
+}
+
+export async function getAllNoteSlugs(): Promise<string[]> {
+  const notes = await getPublishedNotes();
+  return notes.map((n) => n.slug);
+}
+
+export async function getNoteBySlug(slug: string): Promise<EngineeringNote | null> {
+  const notes = await getPublishedNotes();
+  return notes.find((n) => n.slug === slug) ?? null;
+}
+
 export function revalidatePortfolioContent(
-  scope: "all" | "profile" | "projects" | "careers" = "all",
+  scope: "all" | "profile" | "projects" | "careers" | "notes" = "all",
   slug?: string
 ): void {
   if (scope === "all" || scope === "profile") {
@@ -221,11 +290,16 @@ export function revalidatePortfolioContent(
   if (scope === "all" || scope === "careers") {
     revalidateTag(CONTENT_CACHE_TAGS.careers, "max");
   }
+  if (scope === "all" || scope === "notes") {
+    revalidateTag(CONTENT_CACHE_TAGS.notes, "max");
+  }
   revalidatePath("/");
   revalidatePath("/resume");
+  revalidatePath("/notes");
   revalidatePath("/llms.txt");
   revalidatePath("/sitemap.xml");
   if (slug) {
     revalidatePath(`/projects/${slug}`);
+    revalidatePath(`/notes/${slug}`);
   }
 }

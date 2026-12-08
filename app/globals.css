@@ -712,6 +712,25 @@ html[data-boot-done="true"] {
   animation: crt-suspense-slide 1.1s steps(12, end) infinite;
 }
 
+/* Smart Mobile Fast-Path (< 768px): crisp ~180ms CRT ignition shutter for faster Mobile LCP */
+@media (max-width: 767px) {
+  :root {
+    --boot-offset: 160ms;
+  }
+
+  .hero-enter-drop[data-boot-initial="true"],
+  .hero-enter-shutter[data-boot-initial="true"] {
+    --boot-offset: 160ms;
+  }
+
+  .crt-boot-shutter-top,
+  .crt-boot-shutter-bottom,
+  .crt-boot-beam,
+  .crt-boot-edge {
+    animation-duration: 210ms;
+  }
+}
+
 /* Post-Boot Hero Top-to-Bottom Entrance Choreography (no curtain on Hero; zero CLS) */
 @keyframes hero-enter-drop-kf {
   0% {
@@ -774,12 +793,32 @@ html[data-boot-done="true"] {
   transform: translate3d(0, 100%, 0);
 }
 
+@keyframes rolling-top-up {
+  from {
+    transform: translate3d(0, 0%, 0);
+  }
+  to {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+@keyframes rolling-bot-up {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0%, 0);
+  }
+}
+
 .rolling-text[data-hovered="true"] .rolling-char-top {
-  transform: translate3d(0, -100%, 0);
+  animation: rolling-top-up var(--rt-dur, 350ms) cubic-bezier(0.22, 1, 0.36, 1) var(--rt-d, 0ms)
+    both;
 }
 
 .rolling-text[data-hovered="true"] .rolling-char-bot {
-  transform: translate3d(0, 0%, 0);
+  animation: rolling-bot-up var(--rt-dur, 350ms) cubic-bezier(0.22, 1, 0.36, 1) var(--rt-d, 0ms)
+    both;
 }
 
 /* Crisp static 1-bit Bayer 4x4 graphite backdrop on mobile (< 768px) — zero WebGL bundle/GPU cost */

@@ -229,6 +229,70 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     typeof body.architectureNote === "string" && body.architectureNote.trim()
       ? body.architectureNote.trim()
       : cur.architectureNote;
+  const nextRole = typeof body.role === "string" && body.role.trim() ? body.role.trim() : cur.role;
+  const nextScope =
+    typeof body.scope === "string" && body.scope.trim() ? body.scope.trim() : cur.scope;
+  const nextOverview = Array.isArray(body.overview)
+    ? body.overview.map((p) => String(p).trim()).filter(Boolean)
+    : cur.overview;
+  const nextOutcomes = Array.isArray(body.outcomes)
+    ? body.outcomes.map((o) => String(o).trim()).filter(Boolean)
+    : cur.outcomes;
+  const nextHighlights = Array.isArray(body.highlights)
+    ? body.highlights
+        .map((h) => {
+          const obj = h as { title?: unknown; detail?: unknown };
+          return {
+            title: String(obj.title ?? "").trim(),
+            detail: String(obj.detail ?? "").trim(),
+          };
+        })
+        .filter((h) => h.title && h.detail)
+    : cur.highlights;
+  const nextArchitectureStack = Array.isArray(body.architectureStack)
+    ? body.architectureStack
+        .map((a) => {
+          const obj = a as { layer?: unknown; detail?: unknown };
+          return {
+            layer: String(obj.layer ?? "").trim(),
+            detail: String(obj.detail ?? "").trim(),
+          };
+        })
+        .filter((a) => a.layer && a.detail)
+    : cur.architectureStack;
+  const nextLinks = Array.isArray(body.links)
+    ? body.links
+        .map((l) => {
+          const obj = l as { label?: unknown; href?: unknown; kind?: unknown };
+          const rawKind = obj.kind === "repo" ? "source" : obj.kind;
+          const kind =
+            rawKind === "live" || rawKind === "source" || rawKind === "case-study"
+              ? rawKind
+              : "live";
+          return {
+            label: String(obj.label ?? "").trim(),
+            href: String(obj.href ?? "").trim(),
+            kind: kind as "live" | "source" | "case-study",
+          };
+        })
+        .filter((l) => l.label && l.href)
+    : cur.links;
+  const nextPreviewImage =
+    typeof body.previewImage === "string"
+      ? body.previewImage.trim() || undefined
+      : cur.previewImage;
+  const nextShots =
+    body.shots && typeof body.shots === "object"
+      ? {
+          front:
+            String((body.shots as { front?: unknown }).front ?? "").trim() ||
+            cur.shots?.front ||
+            "",
+          back:
+            String((body.shots as { back?: unknown }).back ?? "").trim() || cur.shots?.back || "",
+        }
+      : cur.shots;
+  const normalizedShots = nextShots && nextShots.front && nextShots.back ? nextShots : cur.shots;
 
   const nowIso = new Date().toISOString();
   const merged: PortfolioProject = {
@@ -243,6 +307,15 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     sortOrder: nextSortOrder,
     techStack: nextTechStack,
     architectureNote: nextArchNote,
+    role: nextRole,
+    scope: nextScope,
+    overview: nextOverview,
+    outcomes: nextOutcomes,
+    highlights: nextHighlights,
+    architectureStack: nextArchitectureStack,
+    links: nextLinks,
+    previewImage: nextPreviewImage,
+    shots: normalizedShots,
     updatedAt: nowIso,
   };
 

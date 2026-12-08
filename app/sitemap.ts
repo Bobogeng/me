@@ -1,9 +1,13 @@
 import type { MetadataRoute } from "next";
-import { getPublishedProjects, getSiteProfile } from "@/lib/content/repository";
+import { getPublishedNotes, getPublishedProjects, getSiteProfile } from "@/lib/content/repository";
 import { SITE_URL } from "@/lib/seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [profile, projects] = await Promise.all([getSiteProfile(), getPublishedProjects()]);
+  const [profile, projects, notes] = await Promise.all([
+    getSiteProfile(),
+    getPublishedProjects(),
+    getPublishedNotes(),
+  ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -18,6 +22,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.85,
     },
+    {
+      url: `${SITE_URL}/notes`,
+      lastModified: new Date(notes[0]?.updatedAt ?? profile.updatedAt),
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
   ];
 
   const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => ({
@@ -27,5 +37,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: project.featured ? 0.9 : 0.85,
   }));
 
-  return [...staticRoutes, ...projectRoutes];
+  const noteRoutes: MetadataRoute.Sitemap = notes.map((note) => ({
+    url: `${SITE_URL}/notes/${note.slug}`,
+    lastModified: new Date(note.updatedAt),
+    changeFrequency: "monthly",
+    priority: 0.8,
+  }));
+
+  return [...staticRoutes, ...projectRoutes, ...noteRoutes];
 }

@@ -3,6 +3,7 @@ import {
   RetroDocumentIcon,
   RetroDownloadIcon,
 } from "@/components/icons/retro-ui-icons";
+import { T } from "@/components/i18n/locale-provider";
 import { DitheredPortrait } from "@/components/retro/dithered-portrait";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
@@ -31,10 +32,10 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
-              <span className="text-accent-orange">01</span> / About
+              <span className="text-accent-orange">01</span> / <T k="about.eyebrow" />
             </p>
             <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
-              About
+              <T k="about.heading" />
             </h2>
           </div>
           <span className="text-muted-foreground font-mono text-xs tabular-nums">
@@ -82,7 +83,7 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
                   <span>DOSSIER {"// CURRICULUM VITAE"}</span>
                 </p>
                 <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
-                  ATS-CLEAN A4 PDF · 09 ROLES · REV 2026
+                  <T k="about.dossierMeta" />
                 </p>
               </div>
 
@@ -94,12 +95,16 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
                   size="md"
                 >
                   <RetroDownloadIcon className="size-4" />
-                  <span>Download CV</span>
+                  <span>
+                    <T k="about.downloadCv" />
+                  </span>
                 </RetroButton>
 
                 <RetroButton href="/resume" variant="secondary" size="md">
                   <RetroDocumentIcon className="size-4" />
-                  <span>View /resume</span>
+                  <span>
+                    <T k="about.viewResume" />
+                  </span>
                   <RetroArrowUpRight className="size-3.5" />
                 </RetroButton>
               </div>
@@ -128,7 +133,9 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
             <div className="flex items-center justify-between gap-4">
               <h3 className="text-foreground inline-flex items-center gap-2 font-mono text-xs">
                 <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                <span>ACHIEVEMENTS &amp; CERTIFICATIONS</span>
+                <span>
+                  <T k="about.achievements" />
+                </span>
               </h3>
               <span className="text-muted-foreground font-mono text-xs tabular-nums">
                 [{String(profile.credentials.length).padStart(2, "0")} RECORDS]

@@ -2,27 +2,45 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { RetroCheckIcon, RetroCloseIcon, RetroSendIcon } from "@/components/icons/retro-ui-icons";
-import { OPEN_INQUIRY_EVENT } from "@/components/retro/command-palette";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { RetroButton } from "@/components/retro/retro-button";
+import {
+  RetroInput,
+  RetroSelect,
+  RetroTextarea,
+  type RetroSelectOption,
+} from "@/components/retro/retro-form-controls";
+import { OPEN_INQUIRY_EVENT } from "@/lib/events";
 
-const PROJECT_TYPES = [
-  "Fullstack Web / SaaS",
-  "Flutter Mobile App",
-  "Odoo 19 ERP",
-  "Unity 6 Game / Interactive",
-  "Architecture / Consulting",
-  "Other",
+const PROJECT_TYPE_OPTIONS: readonly RetroSelectOption[] = [
+  { value: "Fullstack Web / SaaS", label: "Fullstack Web / SaaS" },
+  { value: "Flutter Mobile App", label: "Flutter Mobile App" },
+  { value: "Odoo 19 ERP", label: "Odoo 19 ERP" },
+  { value: "Unity 6 Game / Interactive", label: "Unity 6 Game / Interactive" },
+  { value: "Architecture / Consulting", label: "Architecture / Consulting" },
+  { value: "Other", label: "Other" },
 ] as const;
 
-export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Element | null {
-  const [open, setOpen] = useState(false);
-  const [startedAt, setStartedAt] = useState<number>(0);
+export function ProjectInquiryModal({
+  email,
+  initialOpen = false,
+  initialSubject,
+}: {
+  email: string;
+  initialOpen?: boolean;
+  initialSubject?: string;
+}): React.JSX.Element | null {
+  const { t } = useLocale();
+  const [open, setOpen] = useState(initialOpen);
+  const [startedAt, setStartedAt] = useState<number>(() => Date.now());
   const [name, setName] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
   const [company, setCompany] = useState("");
-  const [projectType, setProjectType] = useState<string>(PROJECT_TYPES[0]);
+  const [projectType, setProjectType] = useState<string>(PROJECT_TYPE_OPTIONS[0].value);
   const [budgetRange, setBudgetRange] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(
+    initialSubject ? `Inquiry regarding: ${initialSubject}\n\n` : ""
+  );
   const [website, setWebsite] = useState(""); // honeypot
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +51,7 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
     setName("");
     setSenderEmail("");
     setCompany("");
-    setProjectType(PROJECT_TYPES[0]);
+    setProjectType(PROJECT_TYPE_OPTIONS[0].value);
     setBudgetRange("");
     setMessage("");
     setWebsite("");
@@ -76,8 +94,8 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
 
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => nameRef.current?.focus(), 30);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => nameRef.current?.focus(), 30);
+    return () => window.clearTimeout(timer);
   }, [open]);
 
   const handleSubmit = async (e: FormEvent): Promise<void> => {
@@ -132,7 +150,7 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
             <div className="border-border retro-hatch-header flex items-center justify-between gap-3 border-b px-5 py-2.5 font-mono text-[11px] uppercase tabular-nums">
               <span className="text-foreground inline-flex items-center gap-2">
                 <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                <span>COMMS {"// DIRECT PROJECT BRIEF"}</span>
+                <span>{t("inquiry.header")}</span>
               </span>
               <button
                 type="button"
@@ -152,29 +170,27 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                     <RetroCheckIcon className="text-status-positive mt-0.5 size-5 shrink-0" />
                     <div>
                       <p className="text-status-positive font-mono text-xs font-semibold uppercase">
-                        TRANSMISSION CONFIRMED · {ticketId}
+                        {t("inquiry.confirmed")} · {ticketId}
                       </p>
                       <p className="text-foreground mt-1.5 text-sm leading-relaxed">
-                        Your project brief has been logged directly into the Bobogeng workstation
-                        inbox. I typically reply within 24 hours (UTC+7).
+                        {t("inquiry.confirmedBody")}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
                     <RetroButton type="button" variant="primary" size="md" onClick={close}>
-                      <span>Done</span>
+                      <span>{t("inquiry.done")}</span>
                     </RetroButton>
                     <RetroButton type="button" variant="secondary" size="md" onClick={resetForm}>
-                      <span>Send another brief</span>
+                      <span>{t("inquiry.sendAnother")}</span>
                     </RetroButton>
                   </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <p className="text-text-secondary text-sm leading-relaxed">
-                    Share your scope, timeline, or architecture problem. Messages are saved directly
-                    to my private PostgreSQL inbox — or email{" "}
+                    {t("inquiry.intro")}{" "}
                     <a
                       href={`mailto:${email}`}
                       className="text-accent-orange underline-offset-4 hover:underline"
@@ -204,9 +220,9 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                         htmlFor="inq-name"
                         className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
                       >
-                        Name <span className="text-accent-orange">*</span>
+                        {t("inquiry.name")} <span className="text-accent-orange">*</span>
                       </label>
-                      <input
+                      <RetroInput
                         ref={nameRef}
                         id="inq-name"
                         type="text"
@@ -215,8 +231,7 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                         maxLength={100}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Your name"
-                        className="border-border bg-card text-foreground placeholder:text-muted-foreground focus:border-accent-orange w-full border px-3 py-2 text-sm outline-none"
+                        placeholder={t("inquiry.namePlaceholder")}
                       />
                     </div>
 
@@ -225,9 +240,9 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                         htmlFor="inq-email"
                         className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
                       >
-                        Email <span className="text-accent-orange">*</span>
+                        {t("inquiry.email")} <span className="text-accent-orange">*</span>
                       </label>
-                      <input
+                      <RetroInput
                         id="inq-email"
                         type="email"
                         required
@@ -235,48 +250,34 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                         value={senderEmail}
                         onChange={(e) => setSenderEmail(e.target.value)}
                         placeholder="you@company.com"
-                        className="border-border bg-card text-foreground placeholder:text-muted-foreground focus:border-accent-orange w-full border px-3 py-2 text-sm outline-none"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="inq-type"
-                        className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
-                      >
-                        Engagement Scope
-                      </label>
-                      <select
-                        id="inq-type"
-                        value={projectType}
-                        onChange={(e) => setProjectType(e.target.value)}
-                        className="border-border bg-card text-foreground focus:border-accent-orange w-full border px-3 py-2 text-sm outline-none"
-                      >
-                        {PROJECT_TYPES.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <RetroSelect
+                      id="inq-type"
+                      label={t("inquiry.scope")}
+                      menuTitle="SCOPE // DISCIPLINE"
+                      value={projectType}
+                      onValueChange={setProjectType}
+                      options={PROJECT_TYPE_OPTIONS}
+                    />
 
                     <div>
                       <label
                         htmlFor="inq-company"
                         className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
                       >
-                        Company / Team (Optional)
+                        {t("inquiry.company")}
                       </label>
-                      <input
+                      <RetroInput
                         id="inq-company"
                         type="text"
                         maxLength={120}
                         value={company}
                         onChange={(e) => setCompany(e.target.value)}
-                        placeholder="Organization or studio"
-                        className="border-border bg-card text-foreground placeholder:text-muted-foreground focus:border-accent-orange w-full border px-3 py-2 text-sm outline-none"
+                        placeholder={t("inquiry.companyPlaceholder")}
                       />
                     </div>
                   </div>
@@ -286,16 +287,15 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                       htmlFor="inq-budget"
                       className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
                     >
-                      Target Timeline / Budget (Optional)
+                      {t("inquiry.timeline")}
                     </label>
-                    <input
+                    <RetroInput
                       id="inq-budget"
                       type="text"
                       maxLength={80}
                       value={budgetRange}
                       onChange={(e) => setBudgetRange(e.target.value)}
-                      placeholder="e.g. Q1 2027 · 4–8 weeks"
-                      className="border-border bg-card text-foreground placeholder:text-muted-foreground focus:border-accent-orange w-full border px-3 py-2 text-sm outline-none"
+                      placeholder={t("inquiry.timelinePlaceholder")}
                     />
                   </div>
 
@@ -304,9 +304,9 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                       htmlFor="inq-message"
                       className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
                     >
-                      Project Brief <span className="text-accent-orange">*</span>
+                      {t("inquiry.brief")} <span className="text-accent-orange">*</span>
                     </label>
-                    <textarea
+                    <RetroTextarea
                       id="inq-message"
                       required
                       minLength={15}
@@ -314,8 +314,7 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                       rows={4}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Tell me what you're building, current tech stack, and goals..."
-                      className="border-border bg-card text-foreground placeholder:text-muted-foreground focus:border-accent-orange w-full resize-y border px-3 py-2 text-sm leading-relaxed outline-none"
+                      placeholder={t("inquiry.briefPlaceholder")}
                     />
                   </div>
 
@@ -334,11 +333,11 @@ export function ProjectInquiryModal({ email }: { email: string }): React.JSX.Ele
                     </span>
                     <div className="flex items-center gap-3">
                       <RetroButton type="button" variant="secondary" size="md" onClick={close}>
-                        <span>Cancel</span>
+                        <span>{t("inquiry.cancel")}</span>
                       </RetroButton>
                       <RetroButton type="submit" variant="primary" size="md" disabled={submitting}>
                         <RetroSendIcon className="size-4" />
-                        <span>{submitting ? "Transmitting..." : "Send brief"}</span>
+                        <span>{submitting ? t("inquiry.transmitting") : t("inquiry.send")}</span>
                       </RetroButton>
                     </div>
                   </div>

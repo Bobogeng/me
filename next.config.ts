@@ -7,7 +7,7 @@ const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://media.bobogeng.com",
   "font-src 'self' data:",
   "connect-src 'self' https://api.pwnedpasswords.com https://cloudflareinsights.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
   "worker-src 'self' blob:",
@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   images: {
     formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "media.bobogeng.com",
+      },
+    ],
   },
   outputFileTracingIncludes: {
     "/opengraph-image": ["./lib/og-fonts/**/*"],
@@ -36,6 +42,8 @@ const nextConfig: NextConfig = {
     "/resume/twitter-image": ["./lib/og-fonts/**/*"],
     "/projects/[slug]/opengraph-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
     "/projects/[slug]/twitter-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
+    "/notes/[slug]/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/notes/[slug]/twitter-image": ["./lib/og-fonts/**/*"],
   },
   async headers() {
     return [
@@ -86,6 +94,14 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/projects/:slug/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/notes/:slug/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/notes/:slug/twitter-image",
         headers: OG_CACHE_HEADERS,
       },
       {

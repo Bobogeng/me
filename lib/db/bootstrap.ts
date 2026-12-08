@@ -1,4 +1,5 @@
 import { hashPassword } from "@/lib/auth/crypto";
+import { NOTES_SEED } from "@/lib/content/notes-seed";
 import {
   CAREERS_SEED,
   CONFIDENTIAL_PROJECTS_SEED,
@@ -101,6 +102,42 @@ CREATE TABLE IF NOT EXISTS admin_audit_logs (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS admin_audit_logs_created_idx ON admin_audit_logs (created_at DESC);
+
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS totp_secret text;
+ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS totp_enabled boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS admin_recovery_codes (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id bigint NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  code_hash text NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_recovery_codes_user_idx ON admin_recovery_codes (user_id, used_at);
+
+CREATE TABLE IF NOT EXISTS admin_login_challenges (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  token_hash text NOT NULL UNIQUE,
+  user_id bigint NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_login_challenges_expires_idx ON admin_login_challenges (expires_at);
+
+CREATE TABLE IF NOT EXISTS notes (
+  id text PRIMARY KEY,
+  slug text NOT NULL UNIQUE,
+  title text NOT NULL,
+  excerpt text NOT NULL,
+  category text NOT NULL,
+  tags jsonb NOT NULL DEFAULT '[]'::jsonb,
+  content_md text NOT NULL,
+  reading_minutes integer NOT NULL DEFAULT 5,
+  status text NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'draft')),
+  published_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notes_status_published_idx ON notes (status, published_at DESC);
 `;
 
 async function runBootstrap(): Promise<void> {
@@ -181,6 +218,33 @@ async function runBootstrap(): Promise<void> {
             entry.sortOrder,
             JSON.stringify(entry),
             entry.updatedAt,
+          ]
+        );
+      }
+    }
+
+    // Seed notes if empty
+    const noteCount = await client.query<{ cnt: string }>(
+      "SELECT count(*)::text AS cnt FROM notes"
+    );
+    if (noteCount.rows[0]?.cnt === "0") {
+      for (const note of NOTES_SEED) {
+        await client.query(
+          `INSERT INTO notes (id, slug, title, excerpt, category, tags, content_md, reading_minutes, status, published_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10::timestamptz, $11::timestamptz)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            note.id,
+            note.slug,
+            note.title,
+            note.excerpt,
+            note.category,
+            JSON.stringify(note.tags),
+            note.contentMd,
+            note.readingMinutes,
+            note.status,
+            note.publishedAt,
+            note.updatedAt,
           ]
         );
       }

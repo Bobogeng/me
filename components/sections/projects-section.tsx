@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { RetroArrowUpRight, RetroCodeIcon } from "@/components/icons/retro-ui-icons";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
@@ -61,11 +62,17 @@ function FeaturedProjectCard({
   isLoading,
   onPrefetch,
   onNavigateStart,
+  viewCaseStudyLabel,
+  loadingDossierLabel,
+  loadingModuleLabel,
 }: {
   project: PortfolioProject;
   isLoading: boolean;
   onPrefetch: (slug: string) => void;
   onNavigateStart: (slug: string) => void;
+  viewCaseStudyLabel: string;
+  loadingDossierLabel: string;
+  loadingModuleLabel: string;
 }): React.JSX.Element {
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>): void => {
     if (isPlainLeftClick(event)) onNavigateStart(project.slug);
@@ -96,7 +103,7 @@ function FeaturedProjectCard({
               className={cn("truncate", isLoading ? "text-accent-orange" : "text-foreground/90")}
             >
               {isLoading ? (
-                "LOADING MODULE..."
+                loadingModuleLabel
               ) : (
                 <>
                   MOD-01 {"// "}
@@ -186,11 +193,11 @@ function FeaturedProjectCard({
                       aria-hidden="true"
                       className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
                     />
-                    <span>Loading dossier...</span>
+                    <span>{loadingDossierLabel}</span>
                   </>
                 ) : (
                   <>
-                    <span>View case study</span>
+                    <span>{viewCaseStudyLabel}</span>
                     <RetroArrowUpRight className="size-4" />
                   </>
                 )}
@@ -226,12 +233,18 @@ function ProjectGridCard({
   isLoading,
   onPrefetch,
   onNavigateStart,
+  viewDetailsLabel,
+  loadingLabel,
+  loadingModuleLabel,
 }: {
   project: PortfolioProject;
   index: number;
   isLoading: boolean;
   onPrefetch: (slug: string) => void;
   onNavigateStart: (slug: string) => void;
+  viewDetailsLabel: string;
+  loadingLabel: string;
+  loadingModuleLabel: string;
 }): React.JSX.Element {
   const indexLabel = String(index).padStart(2, "0");
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>): void => {
@@ -261,7 +274,7 @@ function ProjectGridCard({
                 aria-hidden="true"
                 className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
               />
-              <span className="text-accent-orange">LOADING MODULE...</span>
+              <span className="text-accent-orange">{loadingModuleLabel}</span>
             </>
           ) : (
             <>
@@ -347,11 +360,11 @@ function ProjectGridCard({
                         aria-hidden="true"
                         className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
                       />
-                      <span>Loading...</span>
+                      <span>{loadingLabel}</span>
                     </>
                   ) : (
                     <>
-                      <span>View details</span>
+                      <span>{viewDetailsLabel}</span>
                       <RetroArrowUpRight className="text-accent-orange size-3.5" />
                     </>
                   )}
@@ -460,6 +473,7 @@ export function ProjectsSection({
 }: ProjectsSectionProps): React.JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useLocale();
   const [category, setCategory] = useState<FilterValue>("All");
   const [showAll, setShowAll] = useState(false);
   const [clickedState, setClickedState] = useState<{ fromPath: string; slug: string } | null>(null);
@@ -486,11 +500,11 @@ export function ProjectsSection({
     const ordered: FilterValue[] = ["All", ...PROJECT_CATEGORIES.filter((cat) => present.has(cat))];
     return ordered.map((tab) => ({
       id: tab,
-      label: tab,
+      label: tab === "All" ? t("projects.filterAll") : tab,
       count:
         tab === "All" ? projects.length : projects.filter((item) => item.category === tab).length,
     }));
-  }, [projects]);
+  }, [projects, t]);
 
   const filtered = useMemo(() => {
     if (category === "All") return projects;
@@ -527,11 +541,11 @@ export function ProjectsSection({
       >
         <div>
           <p className="text-text-secondary font-mono text-xs tabular-nums">
-            <span className="text-accent-orange">02</span> / Projects · CH-02 ARCHIVE [
-            {String(projects.length).padStart(2, "0")}]
+            <span className="text-accent-orange">02</span> / {t("projects.eyebrow")} · CH-02 ARCHIVE
+            [{String(projects.length).padStart(2, "0")}]
           </p>
           <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
-            Projects
+            {t("projects.heading")}
           </h2>
         </div>
 
@@ -554,9 +568,7 @@ export function ProjectsSection({
       {filtered.length === 0 ? (
         <ScrollReveal variant="signal-drop" delay={120} animateOnMount>
           <RetroPanel chamfer="sm" className="mt-10">
-            <div className="text-text-secondary p-8 font-mono text-xs">
-              NO PROJECTS INDEXED IN THIS BAY YET.
-            </div>
+            <div className="text-text-secondary p-8 font-mono text-xs">{t("projects.empty")}</div>
           </RetroPanel>
         </ScrollReveal>
       ) : (
@@ -573,6 +585,9 @@ export function ProjectsSection({
                 isLoading={activeLoadingSlug === featuredProject.slug}
                 onPrefetch={handlePrefetch}
                 onNavigateStart={handleNavigateStart}
+                viewCaseStudyLabel={t("projects.viewCaseStudy")}
+                loadingDossierLabel={t("projects.loadingDossier")}
+                loadingModuleLabel={t("projects.loadingModule")}
               />
             </ScrollReveal>
           )}
@@ -595,6 +610,9 @@ export function ProjectsSection({
                     isLoading={activeLoadingSlug === project.slug}
                     onPrefetch={handlePrefetch}
                     onNavigateStart={handleNavigateStart}
+                    viewDetailsLabel={t("projects.viewDetails")}
+                    loadingLabel={t("projects.loading")}
+                    loadingModuleLabel={t("projects.loadingModule")}
                   />
                 </ScrollReveal>
               ))}
@@ -606,17 +624,20 @@ export function ProjectsSection({
               <div className="font-mono text-xs tabular-nums">
                 <span className="text-accent-orange mr-2">ARCHIVE BAY //</span>
                 <span className="text-text-secondary">
-                  SHOWING{" "}
+                  {t("projects.archiveShowing")}{" "}
                   <span className="text-foreground">{String(visibleCount).padStart(2, "0")}</span>{" "}
-                  OF{" "}
+                  {t("projects.archiveOf")}{" "}
                   <span className="text-foreground">
                     {String(filtered.length).padStart(2, "0")}
                   </span>{" "}
-                  PUBLIC WORKS
+                  {t("projects.publicWorks")}
                   {hiddenCount > 0 ? (
-                    <span className="text-muted-foreground"> (+{hiddenCount} MORE INDEXED)</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      (+{hiddenCount} {t("projects.moreIndexed")})
+                    </span>
                   ) : (
-                    <span className="text-muted-foreground"> · FULL CATALOG LOADED</span>
+                    <span className="text-muted-foreground"> · {t("projects.fullCatalog")}</span>
                   )}
                 </span>
               </div>
@@ -630,8 +651,8 @@ export function ProjectsSection({
               >
                 <span>
                   {showAll
-                    ? `Collapse archive [${String(INITIAL_ALL_LIMIT).padStart(2, "0")}]`
-                    : `Load full archive [${String(filtered.length).padStart(2, "0")}]`}
+                    ? `${t("projects.collapseArchive")} [${String(INITIAL_ALL_LIMIT).padStart(2, "0")}]`
+                    : `${t("projects.loadFullArchive")} [${String(filtered.length).padStart(2, "0")}]`}
                 </span>
               </RetroButton>
             </div>
@@ -652,12 +673,12 @@ export function ProjectsSection({
                 {String(confidentialProjects.length).padStart(2, "0")}]
               </p>
               <h3 className="font-display text-foreground mt-1.5 text-2xl font-semibold tracking-[-0.015em]">
-                Enterprise &amp; Client NDA Systems
+                {t("projects.ndaHeading")}
               </h3>
             </div>
 
             <p className="text-muted-foreground font-mono text-[11px] uppercase">
-              SCREENSHOTS &amp; CLIENT UI REDACTED PER NDA
+              {t("projects.ndaRedacted")}
             </p>
           </ScrollReveal>
 

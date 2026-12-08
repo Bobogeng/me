@@ -16,8 +16,11 @@ interface RollingTextProps extends Omit<React.ComponentProps<"span">, "children"
 }
 
 /**
- * Zero-JS-runtime CSS-composited staggered character roll effect using compact
- * CSS classes (.rolling-char-box / .rolling-char-layer) to minimize SSR HTML bloat.
+ * Smart Mobile Fast-Path RollingText:
+ * - At rest (SSR, initial paint, and touch/mobile devices), renders a single lightweight
+ *   <span> so we eliminate hundreds of idle per-character DOM nodes.
+ * - On desktop hover (`hovered === true`), expands into GPU-composited staggered character
+ *   slots running `@keyframes rolling-top-up / rolling-bot-up`.
  */
 export function RollingText({
   text,
@@ -26,7 +29,20 @@ export function RollingText({
   className,
   ...props
 }: RollingTextProps): React.JSX.Element {
-  const parts = useMemo(() => text.split(/(\s+)/), [text]);
+  const parts = useMemo(() => (hovered ? text.split(/(\s+)/) : []), [hovered, text]);
+
+  if (!hovered) {
+    return (
+      <span
+        data-slot="rolling-text"
+        className={cn("rolling-text inline-flex items-center leading-none", className)}
+        {...props}
+      >
+        {text}
+      </span>
+    );
+  }
+
   const durationMs = Math.round((transition.duration ?? 0.35) * 1000);
   const stepDelayMs = Math.round((transition.delay ?? 0.025) * 1000);
 
@@ -35,7 +51,7 @@ export function RollingText({
   return (
     <span
       data-slot="rolling-text"
-      data-hovered={hovered ? "true" : undefined}
+      data-hovered="true"
       className={cn("rolling-text inline-flex items-center leading-none", className)}
       style={{ "--rt-dur": `${durationMs}ms` } as React.CSSProperties}
       {...props}
@@ -60,7 +76,7 @@ export function RollingText({
             {chars.map((char, ci) => {
               const thisIdx = charIdx++;
               const delayStyle =
-                hovered && thisIdx > 0
+                thisIdx > 0
                   ? ({ "--rt-d": `${thisIdx * stepDelayMs}ms` } as React.CSSProperties)
                   : undefined;
               const display = char === " " ? "\u00A0" : char;
