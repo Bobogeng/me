@@ -163,5 +163,5 @@ docker run -d --name bobogeng-me -p 3000:3000 bobogeng-me:latest
 - **Website:** [bobogeng.com](https://bobogeng.com)
 - **GitHub:** [github.com/Bobogeng](https://github.com/Bobogeng)
 - **LinkedIn:** [linkedin.com/in/irsal-fathi-farhat](https://www.linkedin.com/in/irsal-fathi-farhat)
-- **YouTube:** [youtube.com/@Bobogeng](https://youtube.com/@Bobogeng)
+- **YouTube:** [youtube.com/@b0bogeng](https://www.youtube.com/@b0bogeng)
 - **Email:** [irsalfathifarhat@gmail.com](mailto:irsalfathifarhat@gmail.com)

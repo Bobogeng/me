@@ -168,7 +168,7 @@ const SOCIAL_LINKS: ReadonlyArray<{
     href: "https://www.linkedin.com/in/irsal-fathi-farhat",
     platform: "linkedin",
   },
-  { label: "YouTube", href: "https://youtube.com/@Bobogeng", platform: "youtube" },
+  { label: "YouTube", href: "https://www.youtube.com/@b0bogeng", platform: "youtube" },
 ] as const;
 
 interface NavMenuContentProps {
@@ -486,8 +486,8 @@ export function NavMenuContent({
               </span>
             </div>
 
-            <div className="flex min-h-11 flex-wrap items-center justify-between gap-4 px-6 py-2 leading-none sm:px-10 lg:h-11 lg:px-12 lg:py-0">
-              <ul className="flex flex-wrap items-center gap-5">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-6 py-2.5 leading-none sm:px-10 lg:h-11 lg:flex-nowrap lg:px-8 lg:py-0 xl:px-10">
+              <ul className="flex flex-wrap items-center gap-4 xl:gap-5">
                 {SOCIAL_LINKS.map((link, i) => (
                   <li key={link.label} className="flex items-center">
                     <RevealClip
@@ -504,7 +504,7 @@ export function NavMenuContent({
                         onMouseLeave={() => setActiveSocial(null)}
                         onFocus={() => setActiveSocial(link.label)}
                         onBlur={() => setActiveSocial(null)}
-                        className="group/social text-text-secondary hover:text-foreground focus-visible:ring-accent-orange inline-flex items-center gap-2 rounded-sm font-mono text-xs leading-none transition-colors duration-150 outline-none focus-visible:ring-2"
+                        className="group/social text-text-secondary hover:text-foreground focus-visible:ring-accent-orange inline-flex items-center gap-2 rounded-sm font-mono text-xs leading-none whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-2"
                       >
                         <SocialGlyph platform={link.platform} />
                         <RollingText
@@ -519,7 +519,7 @@ export function NavMenuContent({
                 ))}
               </ul>
 
-              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] leading-none">
+              <div className="flex shrink-0 items-center gap-2.5 font-mono text-[11px] leading-none whitespace-nowrap">
                 <Link
                   href="/notes"
                   onClick={onNavigate}
@@ -537,10 +537,10 @@ export function NavMenuContent({
                 >
                   /resume
                 </Link>
-                <span aria-hidden="true" className="text-border-strong hidden sm:inline">
+                <span aria-hidden="true" className="text-border-strong hidden 2xl:inline">
                   ·
                 </span>
-                <span className="text-muted-foreground hidden tabular-nums sm:inline">
+                <span className="text-muted-foreground hidden tabular-nums 2xl:inline">
                   6°S 107°E · UTC+7
                 </span>
               </div>
