@@ -10,7 +10,7 @@ interface MarkdownBlock {
 function parseInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   const tokenRegex =
-    /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)|\*[^*]+\*)/g;
+    /(`[^`]+`|\*\*(?:`[^`]+`|[^*]|\*(?!\*))+\*\*|\[[^\]]+\]\((?:https?:\/\/[^)\s]+|\/[^)\s]*)\)|\*[^*\s](?:[^*]*[^*\s])?\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -21,13 +21,7 @@ function parseInline(text: string): ReactNode[] {
     }
 
     const token = match[0];
-    if (token.startsWith("**") && token.endsWith("**")) {
-      nodes.push(
-        <strong key={key++} className="text-foreground font-semibold">
-          {token.slice(2, -2)}
-        </strong>
-      );
-    } else if (token.startsWith("`") && token.endsWith("`")) {
+    if (token.startsWith("`") && token.endsWith("`")) {
       nodes.push(
         <code
           key={key++}
@@ -35,6 +29,12 @@ function parseInline(text: string): ReactNode[] {
         >
           {token.slice(1, -1)}
         </code>
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      nodes.push(
+        <strong key={key++} className="text-foreground font-semibold">
+          {parseInline(token.slice(2, -2))}
+        </strong>
       );
     } else if (token.startsWith("[")) {
       const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
