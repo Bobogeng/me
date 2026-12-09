@@ -238,6 +238,23 @@ async function runHttpChecks() {
   assert.match(rssXml, /<rss version="2\.0"/);
   assert.match(rssXml, /<item>/);
   assert.match(rssXml, /odoo-19-multi-branch-automotive-erp/);
+  assert.match(rssXml, /tauri-2-rust-multi-account-desktop-switcher/);
+  assert.match(rssXml, /unity-6-urp-webgl-action-roguelike-optimization/);
+
+  const uses = await fetch(`${BASE_URL}/uses`);
+  assert.equal(uses.status, 200, "GET /uses must return 200");
+  const usesHtml = await uses.text();
+  assert.match(usesHtml, /Claude Switcher/);
+
+  const statusPage = await fetch(`${BASE_URL}/status`);
+  assert.equal(statusPage.status, 200, "GET /status must return 200");
+
+  const statusApi = await fetch(`${BASE_URL}/api/status`);
+  assert.equal(statusApi.status, 200, "GET /api/status must return 200");
+  const statusJson = await statusApi.json();
+  assert.equal(statusJson.ok, true, "/api/status must report ok: true");
+  assert.ok(statusJson.catalog?.projects >= 20, "catalog.projects must be >= 20");
+  assert.ok(statusJson.catalog?.notes >= 5, "catalog.notes must be >= 5");
 
   const cv = await fetch(`${BASE_URL}/api/cv`);
   assert.equal(cv.status, 200, "GET /api/cv must return 200");
@@ -259,8 +276,10 @@ async function runHttpChecks() {
   assert.equal(llms.status, 200, "GET /llms.txt must return 200");
   const llmsText = await llms.text();
   assert.match(llmsText, /\/rss\.xml/);
+  assert.match(llmsText, /\/uses/);
+  assert.match(llmsText, /\/status/);
 
-  console.log("    ✓ All 8 HTTP route & feed assertions passed.");
+  console.log("    ✓ All 11 HTTP route, feed & status API assertions passed.");
 }
 
 async function runBrowserChecks() {
@@ -418,7 +437,58 @@ async function runBrowserChecks() {
       false,
       "Inline markdown bold+backtick must render cleanly"
     );
-    console.log("    ✓ Engineering Notes TOC, reading progress, copy buttons & markdown verified.");
+    const noteArchExists = await cdp.eval(
+      `Boolean(document.querySelector('[data-testid="architecture-diagram"]'))`
+    );
+    assert.equal(
+      noteArchExists,
+      true,
+      "Interactive architecture diagram must render on flagship note"
+    );
+    console.log(
+      "    ✓ Engineering Notes TOC, progress, copy buttons & interactive architecture diagram verified."
+    );
+
+    // 4b. Project Detail Bilingual + Interactive Architecture Diagram + Resume Bilingual
+    await cdp.navigate(`${BASE_URL}/projects/mflash-odoo-19-erp`);
+    await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
+    const projIdState = await cdp.eval(`({
+      text: document.body.textContent || "",
+      hasArch: Boolean(document.querySelector('[data-testid="architecture-diagram"]')),
+      archButtons: document.querySelectorAll('[data-testid="architecture-diagram"] button').length
+    })`);
+    assert.match(projIdState.text, /KEMBALI KE PROYEK/);
+    assert.match(projIdState.text, /Tampilan & Antarmuka/);
+    assert.match(projIdState.text, /Ringkasan & Spesifikasi Teknis/);
+    assert.equal(
+      projIdState.hasArch,
+      true,
+      "Architecture diagram must render on /projects/mflash-odoo-19-erp"
+    );
+    assert.ok(
+      projIdState.archButtons >= 4,
+      "Architecture diagram must have interactive node buttons"
+    );
+    await cdp.clickCenter('[data-testid="architecture-diagram"] button[aria-pressed="false"]');
+
+    await cdp.navigate(`${BASE_URL}/resume`);
+    const resumeIdText = await cdp.eval(`document.body.textContent || ""`);
+    assert.match(resumeIdText, /Ringkasan Profesional/);
+    assert.match(resumeIdText, /Pengalaman Profesional/);
+    assert.match(resumeIdText, /Pendidikan/);
+    await cdp.clickCenter('button[aria-label="Switch language to English"]');
+    console.log(
+      "    ✓ Bilingual /projects/[slug], interactive architecture diagram & /resume verified."
+    );
+
+    // 4c. /uses and /status Desktop render
+    await cdp.navigate(`${BASE_URL}/uses`);
+    const usesText = await cdp.eval(`document.body.textContent || ""`);
+    assert.match(usesText, /What I Use Daily/);
+    await cdp.navigate(`${BASE_URL}/status`);
+    const statusText = await cdp.eval(`document.body.textContent || ""`);
+    assert.match(statusText, /System Status/);
+    console.log("    ✓ /uses and /status verified.");
 
     // 5. Mobile 390x844 Layout, Overflow & Careers Accordion DOM trim
     await cdp.setViewport(390, 844, true);

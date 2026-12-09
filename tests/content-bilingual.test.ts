@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { isAutomatedUserAgent, normalizeAnalyticsPath } from "../lib/analytics/paths.ts";
 import {
   CAREER_ID_COPY,
   NDA_ID_COPY,
@@ -49,10 +50,38 @@ test("bilingual seed covers every public project, NDA dossier, and career entry"
 
 test("published engineering notes have valid slugs and H2 section headings for TOC", () => {
   const published = NOTES_SEED.filter((n) => n.status === "published");
-  assert.ok(published.length >= 3, "Expected at least 3 published engineering notes");
+  assert.ok(
+    published.length >= 5,
+    `Expected at least 5 published engineering notes, got ${published.length}`
+  );
   for (const note of published) {
     assert.match(note.slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     const h2Count = (note.contentMd.match(/^##\s+.+$/gm) ?? []).length;
     assert.ok(h2Count >= 3, `Expected >= 3 H2 headings in note "${note.slug}", found ${h2Count}`);
   }
+});
+
+test("first-party analytics path normalizer strictly allowlists public routes and rejects admin/junk", () => {
+  assert.equal(normalizeAnalyticsPath("/"), "/");
+  assert.equal(
+    normalizeAnalyticsPath("/projects/sihris-platform?ref=gh#dossier"),
+    "/projects/sihris-platform"
+  );
+  assert.equal(
+    normalizeAnalyticsPath("/notes/tauri-2-rust-multi-account-desktop-switcher/"),
+    "/notes/tauri-2-rust-multi-account-desktop-switcher"
+  );
+  assert.equal(normalizeAnalyticsPath("/uses"), "/uses");
+  assert.equal(normalizeAnalyticsPath("/status"), "/status");
+  assert.equal(normalizeAnalyticsPath("/admin"), null);
+  assert.equal(normalizeAnalyticsPath("/admin/login"), null);
+  assert.equal(normalizeAnalyticsPath("/wp-login.php"), null);
+  assert.equal(normalizeAnalyticsPath("https://evil.test/"), null);
+
+  assert.equal(isAutomatedUserAgent("Mozilla/5.0 Chrome-Lighthouse"), true);
+  assert.equal(isAutomatedUserAgent("curl/8.7.1"), true);
+  assert.equal(
+    isAutomatedUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"),
+    false
+  );
 });

@@ -7,6 +7,7 @@ import {
 } from "@/components/admin/admin-console";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { getCurrentAdminSession } from "@/lib/auth/session";
+import { getAnalyticsSummary } from "@/lib/analytics/telemetry";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 import type {
   CareerEntry,
@@ -46,6 +47,7 @@ export default async function AdminDashboardPage(): Promise<React.JSX.Element> {
     auditRes,
     userSecurityRes,
     recoveryRes,
+    initialAnalytics,
   ] = await Promise.all([
     pool.query<{ payload: SiteProfile; updated_at: Date }>(
       "SELECT payload, updated_at FROM site_profile WHERE id = 1 LIMIT 1"
@@ -109,6 +111,7 @@ export default async function AdminDashboardPage(): Promise<React.JSX.Element> {
       "SELECT count(*)::text AS cnt FROM admin_recovery_codes WHERE user_id = $1::bigint AND used_at IS NULL",
       [session.userId]
     ),
+    getAnalyticsSummary(30),
   ]);
 
   const profileRow = profileRes.rows[0];
@@ -186,6 +189,7 @@ export default async function AdminDashboardPage(): Promise<React.JSX.Element> {
           initialAuditLogs={initialAuditLogs}
           initialTotpEnabled={Boolean(userSecurityRes.rows[0]?.totp_enabled)}
           initialRecoveryRemaining={Number.parseInt(recoveryRes.rows[0]?.cnt ?? "0", 10) || 0}
+          initialAnalytics={initialAnalytics}
           telegramConfigured={isTelegramConfigured()}
           r2Configured={isR2Configured()}
         />

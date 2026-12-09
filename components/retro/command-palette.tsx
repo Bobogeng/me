@@ -151,7 +151,7 @@ export function CommandPalette({
         code: "ACT-04",
         label: t("palette.openNotes"),
         sublabel: t("palette.openNotesSub"),
-        keywords: "notes blog articles engineering odoo flutter docker writeups",
+        keywords: "notes blog articles engineering odoo flutter docker tauri unity writeups",
         badge: "/notes",
         icon: "doc",
         run: () => {
@@ -160,9 +160,37 @@ export function CommandPalette({
         },
       },
       {
-        id: "act-copy-email",
+        id: "act-uses",
         group: "ACTIONS",
         code: "ACT-05",
+        label: t("palette.openUses"),
+        sublabel: t("palette.openUsesSub"),
+        keywords: "uses hardware workstation editor tools stack docker unity tauri",
+        badge: "/uses",
+        icon: "doc",
+        run: () => {
+          close();
+          router.push("/uses");
+        },
+      },
+      {
+        id: "act-status",
+        group: "ACTIONS",
+        code: "ACT-06",
+        label: t("palette.openStatus"),
+        sublabel: t("palette.openStatusSub"),
+        keywords: "status health uptime postgres r2 backup telemetry live",
+        badge: "/status",
+        icon: "shield",
+        run: () => {
+          close();
+          router.push("/status");
+        },
+      },
+      {
+        id: "act-copy-email",
+        group: "ACTIONS",
+        code: "ACT-07",
         label: copiedEmail ? t("palette.emailCopied") : `${t("palette.copyEmail")} (${email})`,
         sublabel: "Direct comms address",
         keywords: `copy email mailto contact ${email}`,
@@ -181,7 +209,7 @@ export function CommandPalette({
       {
         id: "act-admin",
         group: "ACTIONS",
-        code: "ACT-06",
+        code: "ACT-08",
         label: t("palette.openAdmin"),
         sublabel: t("palette.openAdminSub"),
         keywords: "admin cms dashboard login postgres",

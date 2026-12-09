@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
+import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import type { PortfolioProject } from "@/lib/content/schema";
@@ -26,6 +27,7 @@ function AdjacentCardInner({
   otherPending: boolean;
 }): React.JSX.Element {
   const { pending } = useLinkStatus();
+  const { locale, t } = useLocale();
   const isLoading = pending || optimisticPending;
 
   return (
@@ -52,7 +54,9 @@ function AdjacentCardInner({
                 className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
               />
             )}
-            <span className="text-accent-orange">{isLoading ? "LOADING MODULE..." : label}</span>
+            <span className="text-accent-orange">
+              {isLoading ? t("projects.loadingModule") : label}
+            </span>
           </span>
         }
         headerRight={
@@ -74,7 +78,7 @@ function AdjacentCardInner({
               {item.title}
             </h3>
             <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
-              {item.summary}
+              {pickLocaleText(locale, item.summary, item.summaryId)}
             </p>
           </div>
 
@@ -87,11 +91,11 @@ function AdjacentCardInner({
                   aria-hidden="true"
                   className="bg-accent-orange size-1.5 shrink-0 animate-pulse"
                 />
-                <span>Loading...</span>
+                <span>{t("projects.loading")}</span>
               </span>
             ) : (
               <span className="text-accent-orange inline-flex shrink-0 items-center gap-1">
-                <span>Open dossier</span>
+                <span>{t("projectDetail.openDossier")}</span>
                 <RetroArrowUpRight className="size-3.5" />
               </span>
             )}
@@ -115,6 +119,7 @@ export function AdjacentProjectsNav({
 }: AdjacentProjectsNavProps): React.JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useLocale();
   const [clickedState, setClickedState] = useState<{ fromPath: string; slug: string } | null>(null);
 
   const activeClickedSlug =
@@ -137,17 +142,17 @@ export function AdjacentProjectsNav({
   }, [activeClickedSlug]);
 
   const cards = [
-    { label: "← PREVIOUS MODULE", item: previous, driftX: -10, delay: 220 },
-    { label: "NEXT MODULE →", item: next, driftX: 10, delay: 320 },
+    { key: "prev", label: t("projectDetail.prevModule"), item: previous, driftX: -10, delay: 220 },
+    { key: "next", label: t("projectDetail.nextModule"), item: next, driftX: 10, delay: 320 },
   ] as const;
 
   return (
     <nav aria-label="Adjacent projects" className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      {cards.map(({ label, item, driftX, delay }) => {
+      {cards.map(({ key, label, item, driftX, delay }) => {
         const isOptimistic = activeClickedSlug === item.slug;
         const otherPending = activeClickedSlug !== null && activeClickedSlug !== item.slug;
         return (
-          <ScrollReveal key={label} variant="chassis-drop" delay={delay} driftX={driftX}>
+          <ScrollReveal key={key} variant="chassis-drop" delay={delay} driftX={driftX}>
             <Link
               href={`/projects/${item.slug}`}
               prefetch={true}

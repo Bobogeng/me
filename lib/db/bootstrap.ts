@@ -138,6 +138,16 @@ CREATE TABLE IF NOT EXISTS notes (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS notes_status_published_idx ON notes (status, published_at DESC);
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+  day date NOT NULL DEFAULT CURRENT_DATE,
+  event_type text NOT NULL CHECK (event_type IN ('pageview', 'cv_download', 'inquiry_submit', 'cta_click')),
+  path text NOT NULL,
+  count integer NOT NULL DEFAULT 1,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (day, event_type, path)
+);
+CREATE INDEX IF NOT EXISTS analytics_events_day_idx ON analytics_events (day DESC);
 `;
 
 async function runBootstrap(): Promise<void> {
@@ -223,31 +233,26 @@ async function runBootstrap(): Promise<void> {
       }
     }
 
-    // Seed notes if empty
-    const noteCount = await client.query<{ cnt: string }>(
-      "SELECT count(*)::text AS cnt FROM notes"
-    );
-    if (noteCount.rows[0]?.cnt === "0") {
-      for (const note of NOTES_SEED) {
-        await client.query(
-          `INSERT INTO notes (id, slug, title, excerpt, category, tags, content_md, reading_minutes, status, published_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10::timestamptz, $11::timestamptz)
-           ON CONFLICT (id) DO NOTHING`,
-          [
-            note.id,
-            note.slug,
-            note.title,
-            note.excerpt,
-            note.category,
-            JSON.stringify(note.tags),
-            note.contentMd,
-            note.readingMinutes,
-            note.status,
-            note.publishedAt,
-            note.updatedAt,
-          ]
-        );
-      }
+    // Ensure all built-in seed notes exist (idempotent: never overwrites edited notes)
+    for (const note of NOTES_SEED) {
+      await client.query(
+        `INSERT INTO notes (id, slug, title, excerpt, category, tags, content_md, reading_minutes, status, published_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10::timestamptz, $11::timestamptz)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          note.id,
+          note.slug,
+          note.title,
+          note.excerpt,
+          note.category,
+          JSON.stringify(note.tags),
+          note.contentMd,
+          note.readingMinutes,
+          note.status,
+          note.publishedAt,
+          note.updatedAt,
+        ]
+      );
     }
 
     // Bootstrap initial admin user if table is empty and env credentials are provided

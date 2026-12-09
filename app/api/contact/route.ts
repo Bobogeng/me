@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAnalyticsEvent } from "@/lib/analytics/telemetry";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool } from "@/lib/db/pool";
 import { sendTelegramInquiryAlert } from "@/lib/notifications/telegram";
@@ -113,6 +114,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const row = inserted.rows[0];
   const ticketId = `INQ-${String(row?.id ?? "1").padStart(4, "0")}`;
+
+  void recordAnalyticsEvent("inquiry_submit", "/api/contact");
 
   // Direct real-time Telegram Bot alert (non-blocking)
   void sendTelegramInquiryAlert({

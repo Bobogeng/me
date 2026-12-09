@@ -308,10 +308,14 @@ async function queryPublishedNotes(): Promise<EngineeringNote[]> {
   }
 }
 
-const getCachedPublishedNotes = unstable_cache(queryPublishedNotes, ["portfolio-published-notes"], {
-  tags: [CONTENT_CACHE_TAGS.notes],
-  revalidate: CACHE_REVALIDATE_SECONDS,
-});
+const getCachedPublishedNotes = unstable_cache(
+  queryPublishedNotes,
+  ["portfolio-published-notes-v2"],
+  {
+    tags: [CONTENT_CACHE_TAGS.notes],
+    revalidate: CACHE_REVALIDATE_SECONDS,
+  }
+);
 
 export async function getPublishedNotes(): Promise<EngineeringNote[]> {
   return getCachedPublishedNotes();

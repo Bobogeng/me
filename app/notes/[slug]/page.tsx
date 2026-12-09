@@ -9,9 +9,11 @@ import {
   NoteShareBar,
   NoteTableOfContents,
 } from "@/components/notes/note-reading-chrome";
+import { ArchitectureDiagram } from "@/components/retro/architecture-diagram";
 import { extractMarkdownHeadings, MarkdownArticle } from "@/components/retro/markdown-article";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
+import { hasArchitectureBlueprint } from "@/lib/content/architecture-blueprints";
 import {
   getAllNoteSlugs,
   getNoteBySlug,
@@ -178,6 +180,12 @@ export default async function NoteDetailPage({
         <article className="mx-auto max-w-3xl">
           <NoteTableOfContents headings={headings} />
           <MarkdownArticle content={note.contentMd} />
+
+          {hasArchitectureBlueprint(note.slug) ? (
+            <div className="mt-12">
+              <ArchitectureDiagram slug={note.slug} />
+            </div>
+          ) : null}
 
           {/* Author & Project Brief Callout */}
           <div className="mt-12">

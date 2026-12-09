@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
-import { T } from "@/components/i18n/locale-provider";
+import { BiText, T } from "@/components/i18n/locale-provider";
 import { ResumeActions } from "@/components/retro/resume-actions";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
@@ -58,7 +58,7 @@ function ResumeSectionHeading({
   meta,
 }: {
   index: string;
-  title: string;
+  title: React.ReactNode;
   meta?: string;
 }): React.JSX.Element {
   return (
@@ -133,7 +133,9 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
                     aria-hidden="true"
                     className="bg-status-positive size-1.5 shrink-0 rounded-full"
                   />
-                  <span>{profile.availabilityLabel}</span>
+                  <span>
+                    <BiText en={profile.availabilityLabel} id={profile.availabilityLabelId} />
+                  </span>
                 </span>
                 <span className="text-muted-foreground tabular-nums">
                   ATS-CLEAN A4 · {String(careers.length).padStart(2, "0")} ROLES
@@ -230,13 +232,17 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
           {/* 01 // Professional Summary */}
           <section aria-labelledby="resume-summary">
             <div id="resume-summary">
-              <ResumeSectionHeading index="01" title="Professional Summary" meta="OVERVIEW" />
+              <ResumeSectionHeading
+                index="01"
+                title={<T k="resume.summaryTitle" />}
+                meta="OVERVIEW"
+              />
             </div>
             <p className="text-foreground text-base leading-relaxed font-medium sm:text-[17px] print:text-[9pt] print:leading-snug print:font-normal">
-              {profile.aboutLead}
+              <BiText en={profile.aboutLead} id={profile.aboutLeadId} />
             </p>
             <p className="text-text-secondary mt-3 text-[15px] leading-7 print:mt-1.5 print:text-[8.8pt] print:leading-snug">
-              {profile.aboutParagraphs[0]}
+              <BiText en={profile.aboutParagraphs[0] ?? ""} id={profile.aboutParagraphsId?.[0]} />
             </p>
           </section>
 
@@ -245,7 +251,7 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             <div id="resume-skills">
               <ResumeSectionHeading
                 index="02"
-                title="Core Technical Skills"
+                title={<T k="resume.skillsTitle" />}
                 meta="04 DISCIPLINES"
               />
             </div>
@@ -288,7 +294,7 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             <div id="resume-experience">
               <ResumeSectionHeading
                 index="03"
-                title="Professional Experience"
+                title={<T k="resume.experienceTitle" />}
                 meta={`${String(careers.length).padStart(2, "0")} ROLES · 2021—2026`}
               />
             </div>
@@ -329,7 +335,7 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             <div id="resume-projects">
               <ResumeSectionHeading
                 index="04"
-                title="Selected Production Systems"
+                title={<T k="resume.projectsTitle" />}
                 meta="05 FLAGSHIP + 04 NDA"
               />
             </div>
@@ -367,7 +373,7 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
                     </div>
 
                     <p className="text-text-secondary mt-2 text-sm leading-6 print:mt-1 print:text-[8.4pt] print:leading-snug">
-                      {project.summary}
+                      <BiText en={project.summary} id={project.summaryId} />
                     </p>
 
                     <div className="mt-3 flex flex-wrap items-center gap-1.5 print:mt-1">
@@ -388,13 +394,12 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
               <div className="resume-entry resume-nda-callout border-accent-orange bg-surface-deep/75 border-l-2 px-4 py-3.5 text-sm leading-6 print:py-2 print:text-[8.2pt] print:leading-snug">
                 <p className="text-text-secondary">
                   <strong className="text-foreground font-semibold">
-                    Additional Enterprise NDA Deliveries ({confidentialProjects.length} Systems):
+                    <T k="resume.ndaPrefix" /> ({confidentialProjects.length}):
                   </strong>{" "}
                   {confidentialProjects
                     .map((item) => `${item.title} (${item.sector}, ${item.year})`)
                     .join(" · ")}
-                  . Full portfolio archive ({projects.length} showcase +{" "}
-                  {confidentialProjects.length} NDA) available at{" "}
+                  . <T k="resume.archiveNote" />{" "}
                   <Link
                     href="/#projects"
                     className="text-accent-orange underline-offset-4 hover:underline"
@@ -410,7 +415,11 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
           {/* 05 // Education */}
           <section aria-labelledby="resume-education">
             <div id="resume-education">
-              <ResumeSectionHeading index="05" title="Education" meta="ACADEMIC RECORD" />
+              <ResumeSectionHeading
+                index="05"
+                title={<T k="resume.educationTitle" />}
+                meta="ACADEMIC RECORD"
+              />
             </div>
 
             <div className="divide-border divide-y print:space-y-1.5 print:divide-y-0">
@@ -441,7 +450,7 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             <div id="resume-credentials">
               <ResumeSectionHeading
                 index="06"
-                title="Certifications & Honors"
+                title={<T k="resume.credentialsTitle" />}
                 meta={`${String(profile.credentials.length).padStart(2, "0")} VERIFIED`}
               />
             </div>

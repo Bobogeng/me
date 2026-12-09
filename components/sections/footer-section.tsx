@@ -152,6 +152,22 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
                 <span>{t("footer.openNotes")}</span>
                 <RetroArrowUpRight className="size-3.5" />
               </Link>
+
+              <Link
+                href="/uses"
+                className="text-muted-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex w-fit items-center gap-1.5 rounded-sm font-mono text-xs transition-colors duration-150 outline-none focus-visible:ring-2"
+              >
+                <span>{t("footer.openUses")}</span>
+                <RetroArrowUpRight className="size-3.5" />
+              </Link>
+
+              <Link
+                href="/status"
+                className="text-muted-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex w-fit items-center gap-1.5 rounded-sm font-mono text-xs transition-colors duration-150 outline-none focus-visible:ring-2"
+              >
+                <span>{t("footer.openStatus")}</span>
+                <RetroArrowUpRight className="size-3.5" />
+              </Link>
             </div>
           </div>
         </ScrollReveal>

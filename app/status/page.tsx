@@ -1,0 +1,286 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
+import { BiText } from "@/components/i18n/locale-provider";
+import { RetroPanel } from "@/components/retro/retro-panel";
+import { SectionFrame } from "@/components/retro/section-frame";
+import { SITE_NAME } from "@/lib/seo";
+import { collectSystemStatus } from "@/lib/status/health";
+import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "System Status",
+  description:
+    "Live self-hosted infrastructure telemetry for bobogeng.com — PostgreSQL 16 database latency, Cloudflare R2 media delivery, automated off-site backups, and restore drill status.",
+  alternates: { canonical: "/status" },
+  openGraph: {
+    title: `System Status — ${SITE_NAME}`,
+    description:
+      "Live health telemetry for bobogeng.com: PostgreSQL 16, Cloudflare R2 media, off-site R2 database backups, and Telegram ops alerting.",
+    url: "/status",
+    siteName: SITE_NAME,
+    type: "website",
+  },
+};
+
+function formatUptime(seconds: number): string {
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  if (days > 0) return `${days}d ${hours}h ${mins}m`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${mins}m`;
+}
+
+function formatBytes(bytes: number | null): string {
+  if (!bytes || bytes <= 0) return "—";
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${Math.round(bytes / 1024)} KB`;
+}
+
+function StatusBadge({ status }: { status: string }): React.JSX.Element {
+  const isOk = status === "operational";
+  const isWarn = status === "fallback" || status === "unverified" || status === "unconfigured";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10.5px] uppercase",
+        isOk
+          ? "border-status-positive/45 bg-status-positive/10 text-status-positive"
+          : isWarn
+            ? "border-accent-orange/45 bg-accent-orange/10 text-accent-orange"
+            : "border-destructive/50 bg-destructive/10 text-destructive"
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0",
+          isOk ? "bg-status-positive" : isWarn ? "bg-accent-orange" : "bg-destructive"
+        )}
+      />
+      <span>{status}</span>
+    </span>
+  );
+}
+
+export default async function StatusPage(): Promise<React.JSX.Element> {
+  const report = await collectSystemStatus();
+  const checkedDisplay = new Date(report.checkedAt).toISOString().replace("T", " ").slice(0, 19);
+
+  return (
+    <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
+      <SectionFrame
+        surfaceClassName="bg-background"
+        marksBottom
+        borderBottom
+        outerClassName="pt-16"
+        innerClassName="relative flex flex-col"
+      >
+        <div className="border-border bg-surface-deep/95 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2.5 font-mono text-xs sm:px-10">
+          <Link
+            href="/"
+            className="text-text-secondary hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-2 rounded-sm transition-colors outline-none focus-visible:ring-2"
+          >
+            <span aria-hidden="true" className="text-accent-orange">
+              ←
+            </span>
+            <BiText en="BACK TO PORTFOLIO" id="KEMBALI KE PORTOFOLIO" />
+          </Link>
+          <div className="flex items-center gap-3">
+            <span className="text-muted-foreground text-[11px] uppercase tabular-nums">
+              SYS-STATUS {"// LIVE TELEMETRY"}
+            </span>
+            <a
+              href="/api/status"
+              className="border-border-strong bg-background text-text-secondary hover:border-accent-orange hover:text-accent-orange inline-flex items-center gap-1 border px-2 py-0.5 text-[10.5px] uppercase transition-colors"
+            >
+              <span>JSON</span>
+              <RetroArrowUpRight className="size-3" />
+            </a>
+          </div>
+        </div>
+
+        <header className="px-6 py-12 sm:px-10 sm:py-14">
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase">
+            <StatusBadge status={report.ok ? "operational" : "degraded"} />
+            <span className="text-muted-foreground tabular-nums">CHECKED {checkedDisplay} UTC</span>
+          </div>
+
+          <h1 className="font-display text-foreground mt-4 text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
+            <BiText en="System Status" id="Status Sistem" />
+          </h1>
+
+          <p className="text-text-secondary mt-3 max-w-2xl text-[15px] leading-7">
+            <BiText
+              en="Live health probes across bobogeng.com's self-hosted Docker stack — internal PostgreSQL 16 database, Cloudflare R2 media delivery, automated off-site R2 backups, and weekly restore-drill verification."
+              id="Pemantauan kesehatan langsung infrastruktur self-hosted bobogeng.com — database internal PostgreSQL 16, CDN media Cloudflare R2, backup off-site R2 otomatis, dan uji pemulihan berkala."
+            />
+          </p>
+        </header>
+      </SectionFrame>
+
+      <SectionFrame
+        surfaceClassName="bg-background"
+        borderBottom
+        innerClassName="px-6 py-12 sm:px-10 sm:py-14"
+      >
+        <div className="space-y-8">
+          {/* 4 Live Service Modules */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <RetroPanel
+              chamfer="sm"
+              headerLeft={
+                <>
+                  <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+                  <span>SVC-01 {"// POSTGRESQL 16"}</span>
+                </>
+              }
+              headerRight={<StatusBadge status={report.services.database.status} />}
+              showVents={false}
+            >
+              <dl className="divide-border divide-y p-5 font-mono text-xs">
+                <div className="flex items-center justify-between py-2 first:pt-0">
+                  <dt className="text-muted-foreground uppercase">Engine</dt>
+                  <dd className="text-foreground">{report.services.database.engine}</dd>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <dt className="text-muted-foreground uppercase">Ping Latency</dt>
+                  <dd className="text-accent-orange tabular-nums">
+                    {report.services.database.latencyMs !== null
+                      ? `${report.services.database.latencyMs} ms`
+                      : "Static Seed Mode"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2 last:pb-0">
+                  <dt className="text-muted-foreground uppercase">Network Isolation</dt>
+                  <dd className="text-foreground">Private Bridge (Port 5432 Closed)</dd>
+                </div>
+              </dl>
+            </RetroPanel>
+
+            <RetroPanel
+              chamfer="sm"
+              headerLeft={
+                <>
+                  <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+                  <span>SVC-02 {"// CLOUDFLARE R2 MEDIA"}</span>
+                </>
+              }
+              headerRight={<StatusBadge status={report.services.r2Media.status} />}
+              showVents={false}
+            >
+              <dl className="divide-border divide-y p-5 font-mono text-xs">
+                <div className="flex items-center justify-between py-2 first:pt-0">
+                  <dt className="text-muted-foreground uppercase">Edge Host</dt>
+                  <dd className="text-foreground">{report.services.r2Media.publicHost}</dd>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <dt className="text-muted-foreground uppercase">Pipeline</dt>
+                  <dd className="text-foreground">Sharp Auto-WebP + OG JPG</dd>
+                </div>
+                <div className="flex items-center justify-between py-2 last:pb-0">
+                  <dt className="text-muted-foreground uppercase">Edge Security</dt>
+                  <dd className="text-foreground">Cloudflare SSL + Bot Fight Mode</dd>
+                </div>
+              </dl>
+            </RetroPanel>
+
+            <RetroPanel
+              chamfer="sm"
+              headerLeft={
+                <>
+                  <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                  <span>SVC-03 {"// OFF-SITE R2 BACKUPS"}</span>
+                </>
+              }
+              headerRight={<StatusBadge status={report.services.offSiteBackup.status} />}
+              showVents={false}
+            >
+              <dl className="divide-border divide-y p-5 font-mono text-xs">
+                <div className="flex items-center justify-between gap-4 py-2 first:pt-0">
+                  <dt className="text-muted-foreground shrink-0 uppercase">Latest Snapshot</dt>
+                  <dd className="text-foreground truncate tabular-nums">
+                    {report.services.offSiteBackup.latestSnapshot ?? "Scheduled via VPS"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <dt className="text-muted-foreground uppercase">Snapshot Size</dt>
+                  <dd className="text-foreground tabular-nums">
+                    {formatBytes(report.services.offSiteBackup.latestSnapshotBytes)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-2 last:pb-0">
+                  <dt className="text-muted-foreground shrink-0 uppercase">Last Restore Drill</dt>
+                  <dd
+                    className={cn(
+                      "truncate tabular-nums",
+                      report.services.offSiteBackup.restoreDrill?.ok
+                        ? "text-status-positive"
+                        : "text-text-secondary"
+                    )}
+                  >
+                    {report.services.offSiteBackup.restoreDrill
+                      ? `${report.services.offSiteBackup.restoreDrill.ok ? "VERIFIED" : "FAILED"} · ${report.services.offSiteBackup.restoreDrill.checkedAt.slice(0, 10)}`
+                      : "Weekly Sunday 04:00 UTC+7"}
+                  </dd>
+                </div>
+              </dl>
+            </RetroPanel>
+
+            <RetroPanel
+              chamfer="sm"
+              headerLeft={
+                <>
+                  <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                  <span>SVC-04 {"// RUNTIME & OPS ALERTS"}</span>
+                </>
+              }
+              headerRight={<StatusBadge status={report.services.alerting.status} />}
+              showVents={false}
+            >
+              <dl className="divide-border divide-y p-5 font-mono text-xs">
+                <div className="flex items-center justify-between py-2 first:pt-0">
+                  <dt className="text-muted-foreground uppercase">Runtime</dt>
+                  <dd className="text-foreground tabular-nums">
+                    Next.js 16 Standalone · Node {report.runtime.nodeVersion}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <dt className="text-muted-foreground uppercase">Container Uptime</dt>
+                  <dd className="text-accent-orange tabular-nums">
+                    {formatUptime(report.runtime.uptimeSeconds)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2 last:pb-0">
+                  <dt className="text-muted-foreground uppercase">Alert Channel</dt>
+                  <dd className="text-foreground">{report.services.alerting.channel}</dd>
+                </div>
+              </dl>
+            </RetroPanel>
+          </div>
+
+          {/* Indexed Content Catalog Counters */}
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {[
+              { code: "CAT-01", label: "Public Projects", val: report.catalog.projects },
+              { code: "CAT-02", label: "NDA Dossiers", val: report.catalog.ndaSystems },
+              { code: "CAT-03", label: "Career Roles", val: report.catalog.careers },
+              { code: "CAT-04", label: "Engineering Notes", val: report.catalog.notes },
+            ].map((item) => (
+              <div key={item.code} className="border-border bg-card border p-4">
+                <p className="text-muted-foreground font-mono text-[10px] uppercase">{item.code}</p>
+                <p className="font-display text-foreground mt-2 text-3xl font-semibold tabular-nums">
+                  {String(item.val).padStart(2, "0")}
+                </p>
+                <p className="text-text-secondary mt-1 font-mono text-xs">{item.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </SectionFrame>
+    </main>
+  );
+}

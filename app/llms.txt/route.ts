@@ -23,6 +23,8 @@ export async function GET(): Promise<NextResponse> {
     `- Engineering Notes: ${SITE_URL}/notes`,
     `- Engineering Notes RSS: ${SITE_URL}/rss.xml`,
     `- Interactive / Printable Resume: ${SITE_URL}/resume`,
+    `- Workstation & Toolchain (/uses): ${SITE_URL}/uses`,
+    `- Live System Status (/status): ${SITE_URL}/status`,
     `- Direct Live ATS CV PDF: ${SITE_URL}${CV_PDF_PATH}`,
     `- Email: mailto:${profile.email}`,
     ...profile.socials

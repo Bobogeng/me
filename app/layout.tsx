@@ -8,6 +8,7 @@ import { CrtBootLoader } from "@/components/retro/crt-boot-loader";
 import { CrtOverlay } from "@/components/retro/crt-overlay";
 import { GlobalModals } from "@/components/retro/global-modals";
 import { RetroCursorLoader } from "@/components/retro/retro-cursor-loader";
+import { TelemetryBeacon } from "@/components/retro/telemetry-beacon";
 import { getPortfolioContent, getPublishedNotes } from "@/lib/content/repository";
 import {
   SITE_DESCRIPTION,
@@ -149,6 +150,7 @@ export default async function RootLayout({
         <RetroCursorLoader />
         <CrtOverlay />
         <ConsoleTrademark />
+        <TelemetryBeacon />
         <Navbar />
         <GlobalModals
           email={profile.email}
