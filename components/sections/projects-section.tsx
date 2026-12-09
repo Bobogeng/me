@@ -652,7 +652,7 @@ export function ProjectsSection({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
           <RetroSelect
             value={sortMode}
             onValueChange={(v) => table.setSort(v, "asc")}
@@ -660,7 +660,8 @@ export function ProjectsSection({
             searchable={false}
             menuTitle="PROJECTS // SORT"
             ariaLabel="Sort projects"
-            triggerClassName="h-9 w-44 text-xs"
+            className="flex-1 sm:flex-initial"
+            triggerClassName="h-9 w-full sm:w-44 text-xs"
           />
 
           {hasCustomFilter ? (

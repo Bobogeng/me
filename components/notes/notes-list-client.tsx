@@ -165,7 +165,7 @@ export function NotesListClient({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
           {tagOptions.length > 2 ? (
             <RetroSelect
               value={selectedTag}
@@ -174,7 +174,7 @@ export function NotesListClient({
               clearable
               menuTitle="NOTES // TAG FILTER"
               ariaLabel="Filter notes by tag"
-              triggerClassName="w-44"
+              triggerClassName="w-full sm:w-44"
             />
           ) : null}
 
@@ -185,14 +185,14 @@ export function NotesListClient({
             searchable={false}
             menuTitle="NOTES // SORT ORDER"
             ariaLabel="Sort engineering notes"
-            triggerClassName="w-44"
+            triggerClassName="w-full sm:w-44"
           />
 
           {hasActiveFilters ? (
             <button
               type="button"
               onClick={table.resetAll}
-              className="border-border bg-card text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-10 cursor-pointer items-center gap-1.5 border px-3 font-mono text-xs uppercase transition-colors"
+              className="border-border bg-card text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 border px-3 font-mono text-xs uppercase transition-colors"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
               <span>{locale === "id" ? "Reset" : "Reset"}</span>

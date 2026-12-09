@@ -59,7 +59,7 @@ export default async function NotesPage(): Promise<React.JSX.Element> {
             </span>
             <a
               href="/rss.xml"
-              className="border-border-strong bg-background text-text-secondary hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10.5px] uppercase transition-colors outline-none focus-visible:ring-2"
+              className="border-border-strong bg-background text-text-secondary hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex shrink-0 items-center gap-1.5 border px-2 py-0.5 text-[10.5px] whitespace-nowrap uppercase transition-colors outline-none focus-visible:ring-2"
             >
               <span aria-hidden="true" className="text-accent-orange">
                 ◈

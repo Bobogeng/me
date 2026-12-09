@@ -216,7 +216,7 @@ export function RetroCombobox({
                   : `${matchedCount} ${matchedCount === 1 ? "option" : "options"} available`}
               </Combobox.Status>
 
-              <Combobox.Empty className="text-muted-foreground px-3 py-5 text-center font-mono text-xs">
+              <Combobox.Empty className="text-muted-foreground px-3 py-5 text-center font-mono text-xs empty:hidden">
                 {emptyText}
               </Combobox.Empty>
 
@@ -483,7 +483,7 @@ export function RetroMultiCombobox({
                   : `${matchedCount} ${matchedCount === 1 ? "option" : "options"} available`}
               </Combobox.Status>
 
-              <Combobox.Empty className="text-muted-foreground px-3 py-4 text-center font-mono text-xs">
+              <Combobox.Empty className="text-muted-foreground px-3 py-4 text-center font-mono text-xs empty:hidden">
                 {emptyText}
               </Combobox.Empty>
 
