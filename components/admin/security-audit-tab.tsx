@@ -1,0 +1,740 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import type { AdminAuditLogItem, ShowToastFn } from "@/components/admin/admin-types";
+import {
+  RetroArrowUpRight,
+  RetroSendIcon,
+  RetroShieldIcon,
+} from "@/components/icons/retro-ui-icons";
+import { RetroButton } from "@/components/retro/retro-button";
+import {
+  RetroDataTable,
+  type ActiveFilterChip,
+  type RetroTableColumn,
+} from "@/components/retro/retro-data-table";
+import {
+  RetroInput,
+  RetroOtpInput,
+  RetroSelect,
+  type RetroSelectOption,
+} from "@/components/retro/retro-form-controls";
+import {
+  checkHibpPwned,
+  evaluatePasswordPolicy,
+  generateStrongPassword,
+  type HibpCheckResult,
+} from "@/lib/auth/password-policy";
+import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
+import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
+import { cn } from "@/lib/utils";
+
+const AUDIT_TABLE_DEFAULTS: TableQueryDefaults = {
+  defaultSort: "createdAt",
+  defaultDir: "desc",
+  defaultSize: 10,
+  allowedSizes: [5, 10, 20, 50],
+  filterKeys: ["entity", "action"],
+};
+
+export function SecurityAuditTab({
+  actorEmail,
+  fullName,
+  auditLogs,
+  totpEnabled,
+  onTotpEnabledChange,
+  initialRecoveryRemaining,
+  telegramConfigured,
+  r2Configured,
+  showToast,
+}: {
+  actorEmail: string;
+  fullName: string;
+  auditLogs: readonly AdminAuditLogItem[];
+  totpEnabled: boolean;
+  onTotpEnabledChange: (enabled: boolean) => void;
+  initialRecoveryRemaining: number;
+  telegramConfigured: boolean;
+  r2Configured: boolean;
+  showToast: ShowToastFn;
+}): React.JSX.Element {
+  const [testingAlert, setTestingAlert] = useState(false);
+
+  const [recoveryRemaining, setRecoveryRemaining] = useState(initialRecoveryRemaining);
+  const [totpSetup, setTotpSetup] = useState<{ secret: string; qrSvg: string } | null>(null);
+  const [totpVerifyCode, setTotpVerifyCode] = useState("");
+  const [freshRecoveryCodes, setFreshRecoveryCodes] = useState<string[] | null>(null);
+  const [totpActionPw, setTotpActionPw] = useState("");
+  const [totpBusy, setTotpBusy] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [hibpRecord, setHibpRecord] = useState<{
+    password: string;
+    result: HibpCheckResult;
+  } | null>(null);
+  const [rotatingPw, setRotatingPw] = useState(false);
+
+  const pwEval = useMemo(
+    () => evaluatePasswordPolicy(newPassword, { email: actorEmail, name: fullName }),
+    [actorEmail, fullName, newPassword]
+  );
+
+  const hibpState = hibpRecord && hibpRecord.password === newPassword ? hibpRecord.result : null;
+  const hibpChecking = Boolean(newPassword && pwEval.valid && !hibpState);
+
+  useEffect(() => {
+    if (!newPassword || !pwEval.valid) return;
+    let cancelled = false;
+    const targetPassword = newPassword;
+    const timer = window.setTimeout(async () => {
+      const result = await checkHibpPwned(targetPassword);
+      if (!cancelled) setHibpRecord({ password: targetPassword, result });
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [newPassword, pwEval.valid]);
+
+  // Audit Logs Data Table synced with URL params
+  const auditTable = useUrlTableState(AUDIT_TABLE_DEFAULTS);
+
+  const entityOptions = useMemo<RetroSelectOption[]>(() => {
+    const uniq = Array.from(new Set(auditLogs.map((l) => l.entityType).filter(Boolean))).sort();
+    return [{ value: "", label: "All entities" }, ...uniq.map((e) => ({ value: e, label: e }))];
+  }, [auditLogs]);
+
+  const actionOptions = useMemo<RetroSelectOption[]>(() => {
+    const uniq = Array.from(new Set(auditLogs.map((l) => l.action).filter(Boolean))).sort();
+    return [{ value: "", label: "All actions" }, ...uniq.map((a) => ({ value: a, label: a }))];
+  }, [auditLogs]);
+
+  const auditResult = useMemo(
+    () =>
+      applyTableQuery(auditLogs, auditTable.state, {
+        searchAccessor: (log) =>
+          `${log.action} ${log.entityType} ${log.entityId} ${log.actorEmail}`,
+        filterPredicates: {
+          entity: (log, v) => log.entityType === v,
+          action: (log, v) => log.action === v,
+        },
+        sortAccessors: {
+          createdAt: (log) => new Date(log.createdAt).getTime(),
+          action: (log) => log.action,
+          entityType: (log) => `${log.entityType}:${log.entityId}`,
+          actorEmail: (log) => log.actorEmail,
+        },
+      }),
+    [auditLogs, auditTable.state]
+  );
+
+  const activeAuditFilters: ActiveFilterChip[] = [];
+  if (auditTable.state.filters.entity) {
+    activeAuditFilters.push({
+      key: "entity",
+      label: `ENTITY: ${auditTable.state.filters.entity}`,
+      onClear: () => auditTable.clearFilter("entity"),
+    });
+  }
+  if (auditTable.state.filters.action) {
+    activeAuditFilters.push({
+      key: "action",
+      label: `ACTION: ${auditTable.state.filters.action}`,
+      onClear: () => auditTable.clearFilter("action"),
+    });
+  }
+
+  const auditColumns: readonly RetroTableColumn<AdminAuditLogItem>[] = [
+    {
+      id: "createdAt",
+      header: "Timestamp",
+      sortable: true,
+      renderCell: (log) => (
+        <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+          {new Date(log.createdAt).toLocaleString()}
+        </span>
+      ),
+    },
+    {
+      id: "action",
+      header: "Action",
+      sortable: true,
+      renderCell: (log) => (
+        <span className="text-foreground font-mono text-xs font-semibold">{log.action}</span>
+      ),
+    },
+    {
+      id: "entityType",
+      header: "Entity Target",
+      sortable: true,
+      renderCell: (log) => (
+        <span className="text-text-secondary font-mono text-xs">
+          <span className="text-accent-orange">{log.entityType}</span>:{log.entityId}
+        </span>
+      ),
+    },
+    {
+      id: "actorEmail",
+      header: "Operator",
+      sortable: true,
+      hideOnMobile: true,
+      renderCell: (log) => (
+        <span className="text-muted-foreground font-mono text-[11px]">{log.actorEmail}</span>
+      ),
+    },
+  ];
+
+  const handleTestTelegram = async (): Promise<void> => {
+    setTestingAlert(true);
+    try {
+      const res = await fetch("/api/admin/alerts/test", { method: "POST" });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        showToast("err", data.error ?? "Test alert failed.");
+        return;
+      }
+      showToast("ok", "Test Telegram notification delivered.");
+    } finally {
+      setTestingAlert(false);
+    }
+  };
+
+  const handleStartTotpSetup = async (): Promise<void> => {
+    setTotpBusy(true);
+    try {
+      const res = await fetch("/api/admin/auth/totp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setup" }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        secret?: string;
+        qrSvg?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.secret || !data.qrSvg) {
+        showToast("err", data.error ?? "Could not initialize 2FA setup.");
+        return;
+      }
+      setTotpSetup({ secret: data.secret, qrSvg: data.qrSvg });
+      setTotpVerifyCode("");
+      setFreshRecoveryCodes(null);
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleEnableTotp = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    setTotpBusy(true);
+    try {
+      const res = await fetch("/api/admin/auth/totp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "enable", code: totpVerifyCode }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        recoveryCodes?: string[];
+        error?: string;
+      };
+      if (!res.ok || !data.recoveryCodes) {
+        showToast("err", data.error ?? "Code verification failed.");
+        return;
+      }
+      onTotpEnabledChange(true);
+      setTotpSetup(null);
+      setFreshRecoveryCodes(data.recoveryCodes);
+      setRecoveryRemaining(data.recoveryCodes.length);
+      showToast("ok", "TOTP 2FA enabled! Save your 8 single-use recovery codes below.");
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleTotpProtectedAction = async (
+    action: "disable" | "regenerate-codes"
+  ): Promise<void> => {
+    if (!totpActionPw) {
+      showToast("err", "Enter your current passphrase to confirm.");
+      return;
+    }
+    setTotpBusy(true);
+    try {
+      const res = await fetch("/api/admin/auth/totp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, currentPassword: totpActionPw }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        recoveryCodes?: string[];
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error ?? "Action failed.");
+        return;
+      }
+      setTotpActionPw("");
+      if (action === "disable") {
+        onTotpEnabledChange(false);
+        setRecoveryRemaining(0);
+        setFreshRecoveryCodes(null);
+        showToast("ok", "TOTP 2FA disabled.");
+      } else if (data.recoveryCodes) {
+        setFreshRecoveryCodes(data.recoveryCodes);
+        setRecoveryRemaining(data.recoveryCodes.length);
+        showToast("ok", "8 fresh single-use recovery codes issued.");
+      }
+    } finally {
+      setTotpBusy(false);
+    }
+  };
+
+  const handleRotatePassword = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!pwEval.valid || hibpState?.status === "pwned") {
+      showToast("err", "Resolve all password policy and breach checks before rotating.");
+      return;
+    }
+    setRotatingPw(true);
+    try {
+      const res = await fetch("/api/admin/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        showToast("err", data.error ?? "Password rotation failed.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setHibpRecord(null);
+      showToast("ok", "Operator passphrase rotated; all other sessions revoked.");
+    } finally {
+      setRotatingPw(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Ops & Telegram Alerting Bar */}
+      <div className="border-border bg-card flex flex-col justify-between gap-4 border p-5 sm:flex-row sm:items-center">
+        <div>
+          <p className="text-accent-orange font-mono text-xs uppercase">
+            OPS TELEMETRY // ALERTS &amp; LIVE CV
+          </p>
+          <p className="text-text-secondary mt-1.5 font-mono text-xs">
+            Telegram Bot:{" "}
+            <span className={telegramConfigured ? "text-status-positive" : "text-accent-orange"}>
+              {telegramConfigured ? "CONFIGURED" : "AWAITING TELEGRAM_BOT_TOKEN IN VPS .ENV"}
+            </span>{" "}
+            · R2 Media:{" "}
+            <span className={r2Configured ? "text-status-positive" : "text-text-secondary"}>
+              {r2Configured ? "ACTIVE (media.bobogeng.com)" : "LOCAL FALLBACK"}
+            </span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <RetroButton
+            type="button"
+            variant="secondary"
+            size="md"
+            disabled={testingAlert}
+            onClick={handleTestTelegram}
+          >
+            <RetroSendIcon className="size-4" />
+            <span>{testingAlert ? "Sending..." : "Send Test Telegram Alert"}</span>
+          </RetroButton>
+          <RetroButton href="/api/cv?inline=1" target="_blank" variant="secondary" size="md">
+            <span>Preview Live CV PDF</span>
+            <RetroArrowUpRight className="size-3.5" />
+          </RetroButton>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* TOTP 2FA Panel */}
+        <div className="border-border bg-card space-y-4 border p-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-accent-orange inline-flex items-center gap-2 font-mono text-xs uppercase">
+              <RetroShieldIcon className="size-4" />
+              <span>TWO-FACTOR AUTHENTICATION (TOTP 2FA)</span>
+            </p>
+            <span
+              className={cn(
+                "border px-2 py-0.5 font-mono text-[10px] uppercase",
+                totpEnabled
+                  ? "border-status-positive/45 bg-status-positive/10 text-status-positive"
+                  : "border-border text-muted-foreground"
+              )}
+            >
+              {totpEnabled ? `ENABLED · ${recoveryRemaining} CODES LEFT` : "OPT-IN · OFF"}
+            </span>
+          </div>
+
+          {!totpEnabled && !totpSetup ? (
+            <div className="space-y-4">
+              <p className="text-text-secondary text-sm leading-relaxed">
+                Protect your Admin CMS with Google Authenticator, 1Password, or Bitwarden TOTP plus
+                8 single-use Crockford recovery codes stored strictly as SHA-256 hashes.
+              </p>
+              <RetroButton
+                type="button"
+                variant="primary"
+                size="md"
+                disabled={totpBusy}
+                onClick={handleStartTotpSetup}
+              >
+                <span>{totpBusy ? "Generating..." : "Enroll Authenticator App"}</span>
+              </RetroButton>
+            </div>
+          ) : null}
+
+          {totpSetup ? (
+            <form onSubmit={handleEnableTotp} className="space-y-4">
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                <div
+                  className="border-accent-orange/50 shrink-0 border bg-[#f5f0e6] p-2"
+                  dangerouslySetInnerHTML={{ __html: totpSetup.qrSvg }}
+                />
+                <div className="min-w-0 space-y-2">
+                  <p className="text-foreground text-sm font-medium">
+                    1. Scan QR in your Authenticator App
+                  </p>
+                  <p className="text-muted-foreground font-mono text-[11px] break-all">
+                    Manual key: <span className="text-accent-orange">{totpSetup.secret}</span>
+                  </p>
+                  <p className="text-text-secondary text-xs">
+                    2. Enter the 6-digit code below to verify and activate 2FA.
+                  </p>
+                </div>
+              </div>
+              <RetroOtpInput
+                value={totpVerifyCode}
+                onChange={setTotpVerifyCode}
+                disabled={totpBusy}
+              />
+              <div className="flex items-center gap-3">
+                <RetroButton
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  disabled={totpBusy || totpVerifyCode.length < 6}
+                >
+                  <span>{totpBusy ? "Activating..." : "Verify & Enable 2FA"}</span>
+                </RetroButton>
+                <RetroButton
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setTotpSetup(null)}
+                >
+                  <span>Cancel</span>
+                </RetroButton>
+              </div>
+            </form>
+          ) : null}
+
+          {freshRecoveryCodes ? (
+            <div className="border-accent-orange/60 bg-surface-deep space-y-3 border p-4">
+              <p className="text-accent-orange font-mono text-xs font-semibold uppercase">
+                SAVE THESE 8 RECOVERY CODES NOW (SHOWN ONCE)
+              </p>
+              <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+                {freshRecoveryCodes.map((code) => (
+                  <div
+                    key={code}
+                    className="border-border bg-card text-foreground border px-2.5 py-1.5 text-center tracking-[0.12em]"
+                  >
+                    {code}
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(freshRecoveryCodes.join("\n"));
+                  showToast("ok", "Recovery codes copied to clipboard.");
+                }}
+                className="border-border text-text-secondary hover:text-foreground cursor-pointer border px-3 py-1.5 font-mono text-[11px] uppercase"
+              >
+                Copy all 8 codes
+              </button>
+            </div>
+          ) : null}
+
+          {totpEnabled ? (
+            <div className="border-border space-y-3 border-t pt-4">
+              <label className="text-muted-foreground block font-mono text-[11px] uppercase">
+                Confirm Passphrase to Rotate Codes or Disable 2FA
+              </label>
+              <RetroInput
+                type="password"
+                value={totpActionPw}
+                onChange={(e) => setTotpActionPw(e.target.value)}
+                placeholder="Current operator passphrase"
+                className="font-mono"
+              />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <RetroButton
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  disabled={totpBusy || !totpActionPw}
+                  onClick={() => void handleTotpProtectedAction("regenerate-codes")}
+                >
+                  <span>Regenerate 8 Codes</span>
+                </RetroButton>
+                <RetroButton
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  disabled={totpBusy || !totpActionPw}
+                  onClick={() => void handleTotpProtectedAction("disable")}
+                >
+                  <span>Disable 2FA</span>
+                </RetroButton>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* NIST SP 800-63B-4 / OWASP ASVS Password Rotation */}
+        <form
+          onSubmit={handleRotatePassword}
+          className="border-border bg-card space-y-4 border p-6"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-accent-orange inline-flex items-center gap-2 font-mono text-xs uppercase">
+              <RetroShieldIcon className="size-4" />
+              <span>ROTATE OPERATOR PASSPHRASE</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                const generated = generateStrongPassword(20);
+                setNewPassword(generated);
+                setShowNewPw(true);
+              }}
+              className="border-border bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground cursor-pointer border px-2.5 py-1 font-mono text-[10.5px] uppercase"
+            >
+              GENERATE CSPRNG
+            </button>
+          </div>
+
+          <div>
+            <label
+              htmlFor="sec-cur-pw"
+              className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
+            >
+              Current Passphrase
+            </label>
+            <div className="relative flex items-center">
+              <RetroInput
+                id="sec-cur-pw"
+                type={showCurrentPw ? "text" : "password"}
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="pr-14 font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrentPw((p) => !p)}
+                aria-label={showCurrentPw ? "Hide current passphrase" : "Show current passphrase"}
+                className="text-muted-foreground hover:text-foreground absolute right-2 cursor-pointer px-1.5 font-mono text-[10px] uppercase"
+              >
+                {showCurrentPw ? "HIDE" : "SHOW"}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="sec-new-pw"
+              className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
+            >
+              New Passphrase (12–128 chars, paste supported)
+            </label>
+            <div className="relative flex items-center">
+              <RetroInput
+                id="sec-new-pw"
+                type={showNewPw ? "text" : "password"}
+                required
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="pr-14 font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPw((p) => !p)}
+                aria-label={showNewPw ? "Hide new passphrase" : "Show new passphrase"}
+                className="text-muted-foreground hover:text-foreground absolute right-2 cursor-pointer px-1.5 font-mono text-[10px] uppercase"
+              >
+                {showNewPw ? "HIDE" : "SHOW"}
+              </button>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-4 gap-1.5" aria-hidden="true">
+              {[1, 2, 3, 4].map((seg) => (
+                <span
+                  key={seg}
+                  className={cn(
+                    "h-1.5 transition-colors",
+                    newPassword.length === 0
+                      ? "bg-border"
+                      : pwEval.score >= seg
+                        ? pwEval.score >= 3
+                          ? "bg-status-positive"
+                          : "bg-accent-orange"
+                        : "bg-border"
+                  )}
+                />
+              ))}
+            </div>
+
+            <ul className="mt-3 space-y-1.5 font-mono text-[11px]">
+              {pwEval.rules.map((rule) => {
+                const initiated = newPassword.length > 0;
+                return (
+                  <li
+                    key={rule.id}
+                    className={cn(
+                      "flex items-center gap-2",
+                      !initiated
+                        ? "text-muted-foreground"
+                        : rule.passed
+                          ? "text-status-positive"
+                          : "text-accent-orange"
+                    )}
+                  >
+                    <span>{!initiated ? "○" : rule.passed ? "✓" : "✕"}</span>
+                    <span>{rule.label}</span>
+                  </li>
+                );
+              })}
+              <li
+                className={cn(
+                  "flex items-center gap-2",
+                  !newPassword || !pwEval.valid
+                    ? "text-muted-foreground"
+                    : hibpChecking
+                      ? "text-text-secondary"
+                      : hibpState?.status === "pwned"
+                        ? "text-destructive"
+                        : "text-status-positive"
+                )}
+              >
+                <span>
+                  {!newPassword || !pwEval.valid
+                    ? "○"
+                    : hibpChecking
+                      ? "…"
+                      : hibpState?.status === "pwned"
+                        ? "✕"
+                        : "✓"}
+                </span>
+                <span>
+                  {!newPassword || !pwEval.valid
+                    ? "HIBP k-Anonymity breach screening (runs once rules pass)"
+                    : hibpChecking
+                      ? "Checking HIBP k-Anonymity prefix..."
+                      : hibpState?.status === "pwned"
+                        ? `Breached in ${hibpState.count.toLocaleString("en-US")} dumps — choose another`
+                        : hibpState?.status === "skipped"
+                          ? "HIBP unavailable — local OWASP rules enforced"
+                          : "Not found in known HIBP password breaches"}
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <RetroButton
+            type="submit"
+            variant="primary"
+            size="md"
+            disabled={
+              rotatingPw || !currentPassword || !pwEval.valid || hibpState?.status === "pwned"
+            }
+          >
+            <span>{rotatingPw ? "Rotating..." : "Update Passphrase"}</span>
+          </RetroButton>
+        </form>
+      </div>
+
+      {/* Audit Logs Data Table */}
+      <div className="space-y-2.5">
+        <p className="text-accent-orange font-mono text-xs uppercase">
+          ADMIN AUDIT TRAIL // SEARCHABLE &amp; PAGINATED ({auditLogs.length})
+        </p>
+        <RetroDataTable
+          ariaLabel="Admin audit logs table"
+          columns={auditColumns}
+          rows={auditResult.pageRows}
+          getRowId={(log) => log.id}
+          searchValue={auditTable.searchInput}
+          onSearchChange={auditTable.setSearchInput}
+          searchPlaceholder="Search action, entity ID, or operator email..."
+          filters={
+            <>
+              <RetroSelect
+                value={auditTable.state.filters.entity ?? ""}
+                onValueChange={(v) => auditTable.setFilter("entity", v)}
+                options={entityOptions}
+                clearable
+                menuTitle="AUDIT // ENTITY"
+                ariaLabel="Filter audit logs by entity"
+                triggerClassName="w-40"
+              />
+              <RetroSelect
+                value={auditTable.state.filters.action ?? ""}
+                onValueChange={(v) => auditTable.setFilter("action", v)}
+                options={actionOptions}
+                clearable
+                menuTitle="AUDIT // ACTION"
+                ariaLabel="Filter audit logs by action"
+                triggerClassName="w-48"
+              />
+            </>
+          }
+          activeFilters={activeAuditFilters}
+          onResetAll={auditTable.resetAll}
+          sortBy={auditTable.state.sort}
+          sortDir={auditTable.state.dir}
+          onSortChange={auditTable.toggleSortColumn}
+          page={auditResult.safePage}
+          pageSize={auditTable.state.size}
+          totalFiltered={auditResult.totalFiltered}
+          totalAll={auditResult.totalAll}
+          onPageChange={auditTable.setPage}
+          onPageSizeChange={auditTable.setSize}
+          renderMobileCard={(log) => (
+            <div className="space-y-1 font-mono text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-foreground font-semibold">{log.action}</span>
+                <span className="text-muted-foreground text-[10.5px]">
+                  {new Date(log.createdAt).toLocaleDateString()}
+                </span>
+              </div>
+              <p className="text-text-secondary text-[11px]">
+                <span className="text-accent-orange">{log.entityType}</span>:{log.entityId}
+              </p>
+              <p className="text-muted-foreground text-[10.5px]">{log.actorEmail}</p>
+            </div>
+          )}
+          emptyTitle="No audit events match your filters"
+          emptyDescription="Admin mutations, logins, media uploads, and cache revalidations appear here."
+        />
+      </div>
+    </div>
+  );
+}
