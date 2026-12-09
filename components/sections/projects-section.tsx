@@ -27,7 +27,7 @@ interface ProjectsSectionProps {
 
 type FilterValue = "All" | ProjectCategory;
 
-const INITIAL_ALL_LIMIT = 7;
+const INITIAL_ALL_LIMIT = 5;
 
 function StatusIndicator({ status }: { status: HomepageProject["workStatus"] }): React.JSX.Element {
   const isPositive = status === "Production" || status === "Shipped";

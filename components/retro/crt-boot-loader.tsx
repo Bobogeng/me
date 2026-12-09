@@ -36,6 +36,13 @@ export function CrtBootLoader(): React.JSX.Element | null {
       setDone(true);
     };
 
+    /* Mobile (< 768px) skips CRT boot shutters so Hero paints immediately on frame 1 */
+    const isMobile = window.matchMedia?.("(max-width: 767px)").matches ?? false;
+    if (isMobile) {
+      const raf = window.requestAnimationFrame(finish);
+      return () => window.cancelAnimationFrame(raf);
+    }
+
     if (topShutter) {
       const anims = topShutter.getAnimations?.() ?? [];
       if (anims.length > 0 && anims.every((a) => a.playState === "finished")) {
@@ -45,9 +52,8 @@ export function CrtBootLoader(): React.JSX.Element | null {
       topShutter.addEventListener("animationend", finish, { once: true });
     }
 
-    /* Safety fallback ensures overlay always unmounts cleanly (snappier on < 768px mobile) */
-    const isMobile = window.matchMedia?.("(max-width: 767px)").matches ?? false;
-    const timer = window.setTimeout(finish, isMobile ? 280 : 820);
+    /* Safety fallback ensures overlay always unmounts cleanly on desktop */
+    const timer = window.setTimeout(finish, 820);
 
     return () => {
       topShutter?.removeEventListener("animationend", finish);
