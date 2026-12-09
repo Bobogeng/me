@@ -47,7 +47,7 @@ export function RetroActionMenu({
   align = "end",
 }: RetroActionMenuProps): React.JSX.Element {
   return (
-    <Menu.Root>
+    <Menu.Root modal={false}>
       <Menu.Trigger
         aria-label={label}
         data-action-menu-trigger="true"

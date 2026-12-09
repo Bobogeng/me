@@ -14,7 +14,8 @@ type CursorMode =
   | "autoscroll-up"
   | "autoscroll-down";
 
-const ACTION_SELECTOR = 'a, button, [role="tab"], [role="button"], summary, label[for]';
+const ACTION_SELECTOR =
+  'a, button, [role="tab"], [role="button"], [role="menuitem"], [role="option"], summary, label[for]';
 const INTERACTIVE_SELECTOR = `${ACTION_SELECTOR}, [data-retro-card="true"]`;
 const NATIVE_FORM_SELECTOR =
   'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]';
@@ -655,7 +656,7 @@ export function RetroCursor(): React.JSX.Element {
       <div
         ref={ripplesRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[95] overflow-hidden"
+        className="pointer-events-none fixed inset-0 z-[9990] overflow-hidden"
       />
 
       {/* Corner bracket snap target box */}
@@ -663,7 +664,7 @@ export function RetroCursor(): React.JSX.Element {
         ref={snapRef}
         data-retro-cursor-snap="true"
         aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 z-[96] opacity-0 transition-[transform,width,height,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,width,height]"
+        className="pointer-events-none fixed top-0 left-0 z-[9995] opacity-0 transition-[transform,width,height,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,width,height]"
       >
         <span className="border-accent-orange absolute top-0 left-0 size-2 border-t-[1.5px] border-l-[1.5px]" />
         <span className="border-accent-orange absolute top-0 right-0 size-2 border-t-[1.5px] border-r-[1.5px]" />
@@ -677,7 +678,7 @@ export function RetroCursor(): React.JSX.Element {
         data-retro-autoscroll-anchor="true"
         data-autoscroll-dir="idle"
         aria-hidden="true"
-        className="retro-autoscroll-anchor pointer-events-none fixed top-0 left-0 z-[96] opacity-0 transition-opacity duration-150 will-change-transform"
+        className="retro-autoscroll-anchor pointer-events-none fixed top-0 left-0 z-[9995] opacity-0 transition-opacity duration-150 will-change-transform"
       >
         <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
           <path
@@ -698,7 +699,7 @@ export function RetroCursor(): React.JSX.Element {
         data-retro-cursor-ui="true"
         data-cursor-mode="crosshair"
         aria-hidden="true"
-        className="retro-cursor-reticle pointer-events-none fixed top-0 left-0 z-[97] opacity-0 transition-opacity duration-150 will-change-transform"
+        className="retro-cursor-reticle pointer-events-none fixed top-0 left-0 z-[9999] opacity-0 transition-opacity duration-150 will-change-transform"
       >
         <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
           {/* Default / Pointer Oscilloscope Crosshair */}
