@@ -5,6 +5,7 @@ import { Checkbox } from "@base-ui/react/checkbox";
 import { Select } from "@base-ui/react/select";
 import { Switch } from "@base-ui/react/switch";
 import { RetroCheckIcon } from "@/components/icons/retro-ui-icons";
+import { RetroCombobox } from "@/components/retro/retro-combobox";
 import { cn } from "@/lib/utils";
 
 export interface RetroSelectOption {
@@ -12,6 +13,8 @@ export interface RetroSelectOption {
   readonly label: string;
   readonly meta?: string;
 }
+
+const DEFAULT_COMBOBOX_THRESHOLD = 6;
 
 interface RetroSelectProps {
   id?: string;
@@ -26,12 +29,19 @@ interface RetroSelectProps {
   triggerClassName?: string;
   menuTitle?: string;
   ariaLabel?: string;
+  /** Force searchable combobox mode (defaults to auto-enabled when options.length >= comboboxThreshold). */
+  searchable?: boolean;
+  /** Threshold at which RetroSelect automatically upgrades into a searchable RetroCombobox (default: 6). */
+  comboboxThreshold?: number;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  clearable?: boolean;
 }
 
 /**
  * Custom Amber CRT hardware dropdown powered by @base-ui/react/select.
- * Replaces native OS <select> menus with a chamfered obsidian bezel,
- * left amber selection rail, and full keyboard + screen-reader support.
+ * Automatically upgrades into a searchable RetroCombobox when options.length >= 6
+ * (or when searchable={true}), eliminating native OS <select> menus everywhere.
  */
 export function RetroSelect({
   id,
@@ -46,7 +56,36 @@ export function RetroSelect({
   triggerClassName,
   menuTitle = "SELECT // OPTION",
   ariaLabel,
+  searchable,
+  comboboxThreshold = DEFAULT_COMBOBOX_THRESHOLD,
+  searchPlaceholder,
+  emptyText,
+  clearable = false,
 }: RetroSelectProps): React.JSX.Element {
+  const useCombobox = searchable ?? options.length >= comboboxThreshold;
+
+  if (useCombobox) {
+    return (
+      <RetroCombobox
+        id={id}
+        label={label}
+        required={required}
+        value={value}
+        onValueChange={onValueChange}
+        options={options}
+        placeholder={placeholder}
+        searchPlaceholder={searchPlaceholder}
+        emptyText={emptyText}
+        disabled={disabled}
+        clearable={clearable}
+        className={className}
+        triggerClassName={triggerClassName}
+        menuTitle={menuTitle}
+        ariaLabel={ariaLabel}
+      />
+    );
+  }
+
   const selectedOption = options.find((opt) => opt.value === value);
 
   return (
