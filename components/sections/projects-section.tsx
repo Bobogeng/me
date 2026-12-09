@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { RotateCcw, Search, X } from "lucide-react";
 import { RetroArrowUpRight, RetroCodeIcon } from "@/components/icons/retro-ui-icons";
 import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroButton } from "@/components/retro/retro-button";
+import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroTabList, type RetroTabItem } from "@/components/retro/retro-tabs";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
@@ -18,6 +20,8 @@ import {
   type HomepageProject,
   type ProjectCategory,
 } from "@/lib/content/schema";
+import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
+import type { TableQueryDefaults } from "@/lib/table/query-state";
 import { cn } from "@/lib/utils";
 
 interface ProjectsSectionProps {
@@ -28,6 +32,14 @@ interface ProjectsSectionProps {
 type FilterValue = "All" | ProjectCategory;
 
 const INITIAL_ALL_LIMIT = 5;
+
+const PROJECTS_URL_DEFAULTS: TableQueryDefaults = {
+  defaultSort: "featured",
+  defaultDir: "asc",
+  defaultSize: 50,
+  allowedSizes: [50],
+  filterKeys: ["cat"],
+};
 
 function StatusIndicator({ status }: { status: HomepageProject["workStatus"] }): React.JSX.Element {
   const isPositive = status === "Production" || status === "Shipped";
@@ -484,9 +496,16 @@ export function ProjectsSection({
   const router = useRouter();
   const pathname = usePathname();
   const { locale, t } = useLocale();
-  const [category, setCategory] = useState<FilterValue>("All");
+  const table = useUrlTableState(PROJECTS_URL_DEFAULTS, { preserveHash: true });
   const [showAll, setShowAll] = useState(false);
   const [clickedState, setClickedState] = useState<{ fromPath: string; slug: string } | null>(null);
+
+  const rawCat = table.state.filters.cat ?? "";
+  const category: FilterValue = PROJECT_CATEGORIES.includes(rawCat as ProjectCategory)
+    ? (rawCat as FilterValue)
+    : "All";
+  const sortMode =
+    table.state.sort === "newest" || table.state.sort === "az" ? table.state.sort : "featured";
 
   const activeLoadingSlug =
     clickedState && clickedState.fromPath === pathname ? clickedState.slug : null;
@@ -516,18 +535,48 @@ export function ProjectsSection({
     }));
   }, [projects, t]);
 
+  const sortOptions = useMemo<RetroSelectOption[]>(
+    () => [
+      { value: "featured", label: locale === "id" ? "Pilihan Utama" : "Featured order" },
+      { value: "newest", label: locale === "id" ? "Tahun Terbaru" : "Newest year" },
+      { value: "az", label: locale === "id" ? "Abjad A–Z" : "Title A–Z" },
+    ],
+    [locale]
+  );
+
   const filtered = useMemo(() => {
-    if (category === "All") return projects;
-    return projects.filter((p) => p.category === category);
-  }, [category, projects]);
+    const query = table.state.q.trim().toLowerCase();
+    const list = projects.filter((p) => {
+      if (category !== "All" && p.category !== category) return false;
+      if (!query) return true;
+      const hay =
+        `${p.title} ${p.slug} ${p.category} ${p.summary} ${p.summaryId ?? ""} ${p.techStack.join(" ")} ${p.year}`.toLowerCase();
+      return hay.includes(query);
+    });
+
+    if (sortMode === "newest") {
+      return [...list].sort((a, b) => b.year - a.year || a.sortOrder - b.sortOrder);
+    }
+    if (sortMode === "az") {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return list;
+  }, [category, projects, sortMode, table.state.q]);
+
+  const hasCustomFilter = Boolean(
+    table.state.q.trim() || category !== "All" || sortMode !== "featured"
+  );
 
   const featuredProject =
-    filtered.find((p) => p.featured) ?? (filtered.length > 0 ? filtered[0] : undefined);
+    sortMode === "featured"
+      ? (filtered.find((p) => p.featured) ?? (filtered.length > 0 ? filtered[0] : undefined))
+      : filtered[0];
   const allSecondaryProjects = featuredProject
     ? filtered.filter((p) => p.id !== featuredProject.id)
     : [];
 
-  const isCollapsedAll = category === "All" && !showAll && filtered.length > INITIAL_ALL_LIMIT;
+  const isCollapsedAll =
+    !hasCustomFilter && category === "All" && !showAll && filtered.length > INITIAL_ALL_LIMIT;
   const secondaryProjects = isCollapsedAll
     ? allSecondaryProjects.slice(0, INITIAL_ALL_LIMIT - 1)
     : allSecondaryProjects;
@@ -564,7 +613,7 @@ export function ProjectsSection({
           <RetroTabList
             items={tabItems}
             value={category}
-            onChange={setCategory}
+            onChange={(next) => table.setFilter("cat", next === "All" ? "" : next)}
             ariaLabel="Filter projects by category"
           />
         </ScrollReveal>
@@ -575,10 +624,77 @@ export function ProjectsSection({
         />
       </ScrollReveal>
 
+      {/* Subtle URL-synced search & sort bar */}
+      <div className="border-border/80 bg-surface-deep/55 mt-6 flex flex-col gap-2.5 border p-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="border-border-strong bg-card focus-within:border-accent-orange focus-within:ring-accent-orange/35 flex h-9 flex-1 items-center border px-3 transition-colors focus-within:ring-2 sm:max-w-sm">
+          <Search className="text-muted-foreground mr-2 size-3.5 shrink-0" aria-hidden="true" />
+          <input
+            type="search"
+            value={table.searchInput}
+            onChange={(e) => table.setSearchInput(e.target.value)}
+            placeholder={
+              locale === "id"
+                ? "Cari proyek atau stack (mis. Odoo, Flutter)..."
+                : "Filter by project title or tech stack..."
+            }
+            aria-label="Filter projects by title or tech stack"
+            className="text-foreground placeholder:text-muted-foreground w-full bg-transparent font-mono text-xs outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          {table.searchInput ? (
+            <button
+              type="button"
+              onClick={() => table.setSearchInput("")}
+              aria-label="Clear project search"
+              className="text-muted-foreground hover:text-accent-orange ml-1 cursor-pointer p-0.5"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <RetroSelect
+            value={sortMode}
+            onValueChange={(v) => table.setSort(v, "asc")}
+            options={sortOptions}
+            searchable={false}
+            menuTitle="PROJECTS // SORT"
+            ariaLabel="Sort projects"
+            triggerClassName="h-9 w-44 text-xs"
+          />
+
+          {hasCustomFilter ? (
+            <button
+              type="button"
+              onClick={table.resetAll}
+              className="border-border bg-card text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-9 cursor-pointer items-center gap-1.5 border px-2.5 font-mono text-[11px] uppercase transition-colors"
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              <span>RESET</span>
+            </button>
+          ) : null}
+
+          <span className="text-muted-foreground ml-1 font-mono text-[11px] tabular-nums">
+            [{String(filtered.length).padStart(2, "0")}/{String(projects.length).padStart(2, "0")}]
+          </span>
+        </div>
+      </div>
+
       {filtered.length === 0 ? (
         <ScrollReveal variant="signal-drop" delay={120} animateOnMount>
           <RetroPanel chamfer="sm" className="mt-10">
-            <div className="text-text-secondary p-8 font-mono text-xs">{t("projects.empty")}</div>
+            <div className="flex flex-col items-start justify-between gap-4 p-8 sm:flex-row sm:items-center">
+              <p className="text-text-secondary font-mono text-xs">{t("projects.empty")}</p>
+              {hasCustomFilter ? (
+                <button
+                  type="button"
+                  onClick={table.resetAll}
+                  className="border-accent-orange bg-accent-orange/15 text-accent-orange hover:bg-accent-orange/25 cursor-pointer border px-3 py-1.5 font-mono text-xs uppercase"
+                >
+                  RESET FILTERS
+                </button>
+              ) : null}
+            </div>
           </RetroPanel>
         </ScrollReveal>
       ) : (
@@ -631,7 +747,7 @@ export function ProjectsSection({
             </div>
           )}
 
-          {category === "All" && filtered.length > INITIAL_ALL_LIMIT && (
+          {!hasCustomFilter && category === "All" && filtered.length > INITIAL_ALL_LIMIT && (
             <div className="border-border bg-surface-deep/75 flex flex-col items-start justify-between gap-4 border border-dashed px-5 py-4 sm:flex-row sm:items-center">
               <div className="font-mono text-xs tabular-nums">
                 <span className="text-accent-orange mr-2">ARCHIVE BAY //</span>

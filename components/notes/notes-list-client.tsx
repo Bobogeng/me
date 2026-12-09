@@ -1,12 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from "lucide-react";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroTabList, type RetroTabItem } from "@/components/retro/retro-tabs";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
+import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
+import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
+import { cn } from "@/lib/utils";
 
 type NoteFilter = "All" | EngineeringNote["category"];
 
@@ -17,6 +22,14 @@ const CATEGORY_ORDER: readonly EngineeringNote["category"][] = [
   "Web",
   "Game",
 ];
+
+const NOTES_URL_DEFAULTS: TableQueryDefaults = {
+  defaultSort: "newest",
+  defaultDir: "desc",
+  defaultSize: 6,
+  allowedSizes: [6, 12],
+  filterKeys: ["topic", "tag"],
+};
 
 function formatDate(iso: string, locale: "en" | "id"): string {
   try {
@@ -36,7 +49,15 @@ export function NotesListClient({
   notes: readonly EngineeringNote[];
 }): React.JSX.Element {
   const { locale, t } = useLocale();
-  const [category, setCategory] = useState<NoteFilter>("All");
+  const table = useUrlTableState(NOTES_URL_DEFAULTS);
+
+  const rawTopic = table.state.filters.topic ?? "";
+  const category: NoteFilter = CATEGORY_ORDER.includes(rawTopic as EngineeringNote["category"])
+    ? (rawTopic as NoteFilter)
+    : "All";
+  const selectedTag = table.state.filters.tag ?? "";
+  const sortMode =
+    table.state.sort === "oldest" || table.state.sort === "shortest" ? table.state.sort : "newest";
 
   const tabs = useMemo<RetroTabItem<NoteFilter>[]>(() => {
     const present = new Set(notes.map((n) => n.category));
@@ -48,32 +69,156 @@ export function NotesListClient({
     }));
   }, [notes, t]);
 
-  const filtered = useMemo(
-    () => (category === "All" ? notes : notes.filter((n) => n.category === category)),
-    [category, notes]
+  const tagOptions = useMemo<RetroSelectOption[]>(() => {
+    const uniq = Array.from(new Set(notes.flatMap((n) => n.tags))).sort((a, b) =>
+      a.localeCompare(b)
+    );
+    return [
+      { value: "", label: locale === "id" ? "Semua tag" : "All tags" },
+      ...uniq.map((tag) => ({ value: tag, label: tag })),
+    ];
+  }, [locale, notes]);
+
+  const sortOptions = useMemo<RetroSelectOption[]>(
+    () => [
+      { value: "newest", label: locale === "id" ? "Terbaru" : "Newest first" },
+      { value: "oldest", label: locale === "id" ? "Terlama" : "Oldest first" },
+      { value: "shortest", label: locale === "id" ? "Bacaan tercepat" : "Shortest read" },
+    ],
+    [locale]
+  );
+
+  const queryResult = useMemo(() => {
+    const effectiveSort =
+      sortMode === "oldest"
+        ? { sort: "publishedAt", dir: "asc" as const }
+        : sortMode === "shortest"
+          ? { sort: "readingMinutes", dir: "asc" as const }
+          : { sort: "publishedAt", dir: "desc" as const };
+
+    return applyTableQuery(
+      notes,
+      {
+        ...table.state,
+        sort: effectiveSort.sort,
+        dir: effectiveSort.dir,
+      },
+      {
+        searchAccessor: (n) => `${n.title} ${n.excerpt} ${n.category} ${n.tags.join(" ")}`,
+        filterPredicates: {
+          topic: (n, v) =>
+            CATEGORY_ORDER.includes(v as EngineeringNote["category"]) ? n.category === v : true,
+          tag: (n, v) => n.tags.some((tItem) => tItem.toLowerCase() === v.toLowerCase()),
+        },
+        sortAccessors: {
+          publishedAt: (n) => new Date(n.publishedAt).getTime(),
+          readingMinutes: (n) => n.readingMinutes,
+        },
+      }
+    );
+  }, [notes, sortMode, table.state]);
+
+  const hasActiveFilters = Boolean(
+    table.searchInput.trim() || category !== "All" || selectedTag || sortMode !== "newest"
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
+      {/* Row 1: Topic Tabs + Live Counter */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <RetroTabList
           items={tabs}
           value={category}
-          onChange={setCategory}
+          onChange={(next) => table.setFilter("topic", next === "All" ? "" : next)}
           ariaLabel="Filter engineering notes by topic"
         />
         <span className="text-muted-foreground font-mono text-xs tabular-nums">
-          [{String(filtered.length).padStart(2, "0")} LOGS]
+          [{String(queryResult.totalFiltered).padStart(2, "0")} LOGS]
         </span>
       </div>
 
-      {filtered.length === 0 ? (
+      {/* Row 2: Client-Side URL-Synced Search, Tag Combobox & Sort Bar */}
+      <div className="border-border bg-surface-deep/65 flex flex-col gap-3 border p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="border-border-strong bg-card focus-within:border-accent-orange focus-within:ring-accent-orange/35 flex h-10 flex-1 items-center border px-3 transition-colors focus-within:ring-2 sm:max-w-sm">
+          <Search className="text-muted-foreground mr-2 size-3.5 shrink-0" aria-hidden="true" />
+          <input
+            type="search"
+            value={table.searchInput}
+            onChange={(e) => table.setSearchInput(e.target.value)}
+            placeholder={
+              locale === "id"
+                ? "Cari judul, ringkasan, atau tag..."
+                : "Search title, excerpt, or tag..."
+            }
+            aria-label="Search engineering notes"
+            className="text-foreground placeholder:text-muted-foreground w-full bg-transparent font-mono text-xs outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          {table.searchInput ? (
+            <button
+              type="button"
+              onClick={() => table.setSearchInput("")}
+              aria-label="Clear search"
+              className="text-muted-foreground hover:text-accent-orange ml-1 cursor-pointer p-0.5"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {tagOptions.length > 2 ? (
+            <RetroSelect
+              value={selectedTag}
+              onValueChange={(v) => table.setFilter("tag", v)}
+              options={tagOptions}
+              clearable
+              menuTitle="NOTES // TAG FILTER"
+              ariaLabel="Filter notes by tag"
+              triggerClassName="w-44"
+            />
+          ) : null}
+
+          <RetroSelect
+            value={sortMode}
+            onValueChange={(v) => table.setSort(v, v === "newest" ? "desc" : "asc")}
+            options={sortOptions}
+            searchable={false}
+            menuTitle="NOTES // SORT ORDER"
+            ariaLabel="Sort engineering notes"
+            triggerClassName="w-44"
+          />
+
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={table.resetAll}
+              className="border-border bg-card text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-10 cursor-pointer items-center gap-1.5 border px-3 font-mono text-xs uppercase transition-colors"
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <span>{locale === "id" ? "Reset" : "Reset"}</span>
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {queryResult.pageRows.length === 0 ? (
         <RetroPanel chamfer="sm">
-          <div className="text-text-secondary p-8 font-mono text-xs">{t("notes.empty")}</div>
+          <div className="flex flex-col items-start justify-between gap-4 p-8 sm:flex-row sm:items-center">
+            <p className="text-text-secondary font-mono text-xs">{t("notes.empty")}</p>
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={table.resetAll}
+                className="border-accent-orange bg-accent-orange/15 text-accent-orange hover:bg-accent-orange/25 cursor-pointer border px-3 py-1.5 font-mono text-xs uppercase"
+              >
+                RESET FILTERS
+              </button>
+            ) : null}
+          </div>
         </RetroPanel>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {filtered.map((note, idx) => (
+          {queryResult.pageRows.map((note, idx) => (
             <RetroPanel
               key={note.id}
               as="article"
@@ -83,7 +228,9 @@ export function NotesListClient({
               className="h-full"
               headerLeft={
                 <>
-                  <span className="text-accent-orange">LOG-{String(idx + 1).padStart(2, "0")}</span>
+                  <span className="text-accent-orange">
+                    LOG-{String(queryResult.startIndex + idx).padStart(2, "0")}
+                  </span>
                   <span className="text-muted-foreground">{"//"}</span>
                   <span className="text-foreground/90">{note.category.toUpperCase()}</span>
                 </>
@@ -113,25 +260,33 @@ export function NotesListClient({
                 <div className="mt-6">
                   <ul className="flex flex-wrap gap-1.5" aria-label="Topics">
                     {note.tags.map((tag) => (
-                      <li
-                        key={tag}
-                        className="border-border bg-surface-deep text-text-secondary border px-2 py-0.5 font-mono text-[10.5px]"
-                      >
-                        {tag}
+                      <li key={tag}>
+                        <button
+                          type="button"
+                          onClick={() => table.setFilter("tag", selectedTag === tag ? "" : tag)}
+                          className={cn(
+                            "cursor-pointer border px-2 py-0.5 font-mono text-[10.5px] transition-colors",
+                            selectedTag === tag
+                              ? "border-accent-orange bg-accent-orange/15 text-accent-orange"
+                              : "border-border bg-surface-deep text-text-secondary hover:border-accent-orange/60 hover:text-foreground"
+                          )}
+                        >
+                          {tag}
+                        </button>
                       </li>
                     ))}
                   </ul>
 
-                  <div className="border-border mt-5 flex items-center justify-between gap-3 border-t border-dashed pt-4">
+                  <div className="border-border mt-5 flex items-center justify-between border-t pt-4">
                     <Link
                       href={`/notes/${note.slug}`}
-                      className="text-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 rounded-sm font-mono text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+                      className="text-accent-orange hover:text-accent-orange-hover inline-flex items-center gap-1.5 font-mono text-xs transition-colors"
                     >
                       <span>{t("notes.readArticle")}</span>
-                      <RetroArrowUpRight className="text-accent-orange size-3.5" />
+                      <RetroArrowUpRight className="size-3.5" />
                     </Link>
-                    <span className="text-muted-foreground truncate font-mono text-[10px]">
-                      {note.slug}
+                    <span className="text-muted-foreground font-mono text-[10.5px] uppercase">
+                      /notes/{note.slug.slice(0, 18)}
                     </span>
                   </div>
                 </div>
@@ -140,6 +295,36 @@ export function NotesListClient({
           ))}
         </div>
       )}
+
+      {/* Clean Pagination when notes exceed page size */}
+      {queryResult.totalPages > 1 ? (
+        <div className="border-border bg-surface-deep/70 flex flex-wrap items-center justify-between gap-3 border px-4 py-3 font-mono text-xs">
+          <span className="text-muted-foreground tabular-nums">
+            PAGE {queryResult.safePage} / {queryResult.totalPages} · SHOWING{" "}
+            {queryResult.startIndex}–{queryResult.endIndex} OF {queryResult.totalFiltered}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={queryResult.safePage <= 1}
+              onClick={() => table.setPage(queryResult.safePage - 1)}
+              aria-label="Previous notes page"
+              className="border-border bg-card text-foreground hover:border-accent-orange inline-flex size-8 cursor-pointer items-center justify-center border disabled:opacity-40"
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              disabled={queryResult.safePage >= queryResult.totalPages}
+              onClick={() => table.setPage(queryResult.safePage + 1)}
+              aria-label="Next notes page"
+              className="border-border bg-card text-foreground hover:border-accent-orange inline-flex size-8 cursor-pointer items-center justify-center border disabled:opacity-40"
+            >
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
