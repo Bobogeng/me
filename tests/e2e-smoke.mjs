@@ -298,7 +298,26 @@ async function runHttpChecks() {
   assert.match(llmsText, /\/uses/);
   assert.match(llmsText, /\/status/);
 
-  console.log("    ✓ All 14 HTTP route, EN/ID CV PDF, OG PNG & status API assertions passed.");
+  for (const adminPath of [
+    "/admin",
+    "/admin/projects",
+    "/admin/notes",
+    "/admin/inquiries",
+    "/admin/security",
+  ]) {
+    const adminRes = await fetch(`${BASE_URL}${adminPath}`, { redirect: "manual" });
+    assert.ok(
+      adminRes.status === 307 || adminRes.status === 302 || adminRes.status === 303,
+      `Unauthenticated GET ${adminPath} must redirect to /admin/login (got ${adminRes.status})`
+    );
+    assert.match(
+      adminRes.headers.get("location") || "",
+      /\/admin\/login/,
+      `Unauthenticated ${adminPath} redirect location must target /admin/login`
+    );
+  }
+
+  console.log("    ✓ All HTTP routes, EN/ID CV PDF, OG PNG, status API & multi-route /admin auth guards passed.");
 }
 
 async function runBrowserChecks() {

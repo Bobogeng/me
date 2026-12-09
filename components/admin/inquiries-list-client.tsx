@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Archive, CheckCircle2, ChevronDown, ChevronUp, Copy, Trash2 } from "lucide-react";
-import type { AdminInquiryItem, ShowToastFn } from "@/components/admin/admin-types";
-import { RetroCheckIcon, RetroCopyIcon } from "@/components/icons/retro-ui-icons";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Archive, CheckCircle2, Copy, Eye, Trash2 } from "lucide-react";
+import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
+import type { AdminInquiryItem } from "@/components/admin/admin-types";
 import { RetroActionMenu, type RetroActionMenuItem } from "@/components/retro/retro-action-menu";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import {
@@ -31,19 +33,14 @@ const STATUS_FILTER_OPTIONS: readonly RetroSelectOption[] = [
   { value: "archived", label: "Archived" },
 ];
 
-export function InquiriesTab({
-  inquiries,
-  onUpdateStatus,
-  onDelete,
-  showToast,
+export function InquiriesListClient({
+  initialInquiries,
 }: {
-  inquiries: readonly AdminInquiryItem[];
-  onUpdateStatus: (id: string, status: "new" | "replied" | "archived") => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
-  showToast: ShowToastFn;
+  initialInquiries: readonly AdminInquiryItem[];
 }): React.JSX.Element {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const router = useRouter();
+  const { showToast } = useAdminShell();
+  const [inquiries, setInquiries] = useState<AdminInquiryItem[]>([...initialInquiries]);
   const [pendingDelete, setPendingDelete] = useState<AdminInquiryItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -95,20 +92,36 @@ export function InquiriesTab({
     });
   }
 
-  const copyEmail = (inq: AdminInquiryItem) => {
-    void navigator.clipboard?.writeText(inq.email);
-    setCopiedId(inq.id);
-    showToast("ok", `Copied ${inq.email} to clipboard.`);
-    window.setTimeout(() => setCopiedId(null), 1800);
+  const updateStatus = async (id: string, status: "new" | "replied" | "archived") => {
+    const res = await fetch("/api/admin/inquiries", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    if (!res.ok) {
+      showToast("err", "Could not update inquiry status.");
+      return;
+    }
+    setInquiries((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
+    showToast("ok", `Inquiry marked as ${status.toUpperCase()}.`);
+    router.refresh();
   };
 
   const handleConfirmDelete = async () => {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      await onDelete(pendingDelete.id);
-      if (expandedId === pendingDelete.id) setExpandedId(null);
+      const res = await fetch(`/api/admin/inquiries?id=${encodeURIComponent(pendingDelete.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showToast("err", "Could not delete inquiry.");
+        return;
+      }
+      setInquiries((prev) => prev.filter((item) => item.id !== pendingDelete.id));
+      showToast("ok", `Deleted inquiry ${pendingDelete.ticketId}.`);
       setPendingDelete(null);
+      router.refresh();
     } finally {
       setDeleting(false);
     }
@@ -117,10 +130,20 @@ export function InquiriesTab({
   const buildRowActions = (inq: AdminInquiryItem): RetroActionMenuItem[] => {
     const items: RetroActionMenuItem[] = [
       {
+        type: "link",
+        id: "open-detail",
+        label: "Open Full Brief",
+        href: `/admin/inquiries/${inq.id}`,
+        icon: <Eye className="size-3.5" />,
+      },
+      {
         id: "copy-email",
         label: "Copy Sender Email",
         icon: <Copy className="size-3.5" />,
-        onSelect: () => copyEmail(inq),
+        onSelect: () => {
+          void navigator.clipboard?.writeText(inq.email);
+          showToast("ok", `Copied ${inq.email} to clipboard.`);
+        },
       },
     ];
     if (inq.status !== "replied") {
@@ -129,7 +152,7 @@ export function InquiriesTab({
         label: "Mark as Replied",
         tone: "positive",
         icon: <CheckCircle2 className="size-3.5" />,
-        onSelect: () => void onUpdateStatus(inq.id, "replied"),
+        onSelect: () => void updateStatus(inq.id, "replied"),
       });
     }
     if (inq.status !== "archived") {
@@ -137,7 +160,7 @@ export function InquiriesTab({
         id: "archive",
         label: "Archive Inquiry",
         icon: <Archive className="size-3.5" />,
-        onSelect: () => void onUpdateStatus(inq.id, "archived"),
+        onSelect: () => void updateStatus(inq.id, "archived"),
       });
     }
     items.push(
@@ -160,7 +183,10 @@ export function InquiriesTab({
       sortable: true,
       widthClass: "w-32",
       renderCell: (inq) => (
-        <div className="flex items-center gap-2 font-mono text-xs whitespace-nowrap">
+        <Link
+          href={`/admin/inquiries/${inq.id}`}
+          className="hover:text-accent-orange inline-flex items-center gap-2 font-mono text-xs whitespace-nowrap transition-colors"
+        >
           <span
             aria-hidden="true"
             className={cn(
@@ -172,8 +198,8 @@ export function InquiriesTab({
                   : "bg-muted-foreground"
             )}
           />
-          <span className="text-foreground font-semibold">{inq.ticketId}</span>
-        </div>
+          <span className="font-semibold">{inq.ticketId}</span>
+        </Link>
       ),
     },
     {
@@ -252,99 +278,32 @@ export function InquiriesTab({
       header: "Actions",
       align: "right",
       widthClass: "w-32",
-      renderCell: (inq) => {
-        const isOpen = expandedId === inq.id;
-        return (
-          <div className="inline-flex items-center justify-end gap-1.5 font-mono text-[11px]">
-            <button
-              type="button"
-              onClick={() => setExpandedId(isOpen ? null : inq.id)}
-              aria-expanded={isOpen}
-              className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex h-8 cursor-pointer items-center gap-1 border px-2.5 uppercase transition-colors"
-            >
-              <span>{isOpen ? "HIDE" : "BRIEF"}</span>
-              {isOpen ? (
-                <ChevronUp className="size-3" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="size-3" aria-hidden="true" />
-              )}
-            </button>
-            <RetroActionMenu
-              label={`More actions for inquiry ${inq.ticketId}`}
-              menuTitle="INQUIRY // ACTIONS"
-              items={buildRowActions(inq)}
-            />
-          </div>
-        );
-      },
+      renderCell: (inq) => (
+        <div className="inline-flex items-center justify-end gap-1.5 font-mono text-[11px]">
+          <Link
+            href={`/admin/inquiries/${inq.id}`}
+            className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex h-8 items-center border px-2.5 uppercase transition-colors"
+          >
+            OPEN
+          </Link>
+          <RetroActionMenu
+            label={`More actions for inquiry ${inq.ticketId}`}
+            menuTitle="INQUIRY // ACTIONS"
+            items={buildRowActions(inq)}
+          />
+        </div>
+      ),
     },
   ];
 
-  const renderExpandedBrief = (inq: AdminInquiryItem) => (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-        <span className="text-accent-orange uppercase">
-          INQUIRY BRIEF // {inq.ticketId} · {inq.projectType}
-        </span>
-        <span className="text-muted-foreground tabular-nums">
-          {new Date(inq.createdAt).toLocaleString()}
-        </span>
-      </div>
-      {inq.budgetRange ? (
-        <p className="text-muted-foreground font-mono text-xs">
-          SCOPE / BUDGET: <span className="text-foreground">{inq.budgetRange}</span>
-        </p>
-      ) : null}
-      <p className="border-border bg-card text-text-secondary border p-3.5 text-sm leading-relaxed whitespace-pre-wrap">
-        {inq.message}
-      </p>
-      <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-        <button
-          type="button"
-          onClick={() => copyEmail(inq)}
-          className="border-border bg-card text-foreground hover:border-accent-orange inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5"
-        >
-          {copiedId === inq.id ? (
-            <RetroCheckIcon className="text-status-positive size-3.5" />
-          ) : (
-            <RetroCopyIcon className="size-3.5" />
-          )}
-          <span>{copiedId === inq.id ? "COPIED" : "COPY EMAIL"}</span>
-        </button>
-
-        {inq.status !== "replied" ? (
-          <button
-            type="button"
-            onClick={() => void onUpdateStatus(inq.id, "replied")}
-            className="border-status-positive/40 bg-status-positive/10 text-status-positive cursor-pointer border px-2.5 py-1.5"
-          >
-            MARK REPLIED
-          </button>
-        ) : null}
-
-        {inq.status !== "archived" ? (
-          <button
-            type="button"
-            onClick={() => void onUpdateStatus(inq.id, "archived")}
-            className="border-border text-text-secondary hover:text-foreground cursor-pointer border px-2.5 py-1.5"
-          >
-            ARCHIVE
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={() => setPendingDelete(inq)}
-          className="border-destructive/40 text-destructive hover:bg-destructive/10 ml-auto cursor-pointer border px-2.5 py-1.5"
-        >
-          DELETE...
-        </button>
-      </div>
-    </div>
-  );
-
   return (
-    <>
+    <div className="space-y-6">
+      <AdminPageHeader
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Inquiries" }]}
+        title="Project Inquiries"
+        subtitle={`${inquiries.length} total submission(s) from bobogeng.com/#contact`}
+      />
+
       <RetroDataTable
         ariaLabel="Admin inquiries table"
         columns={columns}
@@ -386,39 +345,33 @@ export function InquiriesTab({
         totalAll={queryResult.totalAll}
         onPageChange={table.setPage}
         onPageSizeChange={table.setSize}
-        expandedRowId={expandedId}
-        renderExpandedRow={renderExpandedBrief}
-        renderMobileCard={(inq) => {
-          const isOpen = expandedId === inq.id;
-          return (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                <span className="text-foreground font-semibold">{inq.ticketId}</span>
-                <span className="text-accent-orange uppercase">{inq.status}</span>
-              </div>
-              <p className="text-foreground truncate text-sm font-medium" title={inq.name}>
-                {inq.name} {inq.company ? `· ${inq.company}` : ""}
-              </p>
-              <p className="text-accent-orange truncate font-mono text-[11px]" title={inq.email}>
-                {inq.email}
-              </p>
-              <div className="flex items-center justify-between gap-2 pt-1 font-mono text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setExpandedId(isOpen ? null : inq.id)}
-                  className="border-accent-orange/50 text-accent-orange h-8 border px-2.5 uppercase"
-                >
-                  {isOpen ? "HIDE BRIEF" : "VIEW BRIEF"}
-                </button>
-                <RetroActionMenu
-                  label={`Actions for inquiry ${inq.ticketId}`}
-                  menuTitle="INQUIRY // ACTIONS"
-                  items={buildRowActions(inq)}
-                />
-              </div>
+        renderMobileCard={(inq) => (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 font-mono text-xs">
+              <span className="text-foreground font-semibold">{inq.ticketId}</span>
+              <span className="text-accent-orange uppercase">{inq.status}</span>
             </div>
-          );
-        }}
+            <p className="text-foreground truncate text-sm font-medium" title={inq.name}>
+              {inq.name} {inq.company ? `· ${inq.company}` : ""}
+            </p>
+            <p className="text-accent-orange truncate font-mono text-[11px]" title={inq.email}>
+              {inq.email}
+            </p>
+            <div className="flex items-center justify-between gap-2 pt-1 font-mono text-[11px]">
+              <Link
+                href={`/admin/inquiries/${inq.id}`}
+                className="border-accent-orange/50 text-accent-orange inline-flex h-8 items-center border px-3 uppercase"
+              >
+                OPEN BRIEF
+              </Link>
+              <RetroActionMenu
+                label={`Actions for inquiry ${inq.ticketId}`}
+                menuTitle="INQUIRY // ACTIONS"
+                items={buildRowActions(inq)}
+              />
+            </div>
+          </div>
+        )}
         emptyTitle="No inquiries found"
         emptyDescription="Submissions from bobogeng.com/#contact appear here instantly."
       />
@@ -436,6 +389,6 @@ export function InquiriesTab({
         busy={deleting}
         onConfirm={handleConfirmDelete}
       />
-    </>
+    </div>
   );
 }
