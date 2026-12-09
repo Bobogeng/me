@@ -83,7 +83,6 @@ export function CommandPalette({
 }: CommandPaletteProps): React.JSX.Element | null {
   const router = useRouter();
   const { locale, t } = useLocale();
-  const cvDownload = getCvDownloadProps(locale);
   const [open, setOpen] = useState(initialOpen);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -98,6 +97,7 @@ export function CommandPalette({
   }, []);
 
   const items = useMemo<PaletteItem[]>(() => {
+    const cvDownload = getCvDownloadProps(locale);
     const actions: PaletteItem[] = [
       {
         id: "act-inquiry",
@@ -350,7 +350,7 @@ export function CommandPalette({
     }));
 
     return [...actions, ...sections, ...noteItems, ...projectItems, ...careerItems];
-  }, [careers, close, copiedEmail, email, notes, projects, router, t]);
+  }, [careers, close, copiedEmail, email, locale, notes, projects, router, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
