@@ -392,27 +392,50 @@ async function runBrowserChecks() {
     const backLang = await cdp.eval(`document.documentElement.lang`);
     assert.equal(backLang, "en");
 
-    // 2. Project Brief Modal + Custom RetroSelect Popover
+    // 2. Project Brief Modal + Auto-Upgraded Searchable RetroCombobox Popover (>= 6 options)
     await cdp.eval(`window.dispatchEvent(new CustomEvent("bobogeng:open-inquiry"))`);
     await cdp.waitForSelector("#inq-type", 6000);
     await cdp.clickCenter("#inq-type");
     await cdp.waitForSelector('[role="listbox"]', 4000);
     const selectState = await cdp.eval(`({
+      isCombobox: document.querySelector("#inq-type")?.getAttribute("data-combobox-trigger") === "true",
+      hasSearchInput: Boolean(document.querySelector('input[role="combobox"]')),
       listboxCount: document.querySelectorAll('[role="listbox"]').length,
       optionCount: document.querySelectorAll('[role="listbox"] [role="option"]').length,
       nativeSelects: document.querySelectorAll("select").length
     })`);
     assert.equal(selectState.nativeSelects, 0, "Inquiry modal must have zero native <select>");
-    assert.equal(selectState.listboxCount, 1, "Custom RetroSelect listbox must open");
+    assert.equal(selectState.isCombobox, true, "6-option RetroSelect must auto-upgrade to RetroCombobox");
+    assert.equal(
+      selectState.hasSearchInput,
+      true,
+      "RetroCombobox popup must expose input[role=combobox] search input"
+    );
+    assert.equal(selectState.listboxCount, 1, "Custom RetroCombobox listbox must open");
     assert.ok(
-      selectState.optionCount >= 5,
-      `Expected >= 5 options, got ${selectState.optionCount}`
+      selectState.optionCount >= 6,
+      `Expected >= 6 options, got ${selectState.optionCount}`
+    );
+    await cdp.eval(`(() => {
+      const input = document.querySelector('input[role="combobox"]');
+      if (input instanceof HTMLInputElement) input.focus();
+    })()`);
+    await cdp.send("Input.insertText", { text: "ERP" });
+    await sleep(250);
+    const filteredCount = await cdp.eval(
+      `document.querySelectorAll('[role="listbox"] [role="option"]').length`
+    );
+    assert.ok(
+      filteredCount >= 1 && filteredCount < selectState.optionCount,
+      `Expected typing 'ERP' to narrow combobox options (got ${filteredCount} of ${selectState.optionCount})`
     );
     await cdp.pressKey("Escape");
     await sleep(150);
     await cdp.pressKey("Escape");
     await sleep(200);
-    console.log("    ✓ Inquiry modal & custom RetroSelect popover verified (0 native selects).");
+    console.log(
+      "    ✓ Inquiry modal & auto-upgraded searchable RetroCombobox verified (0 native selects)."
+    );
 
     // 3. Command Palette (Ctrl+K)
     await cdp.eval(
@@ -500,7 +523,7 @@ async function runBrowserChecks() {
       "    ✓ Bilingual /projects/[slug], interactive architecture diagram & /resume verified."
     );
 
-    // 4c. /uses and /status Desktop render
+    // 4c. /uses and /status Desktop render + URL-param filtering on /notes & /#projects
     await cdp.navigate(`${BASE_URL}/uses`);
     const usesText = await cdp.eval(`document.body.textContent || ""`);
     assert.match(usesText, /What I Use Daily/);
@@ -508,6 +531,30 @@ async function runBrowserChecks() {
     const statusText = await cdp.eval(`document.body.textContent || ""`);
     assert.match(statusText, /System Status/);
     console.log("    ✓ /uses and /status verified.");
+
+    await cdp.navigate(`${BASE_URL}/notes?topic=ERP&sort=oldest`);
+    const notesUrlState = await cdp.eval(`({
+      text: document.body.textContent || "",
+      articles: document.querySelectorAll("article").length,
+      nativeSelects: document.querySelectorAll("select").length
+    })`);
+    assert.equal(notesUrlState.nativeSelects, 0, "/notes must have zero native <select>");
+    assert.equal(notesUrlState.articles, 1, "/notes?topic=ERP must filter to 1 ERP note");
+    assert.match(notesUrlState.text, /Odoo 19/);
+
+    await cdp.navigate(`${BASE_URL}/?cat=ERP&q=Odoo`);
+    const projUrlState = await cdp.eval(`({
+      cards: document.querySelectorAll('[data-project-card]').length,
+      text: document.getElementById("projects")?.textContent || "",
+      nativeSelects: document.querySelectorAll("select").length
+    })`);
+    assert.equal(projUrlState.nativeSelects, 0, "/ must have zero native <select>");
+    assert.ok(
+      projUrlState.cards >= 1 && projUrlState.cards <= 5,
+      `Expected /?cat=ERP&q=Odoo to filter projects cleanly (got ${projUrlState.cards})`
+    );
+    assert.match(projUrlState.text, /Odoo/i);
+    console.log("    ✓ URL-param filtering & sorting verified on /notes and /#projects.");
 
     // 5. Mobile 390x844 Layout, Overflow & Careers Accordion DOM trim
     await cdp.setViewport(390, 844, true);
