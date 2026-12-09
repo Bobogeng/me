@@ -263,6 +263,25 @@ async function runHttpChecks() {
   const magic = Buffer.from(cvBytes.slice(0, 5)).toString("ascii");
   assert.equal(magic, "%PDF-", "/api/cv must return valid PDF magic bytes");
 
+  const cvId = await fetch(`${BASE_URL}/api/cv?lang=id`);
+  assert.equal(cvId.status, 200, "GET /api/cv?lang=id must return 200");
+  assert.match(cvId.headers.get("content-type") || "", /application\/pdf/i);
+  assert.match(cvId.headers.get("content-disposition") || "", /Irsal-Fathi-Farhat-CV-2026-ID\.pdf/);
+  const cvIdBytes = new Uint8Array(await cvId.arrayBuffer());
+  assert.equal(
+    Buffer.from(cvIdBytes.slice(0, 5)).toString("ascii"),
+    "%PDF-",
+    "/api/cv?lang=id must return valid PDF magic bytes"
+  );
+
+  for (const ogPath of ["/uses/opengraph-image", "/status/opengraph-image"]) {
+    const ogRes = await fetch(`${BASE_URL}${ogPath}`);
+    assert.equal(ogRes.status, 200, `GET ${ogPath} must return 200`);
+    assert.match(ogRes.headers.get("content-type") || "", /image\/png/i);
+    const ogBuf = new Uint8Array(await ogRes.arrayBuffer());
+    assert.ok(ogBuf.length > 10000, `${ogPath} PNG size unexpectedly small: ${ogBuf.length}`);
+  }
+
   const robots = await fetch(`${BASE_URL}/robots.txt`);
   assert.equal(robots.status, 200, "GET /robots.txt must return 200");
   const robotsText = await robots.text();
@@ -279,7 +298,7 @@ async function runHttpChecks() {
   assert.match(llmsText, /\/uses/);
   assert.match(llmsText, /\/status/);
 
-  console.log("    ✓ All 11 HTTP route, feed & status API assertions passed.");
+  console.log("    ✓ All 14 HTTP route, EN/ID CV PDF, OG PNG & status API assertions passed.");
 }
 
 async function runBrowserChecks() {

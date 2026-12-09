@@ -1,9 +1,6 @@
-import {
-  RetroArrowUpRight,
-  RetroDocumentIcon,
-  RetroDownloadIcon,
-} from "@/components/icons/retro-ui-icons";
+import { RetroArrowUpRight, RetroDocumentIcon } from "@/components/icons/retro-ui-icons";
 import { BiText, T } from "@/components/i18n/locale-provider";
+import { CvDownloadButton } from "@/components/retro/cv-download-button";
 import { DitheredPortrait } from "@/components/retro/dithered-portrait";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
@@ -11,7 +8,6 @@ import { RetroSpecTable } from "@/components/retro/retro-table";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import type { SiteProfile } from "@/lib/content/schema";
-import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
 
 interface AboutSectionProps {
   profile: SiteProfile;
@@ -90,17 +86,7 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <RetroButton
-                  href={CV_PDF_PATH}
-                  download={CV_PDF_FILENAME}
-                  variant="primary"
-                  size="md"
-                >
-                  <RetroDownloadIcon className="size-4" />
-                  <span>
-                    <T k="about.downloadCv" />
-                  </span>
-                </RetroButton>
+                <CvDownloadButton labelKey="about.downloadCv" variant="primary" size="md" />
 
                 <RetroButton href="/resume" variant="secondary" size="md">
                   <RetroDocumentIcon className="size-4" />

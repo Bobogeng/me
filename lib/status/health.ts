@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import path from "node:path";
 import { getPortfolioContent, getPublishedNotes } from "@/lib/content/repository";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool, isDatabaseConfigured } from "@/lib/db/pool";
@@ -57,12 +56,12 @@ export interface SystemStatusReport {
   };
 }
 
-const BACKUP_META_DIR = process.env.BACKUP_META_DIR || "/app/backup-meta";
+const BACKUP_META_DIR = "/app/backup-meta";
+const RESTORE_DRILL_FILE = "/app/backup-meta/last-restore-check.json";
 
 function readBackupTelemetry(): SystemStatusReport["services"]["offSiteBackup"] {
   try {
-    const metaDir = /* turbopackIgnore: true */ BACKUP_META_DIR;
-    if (!fs.existsSync(metaDir)) {
+    if (!fs.existsSync(BACKUP_META_DIR)) {
       return {
         status: "unverified",
         latestSnapshot: null,
@@ -73,23 +72,22 @@ function readBackupTelemetry(): SystemStatusReport["services"]["offSiteBackup"] 
     }
 
     const files = fs
-      .readdirSync(metaDir)
+      .readdirSync(BACKUP_META_DIR)
       .filter((f) => /^bobogeng-cms-.*\.dump\.gz$/.test(f))
       .sort();
     const latestFile = files[files.length - 1] ?? null;
     let latestAt: string | null = null;
     let latestBytes: number | null = null;
     if (latestFile) {
-      const fullPath = path.join(/* turbopackIgnore: true */ metaDir, latestFile);
+      const fullPath = `${BACKUP_META_DIR}/${latestFile}`;
       const stat = fs.statSync(fullPath);
       latestAt = stat.mtime.toISOString();
       latestBytes = stat.size;
     }
 
     let restoreDrill: RestoreDrillReport | null = null;
-    const drillPath = path.join(/* turbopackIgnore: true */ metaDir, "last-restore-check.json");
-    if (fs.existsSync(drillPath)) {
-      const raw = JSON.parse(fs.readFileSync(drillPath, "utf8")) as RestoreDrillReport;
+    if (fs.existsSync(RESTORE_DRILL_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(RESTORE_DRILL_FILE, "utf8")) as RestoreDrillReport;
       if (raw && typeof raw.checkedAt === "string") {
         restoreDrill = raw;
       }

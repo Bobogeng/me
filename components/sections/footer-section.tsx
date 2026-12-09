@@ -21,7 +21,7 @@ import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { RollingText } from "@/components/ui/rolling-text";
 import type { SiteProfile, SocialPlatform } from "@/lib/content/schema";
-import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
+import { getCvDownloadProps } from "@/lib/cv";
 import { dispatchOpenInquiry } from "@/lib/events";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +46,7 @@ function ContactIcon({ platform }: { platform: SocialPlatform }): React.JSX.Elem
 
 export function FooterSection({ profile }: FooterSectionProps): React.JSX.Element {
   const { locale, t } = useLocale();
+  const cvDownload = getCvDownloadProps(locale);
   const [copied, setCopied] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -116,8 +117,8 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
               </RetroButton>
 
               <RetroButton
-                href={CV_PDF_PATH}
-                download={CV_PDF_FILENAME}
+                href={cvDownload.href}
+                download={cvDownload.download}
                 variant="secondary"
                 size="md"
               >

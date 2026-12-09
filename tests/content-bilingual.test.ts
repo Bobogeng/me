@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isAutomatedUserAgent, normalizeAnalyticsPath } from "../lib/analytics/paths.ts";
+import { getCvDownloadProps } from "../lib/cv.ts";
 import {
   CAREER_ID_COPY,
   NDA_ID_COPY,
@@ -84,4 +85,15 @@ test("first-party analytics path normalizer strictly allowlists public routes an
     isAutomatedUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"),
     false
   );
+});
+
+test("bilingual CV download helper resolves EN and ID endpoints cleanly", () => {
+  assert.deepEqual(getCvDownloadProps("en"), {
+    href: "/api/cv",
+    download: "Irsal-Fathi-Farhat-CV-2026.pdf",
+  });
+  assert.deepEqual(getCvDownloadProps("id"), {
+    href: "/api/cv?lang=id",
+    download: "Irsal-Fathi-Farhat-CV-2026-ID.pdf",
+  });
 });

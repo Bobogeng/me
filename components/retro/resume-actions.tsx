@@ -3,13 +3,15 @@
 import { RetroDownloadIcon, RetroPrinterIcon } from "@/components/icons/retro-ui-icons";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { RetroButton } from "@/components/retro/retro-button";
-import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
+import { getCvDownloadProps } from "@/lib/cv";
 
 export function ResumeActions(): React.JSX.Element {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const { href, download } = getCvDownloadProps(locale);
+
   return (
     <div className="flex flex-wrap items-center gap-3.5 print:hidden">
-      <RetroButton href={CV_PDF_PATH} download={CV_PDF_FILENAME} variant="primary" size="md">
+      <RetroButton href={href} download={download} variant="primary" size="md">
         <RetroDownloadIcon className="size-4" />
         <span>{t("resume.downloadPdf")}</span>
       </RetroButton>

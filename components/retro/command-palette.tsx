@@ -14,7 +14,7 @@ import {
   RetroShieldIcon,
 } from "@/components/icons/retro-ui-icons";
 import { useLocale } from "@/components/i18n/locale-provider";
-import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
+import { getCvDownloadProps } from "@/lib/cv";
 import {
   OPEN_COMMAND_PALETTE_EVENT,
   OPEN_INQUIRY_EVENT,
@@ -82,7 +82,8 @@ export function CommandPalette({
   initialOpen = false,
 }: CommandPaletteProps): React.JSX.Element | null {
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const cvDownload = getCvDownloadProps(locale);
   const [open, setOpen] = useState(initialOpen);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -131,14 +132,14 @@ export function CommandPalette({
         group: "ACTIONS",
         code: "ACT-03",
         label: t("palette.downloadCv"),
-        sublabel: CV_PDF_FILENAME,
+        sublabel: cvDownload.download,
         keywords: "download cv pdf resume ats file",
-        badge: "A4 PDF",
+        badge: locale === "id" ? "PDF ID" : "A4 PDF",
         icon: "download",
         run: () => {
           const link = document.createElement("a");
-          link.href = CV_PDF_PATH;
-          link.download = CV_PDF_FILENAME;
+          link.href = cvDownload.href;
+          link.download = cvDownload.download;
           document.body.appendChild(link);
           link.click();
           link.remove();

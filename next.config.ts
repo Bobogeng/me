@@ -44,6 +44,10 @@ const nextConfig: NextConfig = {
     "/projects/[slug]/twitter-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
     "/notes/[slug]/opengraph-image": ["./lib/og-fonts/**/*"],
     "/notes/[slug]/twitter-image": ["./lib/og-fonts/**/*"],
+    "/uses/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/uses/twitter-image": ["./lib/og-fonts/**/*"],
+    "/status/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/status/twitter-image": ["./lib/og-fonts/**/*"],
   },
   async headers() {
     return [
@@ -102,6 +106,22 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/notes/:slug/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/uses/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/uses/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/status/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/status/twitter-image",
         headers: OG_CACHE_HEADERS,
       },
       {

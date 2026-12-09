@@ -42,13 +42,49 @@ function wrapLines(text: string, font: PDFFont, fontSize: number, maxWidth: numb
  * live PostgreSQL/repository portfolio content using pure-Node `pdf-lib`
  * (zero headless browser / Chromium dependency inside Docker).
  */
-export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promise<Uint8Array> {
+export async function generateLiveCvPdfBuffer(
+  content: PortfolioContent,
+  locale: "en" | "id" = "en"
+): Promise<Uint8Array> {
   const { profile, projects, confidentialProjects, careers } = content;
+  const isId = locale === "id";
+
+  const labels = isId
+    ? {
+        subject: "Curriculum Vitae Ramah ATS — Dihasilkan Langsung dari Bobogeng CMS",
+        tag: "BOBOGENG // CV ATS LIVE (ID)",
+        summary: "Ringkasan Profesional",
+        skills: "Keahlian Teknis Utama",
+        experience: "Pengalaman Profesional",
+        projects: "Sistem Produksi Terpilih",
+        education: "Pendidikan",
+        credentials: "Sertifikasi & Penghargaan",
+        ndaPrefix: "Proyek Enterprise NDA Lainnya",
+        ndaSystems: "Sistem",
+        ndaArchive: "Arsip lengkap",
+        ndaPublic: "publik",
+        footerLeft: "CV ATS LIVE (BAHASA INDONESIA)",
+      }
+    : {
+        subject: "ATS-Verified Curriculum Vitae — Generated Live from Bobogeng CMS",
+        tag: "BOBOGENG // LIVE ATS CV",
+        summary: "Professional Summary",
+        skills: "Core Technical Skills",
+        experience: "Professional Experience",
+        projects: "Selected Production Systems",
+        education: "Education",
+        credentials: "Certifications & Honors",
+        ndaPrefix: "Additional Enterprise NDA Deliveries",
+        ndaSystems: "Systems",
+        ndaArchive: "Full archive",
+        ndaPublic: "public",
+        footerLeft: "ATS-VERIFIED LIVE CV",
+      };
 
   const pdfDoc = await PDFDocument.create();
   pdfDoc.setTitle(`${profile.fullName}, ${profile.degreeSuffix} — Curriculum Vitae`);
   pdfDoc.setAuthor(`${profile.fullName}, ${profile.degreeSuffix}`);
-  pdfDoc.setSubject("ATS-Verified Curriculum Vitae — Generated Live from Bobogeng CMS");
+  pdfDoc.setSubject(labels.subject);
   pdfDoc.setCreator("Bobogeng Portfolio Platform (bobogeng.com)");
 
   const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -132,7 +168,7 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
     font: fontBold,
     color: INK,
   });
-  const tagText = "BOBOGENG // LIVE ATS CV";
+  const tagText = labels.tag;
   const tagWidth = fontMonoBold.widthOfTextAtSize(tagText, 8);
   page.drawText(tagText, {
     x: PAGE_W - MARGIN_X - tagWidth,
@@ -174,13 +210,13 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
   y -= 6;
 
   // 01. Professional Summary
-  drawSectionHeading("Professional Summary");
-  const summaryLines = wrapLines(
-    `${profile.aboutLead} ${profile.aboutParagraphs[0] ?? ""}`,
-    fontReg,
-    8.4,
-    CONTENT_W
-  );
+  drawSectionHeading(labels.summary);
+  const summaryLead = isId && profile.aboutLeadId ? profile.aboutLeadId : profile.aboutLead;
+  const summaryPara =
+    isId && profile.aboutParagraphsId?.[0]
+      ? profile.aboutParagraphsId[0]
+      : (profile.aboutParagraphs[0] ?? "");
+  const summaryLines = wrapLines(`${summaryLead} ${summaryPara}`, fontReg, 8.4, CONTENT_W);
   for (const line of summaryLines) {
     ensureSpace(12);
     page.drawText(line, { x: MARGIN_X, y, size: 8.4, font: fontReg, color: BODY });
@@ -188,7 +224,7 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
   }
 
   // 02. Core Technical Skills
-  drawSectionHeading("Core Technical Skills");
+  drawSectionHeading(labels.skills);
   const SKILL_LABEL_W = 94;
   for (const group of CV_SKILL_GROUPS) {
     const valLines = wrapLines(group.value, fontReg, 8.2, CONTENT_W - SKILL_LABEL_W);
@@ -213,7 +249,7 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
   }
 
   // 03. Professional Experience
-  drawSectionHeading("Professional Experience");
+  drawSectionHeading(labels.experience);
   for (const entry of careers) {
     const bulletLimit = entry.sortOrder <= 3 ? 3 : entry.sortOrder <= 6 ? 2 : 1;
     const bullets = entry.highlights.slice(0, bulletLimit);
@@ -273,15 +309,16 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
   if (y < PAGE_H * 0.42) {
     newPage();
   }
-  drawSectionHeading("Selected Production Systems");
+  drawSectionHeading(labels.projects);
 
   const flagshipProjects = CV_FLAGSHIP_SLUGS.map((slug) =>
     projects.find((item) => item.slug === slug)
   ).filter((item): item is (typeof projects)[number] => Boolean(item));
 
   for (const proj of flagshipProjects) {
+    const projSummary = isId && proj.summaryId ? proj.summaryId : proj.summary;
     const descLines = wrapLines(
-      `${proj.summary} [${proj.techStack.slice(0, 5).join(", ")}]`,
+      `${projSummary} [${proj.techStack.slice(0, 5).join(", ")}]`,
       fontReg,
       8.1,
       CONTENT_W
@@ -314,11 +351,11 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
   }
 
   // NDA Summary Box
-  const ndaText = `Additional Enterprise NDA Deliveries (${confidentialProjects.length} Systems): ${confidentialProjects
+  const ndaText = `${labels.ndaPrefix} (${confidentialProjects.length} ${labels.ndaSystems}): ${confidentialProjects
     .map((c) => `${c.title} (${c.sector}, ${c.year})`)
     .join(
       " | "
-    )}. Full archive (${projects.length} public + ${confidentialProjects.length} NDA) at bobogeng.com/#projects.`;
+    )}. ${labels.ndaArchive} (${projects.length} ${labels.ndaPublic} + ${confidentialProjects.length} NDA) — bobogeng.com/#projects.`;
   const ndaLines = wrapLines(ndaText, fontReg, 7.9, CONTENT_W - 16);
   const ndaHeight = ndaLines.length * 10.5 + 10;
   ensureSpace(ndaHeight + 6);
@@ -348,7 +385,7 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
   y -= ndaHeight + 4;
 
   // 05. Education
-  drawSectionHeading("Education");
+  drawSectionHeading(labels.education);
   for (const edu of CV_EDUCATION) {
     ensureSpace(14);
     const inst = sanitizePdfText(edu.institution);
@@ -363,7 +400,7 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
   }
 
   // 06. Certifications & Honors
-  drawSectionHeading("Certifications & Honors");
+  drawSectionHeading(labels.credentials);
   for (const cred of profile.credentials) {
     const lineText = sanitizePdfText(`${cred.title} -- ${cred.issuer}`);
     const wrapped = wrapLines(lineText, fontReg, 8.1, CONTENT_W - 56);
@@ -396,7 +433,7 @@ export async function generateLiveCvPdfBuffer(content: PortfolioContent): Promis
     color: RULE,
   });
   y -= 10;
-  const footerLeft = `${profile.fullName.toUpperCase()}, ${profile.degreeSuffix.toUpperCase()} | ATS-VERIFIED LIVE CV`;
+  const footerLeft = `${profile.fullName.toUpperCase()}, ${profile.degreeSuffix.toUpperCase()} | ${labels.footerLeft}`;
   const footerRight = "INTERACTIVE PORTFOLIO: BOBOGENG.COM/RESUME";
   page.drawText(sanitizePdfText(footerLeft), {
     x: MARGIN_X,
