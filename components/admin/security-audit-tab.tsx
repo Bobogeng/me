@@ -8,6 +8,7 @@ import {
   RetroShieldIcon,
 } from "@/components/icons/retro-ui-icons";
 import { RetroButton } from "@/components/retro/retro-button";
+import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import {
   RetroDataTable,
   type ActiveFilterChip,
@@ -66,6 +67,9 @@ export function SecurityAuditTab({
   const [freshRecoveryCodes, setFreshRecoveryCodes] = useState<string[] | null>(null);
   const [totpActionPw, setTotpActionPw] = useState("");
   const [totpBusy, setTotpBusy] = useState(false);
+  const [pendingTotpAction, setPendingTotpAction] = useState<"disable" | "regenerate-codes" | null>(
+    null
+  );
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -152,8 +156,9 @@ export function SecurityAuditTab({
       id: "createdAt",
       header: "Timestamp",
       sortable: true,
+      widthClass: "w-44",
       renderCell: (log) => (
-        <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+        <span className="text-muted-foreground font-mono text-[11px] whitespace-nowrap tabular-nums">
           {new Date(log.createdAt).toLocaleString()}
         </span>
       ),
@@ -162,8 +167,14 @@ export function SecurityAuditTab({
       id: "action",
       header: "Action",
       sortable: true,
+      widthClass: "w-44",
       renderCell: (log) => (
-        <span className="text-foreground font-mono text-xs font-semibold">{log.action}</span>
+        <span
+          className="text-foreground block max-w-[12rem] truncate font-mono text-xs font-semibold"
+          title={log.action}
+        >
+          {log.action}
+        </span>
       ),
     },
     {
@@ -171,7 +182,10 @@ export function SecurityAuditTab({
       header: "Entity Target",
       sortable: true,
       renderCell: (log) => (
-        <span className="text-text-secondary font-mono text-xs">
+        <span
+          className="text-text-secondary block max-w-[16rem] truncate font-mono text-xs sm:max-w-[22rem]"
+          title={`${log.entityType}:${log.entityId}`}
+        >
           <span className="text-accent-orange">{log.entityType}</span>:{log.entityId}
         </span>
       ),
@@ -181,8 +195,14 @@ export function SecurityAuditTab({
       header: "Operator",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-48",
       renderCell: (log) => (
-        <span className="text-muted-foreground font-mono text-[11px]">{log.actorEmail}</span>
+        <span
+          className="text-muted-foreground block max-w-[12rem] truncate font-mono text-[11px]"
+          title={log.actorEmail}
+        >
+          {log.actorEmail}
+        </span>
       ),
     },
   ];
@@ -488,7 +508,7 @@ export function SecurityAuditTab({
                   variant="secondary"
                   size="md"
                   disabled={totpBusy || !totpActionPw}
-                  onClick={() => void handleTotpProtectedAction("regenerate-codes")}
+                  onClick={() => setPendingTotpAction("regenerate-codes")}
                 >
                   <span>Regenerate 8 Codes</span>
                 </RetroButton>
@@ -497,7 +517,7 @@ export function SecurityAuditTab({
                   variant="secondary"
                   size="md"
                   disabled={totpBusy || !totpActionPw}
-                  onClick={() => void handleTotpProtectedAction("disable")}
+                  onClick={() => setPendingTotpAction("disable")}
                 >
                   <span>Disable 2FA</span>
                 </RetroButton>
@@ -720,21 +740,54 @@ export function SecurityAuditTab({
           renderMobileCard={(log) => (
             <div className="space-y-1 font-mono text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-foreground font-semibold">{log.action}</span>
-                <span className="text-muted-foreground text-[10.5px]">
+                <span className="text-foreground truncate font-semibold" title={log.action}>
+                  {log.action}
+                </span>
+                <span className="text-muted-foreground shrink-0 text-[10.5px]">
                   {new Date(log.createdAt).toLocaleDateString()}
                 </span>
               </div>
-              <p className="text-text-secondary text-[11px]">
+              <p
+                className="text-text-secondary truncate text-[11px]"
+                title={`${log.entityType}:${log.entityId}`}
+              >
                 <span className="text-accent-orange">{log.entityType}</span>:{log.entityId}
               </p>
-              <p className="text-muted-foreground text-[10.5px]">{log.actorEmail}</p>
+              <p className="text-muted-foreground truncate text-[10.5px]" title={log.actorEmail}>
+                {log.actorEmail}
+              </p>
             </div>
           )}
           emptyTitle="No audit events match your filters"
           emptyDescription="Admin mutations, logins, media uploads, and cache revalidations appear here."
         />
       </div>
+
+      <RetroConfirmDialog
+        open={Boolean(pendingTotpAction)}
+        onOpenChange={(open) => {
+          if (!open) setPendingTotpAction(null);
+        }}
+        title={
+          pendingTotpAction === "disable"
+            ? "Disable Two-Factor Authentication?"
+            : "Regenerate 8 Recovery Codes?"
+        }
+        description={
+          pendingTotpAction === "disable"
+            ? "Disabling TOTP 2FA lowers your Admin CMS login back to passphrase-only (AAL1) and invalidates all recovery codes."
+            : "Generating 8 fresh recovery codes immediately invalidates all previously saved single-use codes."
+        }
+        tone={pendingTotpAction === "disable" ? "danger" : "warning"}
+        confirmLabel={pendingTotpAction === "disable" ? "Disable 2FA" : "Regenerate Codes"}
+        busy={totpBusy}
+        onConfirm={async () => {
+          if (!pendingTotpAction) return;
+          const action = pendingTotpAction;
+          await handleTotpProtectedAction(action);
+          setPendingTotpAction(null);
+        }}
+      />
     </div>
   );
 }

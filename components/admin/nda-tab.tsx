@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { Copy, Link2, Pencil } from "lucide-react";
 import {
   buildUniqueOptions,
   CORE_TECH_VOCABULARY,
@@ -8,6 +9,7 @@ import {
   type ShowToastFn,
 } from "@/components/admin/admin-types";
 import { LiveEditSplitLayout, NdaLivePreview } from "@/components/admin/live-preview-pane";
+import { RetroActionMenu } from "@/components/retro/retro-action-menu";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
 import {
@@ -234,9 +236,13 @@ export function NdaTab({
       header: "NDA Dossier",
       sortable: true,
       renderCell: (item) => (
-        <div className="min-w-0">
-          <p className="text-foreground truncate font-semibold">{item.title}</p>
-          <p className="text-muted-foreground truncate text-xs">{item.summary}</p>
+        <div className="max-w-[18rem] min-w-0 sm:max-w-[22rem] lg:max-w-[26rem]">
+          <p className="text-foreground truncate font-semibold" title={item.title}>
+            {item.title}
+          </p>
+          <p className="text-muted-foreground truncate text-xs" title={item.summary}>
+            {item.summary}
+          </p>
         </div>
       ),
     },
@@ -244,8 +250,12 @@ export function NdaTab({
       id: "sector",
       header: "Sector",
       sortable: true,
+      widthClass: "w-36",
       renderCell: (item) => (
-        <span className="border-border text-text-secondary border px-2 py-0.5 font-mono text-[10.5px] uppercase">
+        <span
+          className="border-border text-text-secondary inline-block max-w-[9rem] truncate border px-2 py-0.5 font-mono text-[10.5px] uppercase"
+          title={item.sector}
+        >
           {item.sector}
         </span>
       ),
@@ -255,29 +265,70 @@ export function NdaTab({
       header: "Year",
       sortable: true,
       hideOnMobile: true,
-      renderCell: (item) => <span className="font-mono text-xs tabular-nums">{item.year}</span>,
+      widthClass: "w-24",
+      renderCell: (item) => (
+        <span className="font-mono text-xs whitespace-nowrap tabular-nums">{item.year}</span>
+      ),
     },
     {
       id: "status",
       header: "Status",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-24",
       renderCell: (item) => (
-        <span className="text-status-positive font-mono text-[11px] uppercase">{item.status}</span>
+        <span className="text-status-positive font-mono text-[11px] whitespace-nowrap uppercase">
+          {item.status}
+        </span>
       ),
     },
     {
       id: "actions",
       header: "Actions",
       align: "right",
+      widthClass: "w-28",
       renderCell: (item) => (
-        <button
-          type="button"
-          onClick={() => openEditor(item)}
-          className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 cursor-pointer border px-3 py-1 font-mono text-[11px]"
-        >
-          EDIT
-        </button>
+        <div className="inline-flex items-center justify-end gap-1.5 font-mono text-xs">
+          <button
+            type="button"
+            onClick={() => openEditor(item)}
+            className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 h-8 cursor-pointer border px-2.5 text-[11px] uppercase transition-colors"
+          >
+            EDIT
+          </button>
+          <RetroActionMenu
+            label={`More actions for ${item.title}`}
+            menuTitle="NDA // ACTIONS"
+            items={[
+              {
+                id: "edit",
+                label: "Edit Dossier",
+                icon: <Pencil className="size-3.5" />,
+                onSelect: () => openEditor(item),
+              },
+              {
+                id: "copy-link",
+                label: "Copy Editor Link",
+                icon: <Link2 className="size-3.5" />,
+                onSelect: () => {
+                  void navigator.clipboard?.writeText(
+                    `${window.location.origin}/admin?tab=nda&edit=${encodeURIComponent(item.id)}`
+                  );
+                  showToast("ok", "Copied NDA editor deep-link.");
+                },
+              },
+              {
+                id: "copy-id",
+                label: "Copy Dossier ID",
+                icon: <Copy className="size-3.5" />,
+                onSelect: () => {
+                  void navigator.clipboard?.writeText(item.id);
+                  showToast("ok", `Copied ID: ${item.id}`);
+                },
+              },
+            ]}
+          />
+        </div>
       ),
     },
   ];
@@ -503,14 +554,19 @@ export function NdaTab({
         onPageSizeChange={table.setSize}
         renderMobileCard={(item) => (
           <div className="space-y-1.5">
-            <p className="text-foreground text-sm font-semibold">{item.title}</p>
-            <p className="text-muted-foreground font-mono text-[11px]">
+            <p className="text-foreground truncate text-sm font-semibold" title={item.title}>
+              {item.title}
+            </p>
+            <p
+              className="text-muted-foreground truncate font-mono text-[11px]"
+              title={`${item.sector} · ${item.year} · ${item.status.toUpperCase()}`}
+            >
               {item.sector} · {item.year} · {item.status.toUpperCase()}
             </p>
             <button
               type="button"
               onClick={() => openEditor(item)}
-              className="border-accent-orange/50 text-accent-orange mt-1 border px-3 py-1 font-mono text-[11px]"
+              className="border-accent-orange/50 text-accent-orange mt-1 h-8 border px-3 font-mono text-[11px] uppercase"
             >
               EDIT
             </button>

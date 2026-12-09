@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Archive, CheckCircle2, ChevronDown, ChevronUp, Copy, Trash2 } from "lucide-react";
 import type { AdminInquiryItem, ShowToastFn } from "@/components/admin/admin-types";
 import { RetroCheckIcon, RetroCopyIcon } from "@/components/icons/retro-ui-icons";
+import { RetroActionMenu, type RetroActionMenuItem } from "@/components/retro/retro-action-menu";
+import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import {
   RetroDataTable,
   type ActiveFilterChip,
@@ -42,6 +44,8 @@ export function InquiriesTab({
 }): React.JSX.Element {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AdminInquiryItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const table = useUrlTableState(INQUIRY_TABLE_DEFAULTS);
 
@@ -98,13 +102,65 @@ export function InquiriesTab({
     window.setTimeout(() => setCopiedId(null), 1800);
   };
 
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await onDelete(pendingDelete.id);
+      if (expandedId === pendingDelete.id) setExpandedId(null);
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const buildRowActions = (inq: AdminInquiryItem): RetroActionMenuItem[] => {
+    const items: RetroActionMenuItem[] = [
+      {
+        id: "copy-email",
+        label: "Copy Sender Email",
+        icon: <Copy className="size-3.5" />,
+        onSelect: () => copyEmail(inq),
+      },
+    ];
+    if (inq.status !== "replied") {
+      items.push({
+        id: "replied",
+        label: "Mark as Replied",
+        tone: "positive",
+        icon: <CheckCircle2 className="size-3.5" />,
+        onSelect: () => void onUpdateStatus(inq.id, "replied"),
+      });
+    }
+    if (inq.status !== "archived") {
+      items.push({
+        id: "archive",
+        label: "Archive Inquiry",
+        icon: <Archive className="size-3.5" />,
+        onSelect: () => void onUpdateStatus(inq.id, "archived"),
+      });
+    }
+    items.push(
+      { type: "separator", id: "sep-danger" },
+      {
+        id: "delete",
+        label: "Delete Inquiry...",
+        tone: "danger",
+        icon: <Trash2 className="size-3.5" />,
+        onSelect: () => setPendingDelete(inq),
+      }
+    );
+    return items;
+  };
+
   const columns: readonly RetroTableColumn<AdminInquiryItem>[] = [
     {
       id: "ticketId",
       header: "Ticket",
       sortable: true,
+      widthClass: "w-32",
       renderCell: (inq) => (
-        <div className="flex items-center gap-2 font-mono text-xs">
+        <div className="flex items-center gap-2 font-mono text-xs whitespace-nowrap">
           <span
             aria-hidden="true"
             className={cn(
@@ -125,14 +181,19 @@ export function InquiriesTab({
       header: "Sender",
       sortable: true,
       renderCell: (inq) => (
-        <div className="min-w-0">
-          <p className="text-foreground truncate font-medium">
+        <div className="max-w-[15rem] min-w-0 sm:max-w-[19rem]">
+          <p
+            className="text-foreground truncate font-medium"
+            title={inq.company ? `${inq.name} · ${inq.company}` : inq.name}
+          >
             {inq.name}
             {inq.company ? (
               <span className="text-text-secondary font-normal"> · {inq.company}</span>
             ) : null}
           </p>
-          <p className="text-accent-orange truncate font-mono text-[11px]">{inq.email}</p>
+          <p className="text-accent-orange truncate font-mono text-[11px]" title={inq.email}>
+            {inq.email}
+          </p>
         </div>
       ),
     },
@@ -142,10 +203,14 @@ export function InquiriesTab({
       sortable: true,
       hideOnMobile: true,
       renderCell: (inq) => (
-        <div className="font-mono text-xs">
-          <p className="text-foreground">{inq.projectType}</p>
+        <div className="max-w-[13rem] font-mono text-xs">
+          <p className="text-foreground truncate" title={inq.projectType}>
+            {inq.projectType}
+          </p>
           {inq.budgetRange ? (
-            <p className="text-muted-foreground text-[10.5px]">{inq.budgetRange}</p>
+            <p className="text-muted-foreground truncate text-[10.5px]" title={inq.budgetRange}>
+              {inq.budgetRange}
+            </p>
           ) : null}
         </div>
       ),
@@ -154,10 +219,11 @@ export function InquiriesTab({
       id: "status",
       header: "Status",
       sortable: true,
+      widthClass: "w-24",
       renderCell: (inq) => (
         <span
           className={cn(
-            "inline-block border px-2 py-0.5 font-mono text-[10px] uppercase",
+            "inline-block border px-2 py-0.5 font-mono text-[10px] whitespace-nowrap uppercase",
             inq.status === "new"
               ? "border-accent-orange/50 bg-accent-orange/15 text-accent-orange"
               : inq.status === "replied"
@@ -174,8 +240,9 @@ export function InquiriesTab({
       header: "Received",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-28",
       renderCell: (inq) => (
-        <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+        <span className="text-muted-foreground font-mono text-[11px] whitespace-nowrap tabular-nums">
           {new Date(inq.createdAt).toLocaleDateString()}
         </span>
       ),
@@ -184,15 +251,16 @@ export function InquiriesTab({
       id: "actions",
       header: "Actions",
       align: "right",
+      widthClass: "w-32",
       renderCell: (inq) => {
         const isOpen = expandedId === inq.id;
         return (
-          <div className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+          <div className="inline-flex items-center justify-end gap-1.5 font-mono text-[11px]">
             <button
               type="button"
               onClick={() => setExpandedId(isOpen ? null : inq.id)}
               aria-expanded={isOpen}
-              className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 uppercase"
+              className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex h-8 cursor-pointer items-center gap-1 border px-2.5 uppercase transition-colors"
             >
               <span>{isOpen ? "HIDE" : "BRIEF"}</span>
               {isOpen ? (
@@ -201,6 +269,11 @@ export function InquiriesTab({
                 <ChevronDown className="size-3" aria-hidden="true" />
               )}
             </button>
+            <RetroActionMenu
+              label={`More actions for inquiry ${inq.ticketId}`}
+              menuTitle="INQUIRY // ACTIONS"
+              items={buildRowActions(inq)}
+            />
           </div>
         );
       },
@@ -261,86 +334,108 @@ export function InquiriesTab({
 
         <button
           type="button"
-          onClick={() => void onDelete(inq.id)}
+          onClick={() => setPendingDelete(inq)}
           className="border-destructive/40 text-destructive hover:bg-destructive/10 ml-auto cursor-pointer border px-2.5 py-1.5"
         >
-          DELETE
+          DELETE...
         </button>
       </div>
     </div>
   );
 
   return (
-    <RetroDataTable
-      ariaLabel="Admin inquiries table"
-      columns={columns}
-      rows={queryResult.pageRows}
-      getRowId={(inq) => inq.id}
-      searchValue={table.searchInput}
-      onSearchChange={table.setSearchInput}
-      searchPlaceholder="Search ticket, sender, email, company, or brief..."
-      filters={
-        <>
-          <RetroSelect
-            value={table.state.filters.status ?? ""}
-            onValueChange={(v) => table.setFilter("status", v)}
-            options={STATUS_FILTER_OPTIONS}
-            searchable={false}
-            menuTitle="FILTER // STATUS"
-            ariaLabel="Filter inquiries by status"
-            triggerClassName="w-40"
-          />
-          <RetroSelect
-            value={table.state.filters.type ?? ""}
-            onValueChange={(v) => table.setFilter("type", v)}
-            options={typeOptions}
-            clearable
-            menuTitle="FILTER // PROJECT TYPE"
-            ariaLabel="Filter inquiries by project type"
-            triggerClassName="w-48"
-          />
-        </>
-      }
-      activeFilters={activeFilters}
-      onResetAll={table.resetAll}
-      sortBy={table.state.sort}
-      sortDir={table.state.dir}
-      onSortChange={table.toggleSortColumn}
-      page={queryResult.safePage}
-      pageSize={table.state.size}
-      totalFiltered={queryResult.totalFiltered}
-      totalAll={queryResult.totalAll}
-      onPageChange={table.setPage}
-      onPageSizeChange={table.setSize}
-      expandedRowId={expandedId}
-      renderExpandedRow={renderExpandedBrief}
-      renderMobileCard={(inq) => {
-        const isOpen = expandedId === inq.id;
-        return (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 font-mono text-xs">
-              <span className="text-foreground font-semibold">{inq.ticketId}</span>
-              <span className="text-accent-orange uppercase">{inq.status}</span>
+    <>
+      <RetroDataTable
+        ariaLabel="Admin inquiries table"
+        columns={columns}
+        rows={queryResult.pageRows}
+        getRowId={(inq) => inq.id}
+        searchValue={table.searchInput}
+        onSearchChange={table.setSearchInput}
+        searchPlaceholder="Search ticket, sender, email, company, or brief..."
+        filters={
+          <>
+            <RetroSelect
+              value={table.state.filters.status ?? ""}
+              onValueChange={(v) => table.setFilter("status", v)}
+              options={STATUS_FILTER_OPTIONS}
+              searchable={false}
+              menuTitle="FILTER // STATUS"
+              ariaLabel="Filter inquiries by status"
+              triggerClassName="w-40"
+            />
+            <RetroSelect
+              value={table.state.filters.type ?? ""}
+              onValueChange={(v) => table.setFilter("type", v)}
+              options={typeOptions}
+              clearable
+              menuTitle="FILTER // PROJECT TYPE"
+              ariaLabel="Filter inquiries by project type"
+              triggerClassName="w-48"
+            />
+          </>
+        }
+        activeFilters={activeFilters}
+        onResetAll={table.resetAll}
+        sortBy={table.state.sort}
+        sortDir={table.state.dir}
+        onSortChange={table.toggleSortColumn}
+        page={queryResult.safePage}
+        pageSize={table.state.size}
+        totalFiltered={queryResult.totalFiltered}
+        totalAll={queryResult.totalAll}
+        onPageChange={table.setPage}
+        onPageSizeChange={table.setSize}
+        expandedRowId={expandedId}
+        renderExpandedRow={renderExpandedBrief}
+        renderMobileCard={(inq) => {
+          const isOpen = expandedId === inq.id;
+          return (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                <span className="text-foreground font-semibold">{inq.ticketId}</span>
+                <span className="text-accent-orange uppercase">{inq.status}</span>
+              </div>
+              <p className="text-foreground truncate text-sm font-medium" title={inq.name}>
+                {inq.name} {inq.company ? `· ${inq.company}` : ""}
+              </p>
+              <p className="text-accent-orange truncate font-mono text-[11px]" title={inq.email}>
+                {inq.email}
+              </p>
+              <div className="flex items-center justify-between gap-2 pt-1 font-mono text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setExpandedId(isOpen ? null : inq.id)}
+                  className="border-accent-orange/50 text-accent-orange h-8 border px-2.5 uppercase"
+                >
+                  {isOpen ? "HIDE BRIEF" : "VIEW BRIEF"}
+                </button>
+                <RetroActionMenu
+                  label={`Actions for inquiry ${inq.ticketId}`}
+                  menuTitle="INQUIRY // ACTIONS"
+                  items={buildRowActions(inq)}
+                />
+              </div>
             </div>
-            <p className="text-foreground text-sm font-medium">
-              {inq.name} {inq.company ? `· ${inq.company}` : ""}
-            </p>
-            <p className="text-accent-orange font-mono text-[11px]">{inq.email}</p>
-            <div className="flex items-center justify-between pt-1 font-mono text-[11px]">
-              <span className="text-muted-foreground">{inq.projectType}</span>
-              <button
-                type="button"
-                onClick={() => setExpandedId(isOpen ? null : inq.id)}
-                className="border-accent-orange/50 text-accent-orange border px-2.5 py-1 uppercase"
-              >
-                {isOpen ? "HIDE BRIEF" : "VIEW BRIEF"}
-              </button>
-            </div>
-          </div>
-        );
-      }}
-      emptyTitle="No inquiries found"
-      emptyDescription="Submissions from bobogeng.com/#contact appear here instantly."
-    />
+          );
+        }}
+        emptyTitle="No inquiries found"
+        emptyDescription="Submissions from bobogeng.com/#contact appear here instantly."
+      />
+
+      <RetroConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete Project Inquiry?"
+        description="This permanently removes this client inquiry from PostgreSQL. Archive it instead if you want to keep a record."
+        itemLabel={pendingDelete ? `${pendingDelete.ticketId} — ${pendingDelete.name}` : undefined}
+        itemSublabel={pendingDelete?.email}
+        confirmLabel="Delete Inquiry"
+        busy={deleting}
+        onConfirm={handleConfirmDelete}
+      />
+    </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import Link from "next/link";
+import { Copy, ExternalLink, Link2, Pencil } from "lucide-react";
 import {
   buildUniqueOptions,
   CATEGORY_OPTIONS,
@@ -13,7 +13,7 @@ import {
   type ShowToastFn,
 } from "@/components/admin/admin-types";
 import { LiveEditSplitLayout, ProjectLivePreview } from "@/components/admin/live-preview-pane";
-import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
+import { RetroActionMenu } from "@/components/retro/retro-action-menu";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
 import {
@@ -308,7 +308,7 @@ export function ProjectsTab({
       renderCell: (p) => {
         const thumb = p.shots?.front || p.previewImage;
         return (
-          <div className="flex items-center gap-3">
+          <div className="flex max-w-[19rem] items-center gap-3 sm:max-w-[23rem] lg:max-w-[26rem]">
             <div className="border-border bg-surface-deep hidden h-10 w-16 shrink-0 items-center justify-center overflow-hidden border sm:flex">
               {thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -322,14 +322,24 @@ export function ProjectsTab({
                 <span className="text-muted-foreground font-mono text-[9px]">NO IMG</span>
               )}
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-foreground truncate font-semibold">{p.title}</p>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <p className="text-foreground truncate font-semibold" title={p.title}>
+                  {p.title}
+                </p>
                 {p.featured ? (
-                  <span className="text-accent-orange shrink-0 font-mono text-[10px]">★</span>
+                  <span
+                    className="text-accent-orange shrink-0 font-mono text-[10px]"
+                    title="Featured on Homepage"
+                  >
+                    ★
+                  </span>
                 ) : null}
               </div>
-              <p className="text-muted-foreground truncate font-mono text-[11px]">
+              <p
+                className="text-muted-foreground truncate font-mono text-[11px]"
+                title={`/projects/${p.slug}`}
+              >
                 /projects/{p.slug}
               </p>
             </div>
@@ -341,8 +351,9 @@ export function ProjectsTab({
       id: "category",
       header: "Category",
       sortable: true,
+      widthClass: "w-28",
       renderCell: (p) => (
-        <span className="border-border text-text-secondary border px-2 py-0.5 font-mono text-[10.5px] uppercase">
+        <span className="border-border text-text-secondary inline-block border px-2 py-0.5 font-mono text-[10.5px] whitespace-nowrap uppercase">
           {p.category}
         </span>
       ),
@@ -352,8 +363,11 @@ export function ProjectsTab({
       header: "Year",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-20",
       renderCell: (p) => (
-        <span className="text-foreground font-mono text-xs tabular-nums">{p.year}</span>
+        <span className="text-foreground font-mono text-xs whitespace-nowrap tabular-nums">
+          {p.year}
+        </span>
       ),
     },
     {
@@ -361,8 +375,9 @@ export function ProjectsTab({
       header: "Status",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-32",
       renderCell: (p) => (
-        <div className="font-mono text-[10.5px] uppercase">
+        <div className="font-mono text-[10.5px] whitespace-nowrap uppercase">
           <span
             className={p.status === "published" ? "text-status-positive" : "text-muted-foreground"}
           >
@@ -376,23 +391,58 @@ export function ProjectsTab({
       id: "actions",
       header: "Actions",
       align: "right",
+      widthClass: "w-28",
       renderCell: (p) => (
-        <div className="inline-flex items-center gap-1.5 font-mono text-xs">
-          <Link
-            href={`/projects/${p.slug}`}
-            target="_blank"
-            className="border-border text-text-secondary hover:text-foreground inline-flex items-center gap-1 border px-2 py-1 text-[11px]"
-          >
-            <span>VIEW</span>
-            <RetroArrowUpRight className="size-3" />
-          </Link>
+        <div className="inline-flex items-center justify-end gap-1.5 font-mono text-xs">
           <button
             type="button"
             onClick={() => openEditor(p)}
-            className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 cursor-pointer border px-2.5 py-1 text-[11px]"
+            className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 h-8 cursor-pointer border px-2.5 text-[11px] uppercase transition-colors"
           >
             EDIT
           </button>
+          <RetroActionMenu
+            label={`More actions for ${p.title}`}
+            menuTitle="PROJECT // ACTIONS"
+            items={[
+              {
+                type: "link",
+                id: "view",
+                label: "View Case Study",
+                href: `/projects/${p.slug}`,
+                external: true,
+                icon: <ExternalLink className="size-3.5" />,
+              },
+              {
+                id: "edit",
+                label: "Open Rich Editor",
+                icon: <Pencil className="size-3.5" />,
+                onSelect: () => openEditor(p),
+              },
+              {
+                id: "copy-url",
+                label: "Copy Public URL",
+                icon: <Copy className="size-3.5" />,
+                onSelect: () => {
+                  void navigator.clipboard?.writeText(
+                    `${window.location.origin}/projects/${p.slug}`
+                  );
+                  showToast("ok", `Copied /projects/${p.slug} URL.`);
+                },
+              },
+              {
+                id: "copy-edit-link",
+                label: "Copy Editor Link",
+                icon: <Link2 className="size-3.5" />,
+                onSelect: () => {
+                  void navigator.clipboard?.writeText(
+                    `${window.location.origin}/admin?tab=projects&edit=${encodeURIComponent(p.id)}`
+                  );
+                  showToast("ok", "Copied direct editor deep-link.");
+                },
+              },
+            ]}
+          />
         </div>
       ),
     },
@@ -924,25 +974,48 @@ export function ProjectsTab({
                 {p.status} · {p.year}
               </span>
             </div>
-            <p className="text-foreground text-sm font-semibold">
+            <p className="text-foreground truncate text-sm font-semibold" title={p.title}>
               {p.title} {p.featured ? <span className="text-accent-orange">★</span> : null}
             </p>
-            <p className="text-muted-foreground font-mono text-[11px]">/projects/{p.slug}</p>
-            <div className="flex items-center gap-2 pt-1 font-mono text-xs">
-              <Link
-                href={`/projects/${p.slug}`}
-                target="_blank"
-                className="border-border text-text-secondary border px-2.5 py-1 text-[11px]"
-              >
-                VIEW ↗
-              </Link>
+            <p
+              className="text-muted-foreground truncate font-mono text-[11px]"
+              title={`/projects/${p.slug}`}
+            >
+              /projects/{p.slug}
+            </p>
+            <div className="flex items-center justify-between gap-2 pt-1 font-mono text-xs">
               <button
                 type="button"
                 onClick={() => openEditor(p)}
-                className="border-accent-orange/50 text-accent-orange border px-3 py-1 text-[11px]"
+                className="border-accent-orange/50 text-accent-orange h-8 border px-3 text-[11px] uppercase"
               >
                 EDIT
               </button>
+              <RetroActionMenu
+                label={`Actions for ${p.title}`}
+                menuTitle="PROJECT // ACTIONS"
+                items={[
+                  {
+                    type: "link",
+                    id: "view",
+                    label: "View Case Study",
+                    href: `/projects/${p.slug}`,
+                    external: true,
+                    icon: <ExternalLink className="size-3.5" />,
+                  },
+                  {
+                    id: "copy-url",
+                    label: "Copy Public URL",
+                    icon: <Copy className="size-3.5" />,
+                    onSelect: () => {
+                      void navigator.clipboard?.writeText(
+                        `${window.location.origin}/projects/${p.slug}`
+                      );
+                      showToast("ok", `Copied /projects/${p.slug} URL.`);
+                    },
+                  },
+                ]}
+              />
             </div>
           </div>
         )}

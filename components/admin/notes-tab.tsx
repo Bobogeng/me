@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { ImagePlus } from "lucide-react";
+import { Copy, ExternalLink, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import {
   buildUniqueOptions,
   NOTE_CATEGORY_OPTIONS,
@@ -11,9 +10,10 @@ import {
   type ShowToastFn,
 } from "@/components/admin/admin-types";
 import { LiveEditSplitLayout, NoteLivePreview } from "@/components/admin/live-preview-pane";
-import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
+import { RetroActionMenu } from "@/components/retro/retro-action-menu";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
+import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import {
   RetroDataTable,
   type ActiveFilterChip,
@@ -102,6 +102,8 @@ export function NotesTab({
 
   const [creatingNote, setCreatingNote] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<EngineeringNote | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [newNote, setNewNote] = useState({
     title: "",
     slug: "",
@@ -267,15 +269,24 @@ export function NotesTab({
     }
   };
 
-  const handleDeleteNote = async (id: string): Promise<void> => {
-    const res = await fetch(`/api/admin/notes?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!res.ok) {
-      showToast("err", "Failed to delete note.");
-      return;
+  const handleConfirmDeleteNote = async (): Promise<void> => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/notes?id=${encodeURIComponent(pendingDelete.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showToast("err", "Failed to delete note.");
+        return;
+      }
+      if (editingNote?.id === pendingDelete.id) closeEditor();
+      onNotesChange((prev) => prev.filter((n) => n.id !== pendingDelete.id));
+      showToast("ok", `Deleted note "${pendingDelete.title}".`);
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
     }
-    if (editingNote?.id === id) closeEditor();
-    onNotesChange((prev) => prev.filter((n) => n.id !== id));
-    showToast("ok", "Note deleted.");
   };
 
   const columns: readonly RetroTableColumn<EngineeringNote>[] = [
@@ -284,9 +295,16 @@ export function NotesTab({
       header: "Engineering Note",
       sortable: true,
       renderCell: (note) => (
-        <div className="min-w-0">
-          <p className="text-foreground truncate font-semibold">{note.title}</p>
-          <p className="text-muted-foreground truncate font-mono text-[11px]">/notes/{note.slug}</p>
+        <div className="max-w-[18rem] min-w-0 sm:max-w-[22rem] lg:max-w-[26rem]">
+          <p className="text-foreground truncate font-semibold" title={note.title}>
+            {note.title}
+          </p>
+          <p
+            className="text-muted-foreground truncate font-mono text-[11px]"
+            title={`/notes/${note.slug}`}
+          >
+            /notes/{note.slug}
+          </p>
         </div>
       ),
     },
@@ -294,8 +312,9 @@ export function NotesTab({
       id: "category",
       header: "Topic",
       sortable: true,
+      widthClass: "w-32",
       renderCell: (note) => (
-        <span className="border-border text-accent-orange border px-2 py-0.5 font-mono text-[10.5px] uppercase">
+        <span className="border-border text-accent-orange inline-block border px-2 py-0.5 font-mono text-[10.5px] whitespace-nowrap uppercase">
           {note.category}
         </span>
       ),
@@ -305,8 +324,9 @@ export function NotesTab({
       header: "Read",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-20",
       renderCell: (note) => (
-        <span className="text-muted-foreground font-mono text-xs tabular-nums">
+        <span className="text-muted-foreground font-mono text-xs whitespace-nowrap tabular-nums">
           {note.readingMinutes} min
         </span>
       ),
@@ -316,12 +336,13 @@ export function NotesTab({
       header: "Status",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-24",
       renderCell: (note) => (
         <span
           className={
             note.status === "published"
-              ? "text-status-positive font-mono text-[11px] uppercase"
-              : "text-muted-foreground font-mono text-[11px] uppercase"
+              ? "text-status-positive font-mono text-[11px] whitespace-nowrap uppercase"
+              : "text-muted-foreground font-mono text-[11px] whitespace-nowrap uppercase"
           }
         >
           {note.status}
@@ -333,8 +354,9 @@ export function NotesTab({
       header: "Published",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-28",
       renderCell: (note) => (
-        <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+        <span className="text-muted-foreground font-mono text-[11px] whitespace-nowrap tabular-nums">
           {new Date(note.publishedAt).toLocaleDateString()}
         </span>
       ),
@@ -343,30 +365,55 @@ export function NotesTab({
       id: "actions",
       header: "Actions",
       align: "right",
+      widthClass: "w-28",
       renderCell: (note) => (
-        <div className="inline-flex items-center gap-1.5 font-mono text-xs">
-          <Link
-            href={`/notes/${note.slug}`}
-            target="_blank"
-            className="border-border text-text-secondary hover:text-foreground inline-flex items-center gap-1 border px-2 py-1 text-[11px]"
-          >
-            <span>READ</span>
-            <RetroArrowUpRight className="size-3" />
-          </Link>
+        <div className="inline-flex items-center justify-end gap-1.5 font-mono text-xs">
           <button
             type="button"
             onClick={() => openEditor(note)}
-            className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 cursor-pointer border px-2.5 py-1 text-[11px]"
+            className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 h-8 cursor-pointer border px-2.5 text-[11px] uppercase transition-colors"
           >
             EDIT
           </button>
-          <button
-            type="button"
-            onClick={() => void handleDeleteNote(note.id)}
-            className="border-destructive/40 text-destructive hover:bg-destructive/10 cursor-pointer border px-2 py-1 text-[11px]"
-          >
-            DEL
-          </button>
+          <RetroActionMenu
+            label={`More actions for ${note.title}`}
+            menuTitle="NOTE // ACTIONS"
+            items={[
+              {
+                type: "link",
+                id: "read",
+                label: "Read Live Note",
+                href: `/notes/${note.slug}`,
+                external: true,
+                icon: <ExternalLink className="size-3.5" />,
+              },
+              {
+                id: "edit",
+                label: "Edit Markdown",
+                icon: <Pencil className="size-3.5" />,
+                onSelect: () => openEditor(note),
+              },
+              {
+                id: "copy-url",
+                label: "Copy Note URL",
+                icon: <Copy className="size-3.5" />,
+                onSelect: () => {
+                  void navigator.clipboard?.writeText(
+                    `${window.location.origin}/notes/${note.slug}`
+                  );
+                  showToast("ok", `Copied /notes/${note.slug} URL.`);
+                },
+              },
+              { type: "separator", id: "sep-danger" },
+              {
+                id: "delete",
+                label: "Delete Note...",
+                tone: "danger",
+                icon: <Trash2 className="size-3.5" />,
+                onSelect: () => setPendingDelete(note),
+              },
+            ]}
+          />
         </div>
       ),
     },
@@ -705,33 +752,74 @@ export function NotesTab({
                 {note.status} · {note.readingMinutes}m
               </span>
             </div>
-            <p className="text-foreground text-sm font-semibold">{note.title}</p>
-            <p className="text-muted-foreground font-mono text-[11px]">/notes/{note.slug}</p>
-            <div className="flex items-center gap-2 pt-1 font-mono text-xs">
-              <Link
-                href={`/notes/${note.slug}`}
-                target="_blank"
-                className="border-border text-text-secondary border px-2.5 py-1 text-[11px]"
-              >
-                READ ↗
-              </Link>
+            <p className="text-foreground truncate text-sm font-semibold" title={note.title}>
+              {note.title}
+            </p>
+            <p
+              className="text-muted-foreground truncate font-mono text-[11px]"
+              title={`/notes/${note.slug}`}
+            >
+              /notes/{note.slug}
+            </p>
+            <div className="flex items-center justify-between gap-2 pt-1 font-mono text-xs">
               <button
                 type="button"
                 onClick={() => openEditor(note)}
-                className="border-accent-orange/50 text-accent-orange border px-3 py-1 text-[11px]"
+                className="border-accent-orange/50 text-accent-orange h-8 border px-3 text-[11px] uppercase"
               >
                 EDIT
               </button>
-              <button
-                type="button"
-                onClick={() => void handleDeleteNote(note.id)}
-                className="border-destructive/40 text-destructive ml-auto border px-2.5 py-1 text-[11px]"
-              >
-                DEL
-              </button>
+              <RetroActionMenu
+                label={`Actions for ${note.title}`}
+                menuTitle="NOTE // ACTIONS"
+                items={[
+                  {
+                    type: "link",
+                    id: "read",
+                    label: "Read Live Note",
+                    href: `/notes/${note.slug}`,
+                    external: true,
+                    icon: <ExternalLink className="size-3.5" />,
+                  },
+                  {
+                    id: "copy-url",
+                    label: "Copy Note URL",
+                    icon: <Copy className="size-3.5" />,
+                    onSelect: () => {
+                      void navigator.clipboard?.writeText(
+                        `${window.location.origin}/notes/${note.slug}`
+                      );
+                      showToast("ok", `Copied /notes/${note.slug} URL.`);
+                    },
+                  },
+                  { type: "separator", id: "sep-danger" },
+                  {
+                    id: "delete",
+                    label: "Delete Note...",
+                    tone: "danger",
+                    icon: <Trash2 className="size-3.5" />,
+                    onSelect: () => setPendingDelete(note),
+                  },
+                ]}
+              />
             </div>
           </div>
         )}
+      />
+
+      <RetroConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete Engineering Note?"
+        description="This permanently removes the article from PostgreSQL and revalidates /notes and /rss.xml. This cannot be undone."
+        itemLabel={pendingDelete?.title}
+        itemSublabel={pendingDelete ? `/notes/${pendingDelete.slug}` : undefined}
+        requirePhrase="DELETE"
+        confirmLabel="Delete Permanently"
+        busy={deleting}
+        onConfirm={handleConfirmDeleteNote}
       />
     </div>
   );

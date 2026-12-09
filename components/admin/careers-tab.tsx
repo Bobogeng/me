@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { Copy, Link2, Pencil } from "lucide-react";
 import {
   buildUniqueOptions,
   CORE_TECH_VOCABULARY,
@@ -8,6 +9,7 @@ import {
   type ShowToastFn,
 } from "@/components/admin/admin-types";
 import { CareerLivePreview, LiveEditSplitLayout } from "@/components/admin/live-preview-pane";
+import { RetroActionMenu } from "@/components/retro/retro-action-menu";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
 import {
@@ -185,9 +187,14 @@ export function CareersTab({
       header: "Role & Company",
       sortable: true,
       renderCell: (entry) => (
-        <div className="min-w-0">
-          <p className="text-foreground truncate font-semibold">{entry.role}</p>
-          <p className="text-text-secondary truncate text-xs">
+        <div className="max-w-[18rem] min-w-0 sm:max-w-[22rem] lg:max-w-[26rem]">
+          <p className="text-foreground truncate font-semibold" title={entry.role}>
+            {entry.role}
+          </p>
+          <p
+            className="text-text-secondary truncate text-xs"
+            title={`${entry.company} · ${entry.location}`}
+          >
             {entry.company} · {entry.location}
           </p>
         </div>
@@ -198,10 +205,15 @@ export function CareersTab({
       header: "Period",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-44",
       renderCell: (entry) => (
-        <div className="font-mono text-[11px]">
-          <p className="text-accent-orange">{entry.period}</p>
-          <p className="text-muted-foreground">{entry.employmentType}</p>
+        <div className="max-w-[11rem] font-mono text-[11px]">
+          <p className="text-accent-orange truncate" title={entry.period}>
+            {entry.period}
+          </p>
+          <p className="text-muted-foreground truncate" title={entry.employmentType}>
+            {entry.employmentType}
+          </p>
         </div>
       ),
     },
@@ -210,8 +222,9 @@ export function CareersTab({
       header: "Duration",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-24",
       renderCell: (entry) => (
-        <span className="text-muted-foreground font-mono text-xs tabular-nums">
+        <span className="text-muted-foreground font-mono text-xs whitespace-nowrap tabular-nums">
           {entry.durationMonths} mo
         </span>
       ),
@@ -221,22 +234,60 @@ export function CareersTab({
       header: "Status",
       sortable: true,
       hideOnMobile: true,
+      widthClass: "w-24",
       renderCell: (entry) => (
-        <span className="text-status-positive font-mono text-[11px] uppercase">{entry.status}</span>
+        <span className="text-status-positive font-mono text-[11px] whitespace-nowrap uppercase">
+          {entry.status}
+        </span>
       ),
     },
     {
       id: "actions",
       header: "Actions",
       align: "right",
+      widthClass: "w-28",
       renderCell: (entry) => (
-        <button
-          type="button"
-          onClick={() => openEditor(entry)}
-          className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 cursor-pointer border px-3 py-1 font-mono text-[11px]"
-        >
-          EDIT
-        </button>
+        <div className="inline-flex items-center justify-end gap-1.5 font-mono text-xs">
+          <button
+            type="button"
+            onClick={() => openEditor(entry)}
+            className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 h-8 cursor-pointer border px-2.5 text-[11px] uppercase transition-colors"
+          >
+            EDIT
+          </button>
+          <RetroActionMenu
+            label={`More actions for ${entry.role}`}
+            menuTitle="CAREER // ACTIONS"
+            items={[
+              {
+                id: "edit",
+                label: "Edit Career Entry",
+                icon: <Pencil className="size-3.5" />,
+                onSelect: () => openEditor(entry),
+              },
+              {
+                id: "copy-link",
+                label: "Copy Editor Link",
+                icon: <Link2 className="size-3.5" />,
+                onSelect: () => {
+                  void navigator.clipboard?.writeText(
+                    `${window.location.origin}/admin?tab=careers&edit=${encodeURIComponent(entry.id)}`
+                  );
+                  showToast("ok", "Copied career editor deep-link.");
+                },
+              },
+              {
+                id: "copy-id",
+                label: "Copy Entry ID",
+                icon: <Copy className="size-3.5" />,
+                onSelect: () => {
+                  void navigator.clipboard?.writeText(entry.id);
+                  showToast("ok", `Copied ID: ${entry.id}`);
+                },
+              },
+            ]}
+          />
+        </div>
       ),
     },
   ];
@@ -390,15 +441,22 @@ export function CareersTab({
         onPageSizeChange={table.setSize}
         renderMobileCard={(entry) => (
           <div className="space-y-1.5">
-            <p className="text-foreground text-sm font-semibold">{entry.role}</p>
-            <p className="text-text-secondary text-xs">
+            <p className="text-foreground truncate text-sm font-semibold" title={entry.role}>
+              {entry.role}
+            </p>
+            <p
+              className="text-text-secondary truncate text-xs"
+              title={`${entry.company} · ${entry.location} (${entry.employmentType})`}
+            >
               {entry.company} · {entry.location} ({entry.employmentType})
             </p>
-            <p className="text-accent-orange font-mono text-[11px]">{entry.period}</p>
+            <p className="text-accent-orange truncate font-mono text-[11px]" title={entry.period}>
+              {entry.period}
+            </p>
             <button
               type="button"
               onClick={() => openEditor(entry)}
-              className="border-accent-orange/50 text-accent-orange mt-1 border px-3 py-1 font-mono text-[11px]"
+              className="border-accent-orange/50 text-accent-orange mt-1 h-8 border px-3 font-mono text-[11px] uppercase"
             >
               EDIT
             </button>
