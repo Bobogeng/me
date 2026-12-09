@@ -1,27 +1,14 @@
 import type { ReactNode } from "react";
 import { CodeCopyButton } from "@/components/notes/code-copy-button";
+import {
+  extractMarkdownHeadings,
+  parseMarkdownBlocks,
+  type MarkdownBlock,
+  type MarkdownHeading,
+} from "@/lib/content/markdown-parser";
 
-export interface MarkdownHeading {
-  id: string;
-  text: string;
-}
-
-interface MarkdownBlock {
-  type: "h2" | "h3" | "p" | "code" | "ul" | "ol" | "quote";
-  id?: string;
-  lang?: string;
-  content?: string;
-  items?: string[];
-}
-
-function slugifyHeading(text: string): string {
-  const base = text
-    .toLowerCase()
-    .replace(/[`*_~]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return base || "section";
-}
+export { extractMarkdownHeadings, parseMarkdownBlocks };
+export type { MarkdownBlock, MarkdownHeading };
 
 function parseInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -90,125 +77,8 @@ function parseInline(text: string): ReactNode[] {
   return nodes;
 }
 
-function parseMarkdown(source: string): MarkdownBlock[] {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
-  const blocks: MarkdownBlock[] = [];
-  const usedIds = new Map<string, number>();
-  let i = 0;
-
-  const allocHeadingId = (text: string): string => {
-    const base = slugifyHeading(text);
-    const seen = usedIds.get(base) ?? 0;
-    usedIds.set(base, seen + 1);
-    return seen === 0 ? base : `${base}-${seen + 1}`;
-  };
-
-  while (i < lines.length) {
-    const line = lines[i];
-    const trimmed = line.trim();
-
-    if (!trimmed) {
-      i++;
-      continue;
-    }
-
-    if (trimmed.startsWith("```")) {
-      const lang = trimmed.slice(3).trim() || "text";
-      const codeLines: string[] = [];
-      i++;
-      while (i < lines.length && !lines[i].trim().startsWith("```")) {
-        codeLines.push(lines[i]);
-        i++;
-      }
-      if (i < lines.length) i++;
-      blocks.push({ type: "code", lang, content: codeLines.join("\n") });
-      continue;
-    }
-
-    if (trimmed.startsWith("### ")) {
-      blocks.push({ type: "h3", content: trimmed.slice(4).trim() });
-      i++;
-      continue;
-    }
-
-    if (trimmed.startsWith("## ")) {
-      const text = trimmed.slice(3).trim();
-      blocks.push({ type: "h2", id: allocHeadingId(text), content: text });
-      i++;
-      continue;
-    }
-
-    if (trimmed.startsWith("> ")) {
-      const quoteLines: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith("> ")) {
-        quoteLines.push(lines[i].trim().slice(2));
-        i++;
-      }
-      blocks.push({ type: "quote", content: quoteLines.join(" ") });
-      continue;
-    }
-
-    if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
-      const items: string[] = [];
-      while (
-        i < lines.length &&
-        (lines[i].trim().startsWith("- ") || lines[i].trim().startsWith("* "))
-      ) {
-        items.push(lines[i].trim().slice(2).trim());
-        i++;
-      }
-      blocks.push({ type: "ul", items });
-      continue;
-    }
-
-    if (/^\d+\.\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-        items.push(
-          lines[i]
-            .trim()
-            .replace(/^\d+\.\s+/, "")
-            .trim()
-        );
-        i++;
-      }
-      blocks.push({ type: "ol", items });
-      continue;
-    }
-
-    const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() !== "" &&
-      !lines[i].trim().startsWith("## ") &&
-      !lines[i].trim().startsWith("### ") &&
-      !lines[i].trim().startsWith("```") &&
-      !lines[i].trim().startsWith("> ") &&
-      !lines[i].trim().startsWith("- ") &&
-      !lines[i].trim().startsWith("* ") &&
-      !/^\d+\.\s+/.test(lines[i].trim())
-    ) {
-      paraLines.push(lines[i].trim());
-      i++;
-    }
-    if (paraLines.length > 0) {
-      blocks.push({ type: "p", content: paraLines.join(" ") });
-    }
-  }
-
-  return blocks;
-}
-
-export function extractMarkdownHeadings(source: string): MarkdownHeading[] {
-  return parseMarkdown(source)
-    .filter((b): b is MarkdownBlock & { id: string; content: string } =>
-      Boolean(b.type === "h2" && b.id && b.content)
-    )
-    .map((b) => ({ id: b.id, text: b.content }));
-}
-
 export function MarkdownArticle({ content }: { content: string }): React.JSX.Element {
-  const blocks = parseMarkdown(content);
+  const blocks = parseMarkdownBlocks(content);
 
   return (
     <div className="space-y-6">
@@ -239,6 +109,39 @@ export function MarkdownArticle({ content }: { content: string }): React.JSX.Ele
                 </span>
                 {block.content}
               </h3>
+            );
+
+          case "img":
+            return (
+              <figure
+                key={idx}
+                className="border-border-strong bg-surface-deep overflow-hidden border"
+              >
+                <div className="border-border retro-hatch-header flex items-center justify-between border-b px-3.5 py-1.5 font-mono text-[10px] uppercase">
+                  <span className="text-foreground inline-flex items-center gap-2">
+                    <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                    <span>FIG {"//"} MEDIA</span>
+                  </span>
+                  <span className="text-muted-foreground max-w-[60%] truncate">
+                    {block.alt || "EMBEDDED IMAGE"}
+                  </span>
+                </div>
+                <div className="bg-background/60 p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={block.src}
+                    alt={block.alt || "Embedded engineering diagram"}
+                    loading="lazy"
+                    decoding="async"
+                    className="mx-auto max-h-[520px] w-auto max-w-full object-contain"
+                  />
+                </div>
+                {block.alt ? (
+                  <figcaption className="border-border text-muted-foreground border-t px-3.5 py-2 font-mono text-[11px]">
+                    {block.alt}
+                  </figcaption>
+                ) : null}
+              </figure>
             );
 
           case "code":

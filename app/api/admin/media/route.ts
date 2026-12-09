@@ -6,6 +6,14 @@ import { uploadMediaObject } from "@/lib/storage/r2";
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
 const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp", "image/avif"]);
 
+type MediaSlot = "front" | "back" | "inline";
+
+function parseSlot(raw: FormDataEntryValue | null): MediaSlot {
+  const val = String(raw ?? "front").toLowerCase();
+  if (val === "back" || val === "inline") return val;
+  return "front";
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   if (!assertSameOrigin(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
@@ -23,7 +31,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-|-$/g, "");
-  const slot = String(form.get("slot") ?? "front") === "back" ? "back" : "front";
+  const slot = parseSlot(form.get("slot"));
 
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Image file is required." }, { status: 400 });
@@ -42,19 +50,51 @@ export async function POST(request: Request): Promise<NextResponse> {
   const stamp = Date.now().toString(36);
   const slug = rawSlug || "general";
 
-  // Auto-convert to optimized WebP + Satori-compatible OG JPEG
-  const [webpBuf, ogJpgBuf] = await Promise.all([
-    sharp(inputBuf)
-      .rotate()
-      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 86 })
-      .toBuffer(),
-    sharp(inputBuf)
-      .rotate()
-      .resize(720, 450, { fit: "cover" })
-      .jpeg({ quality: 84, mozjpeg: true })
-      .toBuffer(),
-  ]);
+  // Auto-convert to optimized WebP (and Satori-compatible OG JPEG for project slots)
+  const webpResult = await sharp(inputBuf)
+    .rotate()
+    .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 86 })
+    .toBuffer({ resolveWithObject: true });
+
+  const webpBuf = webpResult.data;
+  const width = webpResult.info.width ?? null;
+  const height = webpResult.info.height ?? null;
+
+  if (slot === "inline") {
+    const webpUpload = await uploadMediaObject({
+      key: `notes/${slug}/inline-${stamp}.webp`,
+      body: webpBuf,
+      contentType: "image/webp",
+    });
+
+    await writeAdminAuditLog({
+      actorEmail: session.email,
+      action: "media.uploaded",
+      entityType: "media",
+      entityId: webpUpload.key,
+      metadata: { storage: webpUpload.storage, bytes: webpBuf.length, width, height, slug, slot },
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        url: webpUpload.url,
+        ogUrl: null,
+        storage: webpUpload.storage,
+        bytes: webpBuf.length,
+        width,
+        height,
+      },
+      { status: 201 }
+    );
+  }
+
+  const ogJpgBuf = await sharp(inputBuf)
+    .rotate()
+    .resize(720, 450, { fit: "cover" })
+    .jpeg({ quality: 84, mozjpeg: true })
+    .toBuffer();
 
   const [webpUpload, ogUpload] = await Promise.all([
     uploadMediaObject({
@@ -74,7 +114,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     action: "media.uploaded",
     entityType: "media",
     entityId: webpUpload.key,
-    metadata: { storage: webpUpload.storage, bytes: webpBuf.length, slug, slot },
+    metadata: { storage: webpUpload.storage, bytes: webpBuf.length, width, height, slug, slot },
   });
 
   return NextResponse.json(
@@ -84,6 +124,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       ogUrl: ogUpload.url,
       storage: webpUpload.storage,
       bytes: webpBuf.length,
+      width,
+      height,
     },
     { status: 201 }
   );

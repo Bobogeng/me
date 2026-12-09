@@ -297,18 +297,31 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     typeof body.previewImage === "string"
       ? body.previewImage.trim() || undefined
       : cur.previewImage;
-  const nextShots =
-    body.shots && typeof body.shots === "object"
-      ? {
-          front:
-            String((body.shots as { front?: unknown }).front ?? "").trim() ||
-            cur.shots?.front ||
-            "",
-          back:
-            String((body.shots as { back?: unknown }).back ?? "").trim() || cur.shots?.back || "",
-        }
-      : cur.shots;
-  const normalizedShots = nextShots && nextShots.front && nextShots.back ? nextShots : cur.shots;
+  const nextPreviewImageAlt =
+    typeof body.previewImageAlt === "string"
+      ? body.previewImageAlt.trim() || undefined
+      : cur.previewImageAlt;
+
+  let normalizedShots = cur.shots;
+  if (body.shots === null) {
+    normalizedShots = undefined;
+  } else if (body.shots && typeof body.shots === "object") {
+    const rawShots = body.shots as { front?: unknown; back?: unknown; layout?: unknown };
+    const front =
+      typeof rawShots.front === "string" ? rawShots.front.trim() : (cur.shots?.front ?? "");
+    const back = typeof rawShots.back === "string" ? rawShots.back.trim() : (cur.shots?.back ?? "");
+    const layout =
+      rawShots.layout === "portrait" || rawShots.layout === "landscape"
+        ? rawShots.layout
+        : cur.shots?.layout;
+    if (!front && !back) {
+      normalizedShots = undefined;
+    } else if (front && back) {
+      normalizedShots = layout ? { front, back, layout } : { front, back };
+    } else if (front) {
+      normalizedShots = layout ? { front, back: front, layout } : { front, back: front };
+    }
+  }
 
   const nowIso = new Date().toISOString();
   const merged: PortfolioProject = {
@@ -333,6 +346,7 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     architectureStack: nextArchitectureStack,
     links: nextLinks,
     previewImage: nextPreviewImage,
+    previewImageAlt: nextPreviewImageAlt,
     shots: normalizedShots,
     updatedAt: nowIso,
   };
