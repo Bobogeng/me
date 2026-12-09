@@ -68,6 +68,19 @@ export function T({ k }: { k: TranslationKey }): React.JSX.Element {
   return <>{t(k)}</>;
 }
 
+export function pickLocaleText(locale: Locale, en: string, id?: string): string {
+  return locale === "id" && id && id.trim().length > 0 ? id : en;
+}
+
+/**
+ * Bilingual content leaf for Server Components: stays 100% static-ISR friendly
+ * (SSR renders `en`) and flips instantly to `id` when user switches locale.
+ */
+export function BiText({ en, id }: { en: string; id?: string }): React.JSX.Element {
+  const { locale } = useLocale();
+  return <>{pickLocaleText(locale, en, id)}</>;
+}
+
 /**
  * Tactile Amber CRT hardware toggle switch [EN | ID] for the top navigation bezel.
  */

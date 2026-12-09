@@ -1,7 +1,7 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { useLocale } from "@/components/i18n/locale-provider";
+import { useState, type CSSProperties } from "react";
+import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
@@ -31,7 +31,7 @@ function CareerDetailBody({
   entry: CareerEntry;
   index: number;
 }): React.JSX.Element {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const indexLabel = String(index).padStart(2, "0");
 
   return (
@@ -93,7 +93,9 @@ function CareerDetailBody({
           </div>
         </dl>
 
-        <p className="text-text-secondary mt-5 text-[15px] leading-7">{entry.summary}</p>
+        <p className="text-text-secondary mt-5 text-[15px] leading-7">
+          {pickLocaleText(locale, entry.summary, entry.summaryId)}
+        </p>
 
         {/* Achievements */}
         <ul className="border-border mt-6 space-y-3 border-t border-dashed pt-6">
@@ -152,8 +154,9 @@ function CareerDetailBody({
 }
 
 export function CareersSection({ careers }: CareersSectionProps): React.JSX.Element {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const defaultSlug = careers[0]?.slug ?? "";
+  const [mobileOpenSlug, setMobileOpenSlug] = useState<string>(defaultSlug);
   const maxMonths = Math.max(...careers.map((entry) => entry.durationMonths), 1);
 
   return (
@@ -301,13 +304,71 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
         </div>
       )}
 
-      {/* Mobile & tablet: Stacked retro hardware dossier cards */}
-      <div className="mt-10 space-y-6 lg:hidden">
-        {careers.map((entry, idx) => (
-          <ScrollReveal key={entry.id} variant="chassis-drop" delay={idx === 0 ? 220 : 40}>
-            <CareerDetailBody entry={entry} index={idx + 1} />
-          </ScrollReveal>
-        ))}
+      {/* Mobile & tablet: Compact Amber CRT hardware accordion (mounts 1 detail panel at a time to slash mobile DOM) */}
+      <div className="mt-10 space-y-3 lg:hidden">
+        {careers.map((entry, idx) => {
+          const isExpanded = mobileOpenSlug === entry.slug;
+          const idxLabel = String(idx + 1).padStart(2, "0");
+          return (
+            <div
+              key={entry.id}
+              className={cn(
+                "border-border bg-surface-deep/65 border transition-colors",
+                isExpanded && "border-accent-orange/60"
+              )}
+            >
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={() => setMobileOpenSlug(isExpanded ? "" : entry.slug)}
+                className="focus-visible:ring-accent-orange flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left outline-none focus-visible:ring-2"
+              >
+                <span className="flex min-w-0 items-start gap-3">
+                  <span
+                    className={cn(
+                      "mt-0.5 shrink-0 font-mono text-[11px] tabular-nums",
+                      isExpanded ? "text-accent-orange" : "text-muted-foreground"
+                    )}
+                  >
+                    {idxLabel}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="text-foreground block truncate text-sm font-medium">
+                      {entry.role}
+                    </span>
+                    <span className="text-text-secondary mt-0.5 block truncate font-mono text-[11px]">
+                      {entry.company} · {entry.period}
+                    </span>
+                  </span>
+                </span>
+
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "border-border bg-card shrink-0 border px-2 py-0.5 font-mono text-[10px] uppercase",
+                    isExpanded
+                      ? "border-accent-orange/60 text-accent-orange"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {isExpanded
+                    ? locale === "id"
+                      ? "TUTUP"
+                      : "HIDE"
+                    : locale === "id"
+                      ? "BUKA"
+                      : "OPEN"}
+                </span>
+              </button>
+
+              {isExpanded ? (
+                <div className="border-border border-t p-3">
+                  <CareerDetailBody entry={entry} index={idx + 1} />
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
     </SectionFrame>
   );

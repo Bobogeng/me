@@ -89,7 +89,7 @@ if (dsn && typeof window !== "undefined") {
       } else {
         boot();
       }
-    }, 4500);
+    }, 8500);
   };
 
   if (document.readyState === "complete") {

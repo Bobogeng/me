@@ -1,14 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
-import { RetroImageViewer } from "@/components/retro/retro-image-viewer";
 import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
-import type { PortfolioProject, ProjectCategory, ProjectGalleryItem } from "@/lib/content/schema";
+import type { HomepageProject, ProjectCategory, ProjectGalleryItem } from "@/lib/content/schema";
 import { cn } from "@/lib/utils";
 
+const LazyRetroImageViewer = dynamic(
+  () => import("@/components/retro/retro-image-viewer").then((mod) => mod.RetroImageViewer),
+  { ssr: false }
+);
+
 interface ProjectMediaBayProps {
-  project: PortfolioProject;
+  project: HomepageProject;
   variant: "featured" | "card";
 }
 
@@ -638,9 +643,9 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
         </div>
       )}
 
-      {/* Full-screen zoom / pan / rotate screenshot inspector */}
-      {hasRealMedia && (
-        <RetroImageViewer
+      {/* Full-screen zoom / pan / rotate screenshot inspector — lazy-loaded only on click */}
+      {hasRealMedia && viewerOpen && (
+        <LazyRetroImageViewer
           projectTitle={project.title}
           images={images}
           index={safeIndex}

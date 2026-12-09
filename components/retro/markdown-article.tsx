@@ -1,10 +1,26 @@
 import type { ReactNode } from "react";
+import { CodeCopyButton } from "@/components/notes/code-copy-button";
+
+export interface MarkdownHeading {
+  id: string;
+  text: string;
+}
 
 interface MarkdownBlock {
   type: "h2" | "h3" | "p" | "code" | "ul" | "ol" | "quote";
+  id?: string;
   lang?: string;
   content?: string;
   items?: string[];
+}
+
+function slugifyHeading(text: string): string {
+  const base = text
+    .toLowerCase()
+    .replace(/[`*_~]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return base || "section";
 }
 
 function parseInline(text: string): ReactNode[] {
@@ -77,7 +93,15 @@ function parseInline(text: string): ReactNode[] {
 function parseMarkdown(source: string): MarkdownBlock[] {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   const blocks: MarkdownBlock[] = [];
+  const usedIds = new Map<string, number>();
   let i = 0;
+
+  const allocHeadingId = (text: string): string => {
+    const base = slugifyHeading(text);
+    const seen = usedIds.get(base) ?? 0;
+    usedIds.set(base, seen + 1);
+    return seen === 0 ? base : `${base}-${seen + 1}`;
+  };
 
   while (i < lines.length) {
     const line = lines[i];
@@ -108,7 +132,8 @@ function parseMarkdown(source: string): MarkdownBlock[] {
     }
 
     if (trimmed.startsWith("## ")) {
-      blocks.push({ type: "h2", content: trimmed.slice(3).trim() });
+      const text = trimmed.slice(3).trim();
+      blocks.push({ type: "h2", id: allocHeadingId(text), content: text });
       i++;
       continue;
     }
@@ -174,6 +199,14 @@ function parseMarkdown(source: string): MarkdownBlock[] {
   return blocks;
 }
 
+export function extractMarkdownHeadings(source: string): MarkdownHeading[] {
+  return parseMarkdown(source)
+    .filter((b): b is MarkdownBlock & { id: string; content: string } =>
+      Boolean(b.type === "h2" && b.id && b.content)
+    )
+    .map((b) => ({ id: b.id, text: b.content }));
+}
+
 export function MarkdownArticle({ content }: { content: string }): React.JSX.Element {
   const blocks = parseMarkdown(content);
 
@@ -185,7 +218,8 @@ export function MarkdownArticle({ content }: { content: string }): React.JSX.Ele
             return (
               <h2
                 key={idx}
-                className="border-border text-foreground font-display mt-10 border-b pb-2.5 text-2xl font-semibold tracking-[-0.015em] first:mt-0"
+                id={block.id}
+                className="border-border text-foreground font-display mt-10 scroll-mt-24 border-b pb-2.5 text-2xl font-semibold tracking-[-0.015em] first:mt-0"
               >
                 <span aria-hidden="true" className="text-accent-orange mr-2 font-mono text-base">
                   {"//"}
@@ -220,7 +254,7 @@ export function MarkdownArticle({ content }: { content: string }): React.JSX.Ele
                       CODE {"//"} {block.lang}
                     </span>
                   </span>
-                  <span className="text-muted-foreground">READ-ONLY</span>
+                  <CodeCopyButton code={block.content ?? ""} />
                 </div>
                 <pre className="text-foreground overflow-x-auto p-4 font-mono text-[13px] leading-6">
                   <code>{block.content}</code>

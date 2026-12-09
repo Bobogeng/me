@@ -58,16 +58,29 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     const v = body[key];
     return typeof v === "string" && v.trim() ? v.trim() : String(cur[key]);
   };
+  const pickOptStr = (key: keyof SiteProfile): string | undefined => {
+    if (!(key in body)) {
+      const existingVal = cur[key];
+      return typeof existingVal === "string" ? existingVal : undefined;
+    }
+    const v = body[key];
+    return typeof v === "string" && v.trim() ? v.trim() : undefined;
+  };
 
   const nowIso = new Date().toISOString();
   const merged: SiteProfile = {
     ...cur,
     role: pickStr("role"),
     tagline: pickStr("tagline"),
+    taglineId: pickOptStr("taglineId"),
     availabilityLabel: pickStr("availabilityLabel"),
+    availabilityLabelId: pickOptStr("availabilityLabelId"),
     availabilityDetail: pickStr("availabilityDetail"),
+    availabilityDetailId: pickOptStr("availabilityDetailId"),
     availabilityNote: pickStr("availabilityNote"),
+    availabilityNoteId: pickOptStr("availabilityNoteId"),
     aboutLead: pickStr("aboutLead"),
+    aboutLeadId: pickOptStr("aboutLeadId"),
     location: pickStr("location"),
     email: pickStr("email"),
     updatedAt: nowIso,

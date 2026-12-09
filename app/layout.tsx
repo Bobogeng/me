@@ -59,6 +59,9 @@ export const metadata: Metadata = {
   keywords: SITE_KEYWORDS,
   alternates: {
     canonical: "/",
+    types: {
+      "application/rss+xml": [{ url: "/rss.xml", title: "Bobogeng Engineering Notes RSS" }],
+    },
   },
   openGraph: {
     type: "website",

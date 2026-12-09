@@ -4,6 +4,7 @@ import { FooterSection } from "@/components/sections/footer-section";
 import { HeroSection } from "@/components/sections/hero-section";
 import { ProjectsSection } from "@/components/sections/projects-section";
 import { getPortfolioContent } from "@/lib/content/repository";
+import type { HomepageProject } from "@/lib/content/schema";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -11,6 +12,32 @@ export const revalidate = 3600;
 export default async function Home(): Promise<React.JSX.Element> {
   const { profile, projects, confidentialProjects, careers } = await getPortfolioContent();
   const jsonLd = buildHomeJsonLd(profile, projects);
+
+  // Trim detail-only case study fields (overview, highlights, outcomes, architectureStack)
+  // before serializing into homepage RSC Flight payload (~50+ KB HTML savings).
+  const homepageProjects: HomepageProject[] = projects.map((project) => ({
+    id: project.id,
+    slug: project.slug,
+    title: project.title,
+    category: project.category,
+    status: project.status,
+    workStatus: project.workStatus,
+    year: project.year,
+    featured: project.featured,
+    sortOrder: project.sortOrder,
+    summary: project.summary,
+    summaryId: project.summaryId,
+    architectureNote: project.architectureNote,
+    architectureNoteId: project.architectureNoteId,
+    techStack: project.techStack,
+    previewImage: project.previewImage,
+    previewImageAlt: project.previewImageAlt,
+    shots: project.shots,
+    credits: project.credits,
+    links: project.links,
+    gallery: project.gallery,
+    updatedAt: project.updatedAt,
+  }));
 
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
@@ -20,7 +47,7 @@ export default async function Home(): Promise<React.JSX.Element> {
       />
       <HeroSection profile={profile} />
       <AboutSection profile={profile} />
-      <ProjectsSection projects={projects} confidentialProjects={confidentialProjects} />
+      <ProjectsSection projects={homepageProjects} confidentialProjects={confidentialProjects} />
       <CareersSection careers={careers} />
       <FooterSection profile={profile} />
     </main>

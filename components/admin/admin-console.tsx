@@ -555,10 +555,15 @@ export function AdminConsole({
         body: JSON.stringify({
           role: profile.role,
           tagline: profile.tagline,
+          taglineId: profile.taglineId ?? "",
           availabilityLabel: profile.availabilityLabel,
+          availabilityLabelId: profile.availabilityLabelId ?? "",
           availabilityDetail: profile.availabilityDetail,
+          availabilityDetailId: profile.availabilityDetailId ?? "",
           availabilityNote: profile.availabilityNote,
+          availabilityNoteId: profile.availabilityNoteId ?? "",
           aboutLead: profile.aboutLead,
+          aboutLeadId: profile.aboutLeadId ?? "",
           location: profile.location,
           email: profile.email,
           expectedUpdatedAt: profile.updatedAt,
@@ -1171,17 +1176,32 @@ export function AdminConsole({
                 </div>
               </div>
 
-              <div>
-                <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
-                  Summary
-                </label>
-                <RetroTextarea
-                  rows={2}
-                  value={editingProject.summary}
-                  onChange={(e) =>
-                    setEditingProject({ ...editingProject, summary: e.target.value })
-                  }
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                    Summary (EN)
+                  </label>
+                  <RetroTextarea
+                    rows={2}
+                    value={editingProject.summary}
+                    onChange={(e) =>
+                      setEditingProject({ ...editingProject, summary: e.target.value })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                    Summary (ID — Optional Override)
+                  </label>
+                  <RetroTextarea
+                    rows={2}
+                    placeholder="Kosongkan untuk memakai terjemahan bawaan sistem..."
+                    value={editingProject.summaryId ?? ""}
+                    onChange={(e) =>
+                      setEditingProject({ ...editingProject, summaryId: e.target.value })
+                    }
+                  />
+                </div>
               </div>
 
               <div>
@@ -1917,6 +1937,68 @@ export function AdminConsole({
                 value={profile.availabilityNote}
                 onChange={(e) => setProfile({ ...profile, availabilityNote: e.target.value })}
               />
+            </div>
+          </div>
+
+          <div className="border-border bg-surface-deep/75 space-y-4 border p-4">
+            <p className="text-accent-orange font-mono text-[11px] uppercase">
+              BILINGUAL OVERRIDES // BAHASA INDONESIA (OPTIONAL)
+            </p>
+            <div>
+              <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                Availability Label (ID)
+              </label>
+              <RetroInput
+                placeholder="Terbuka untuk proyek selektif"
+                value={profile.availabilityLabelId ?? ""}
+                onChange={(e) => setProfile({ ...profile, availabilityLabelId: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                Hero Tagline (ID)
+              </label>
+              <RetroTextarea
+                rows={2}
+                placeholder="Kosongkan untuk memakai terjemahan Indonesia bawaan..."
+                value={profile.taglineId ?? ""}
+                onChange={(e) => setProfile({ ...profile, taglineId: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                About Lead Statement (ID)
+              </label>
+              <RetroTextarea
+                rows={2}
+                placeholder="Kosongkan untuk memakai terjemahan Indonesia bawaan..."
+                value={profile.aboutLeadId ?? ""}
+                onChange={(e) => setProfile({ ...profile, aboutLeadId: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                  Footer Availability Detail (ID)
+                </label>
+                <RetroTextarea
+                  rows={2}
+                  placeholder="Kosongkan untuk default bawaan..."
+                  value={profile.availabilityDetailId ?? ""}
+                  onChange={(e) => setProfile({ ...profile, availabilityDetailId: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                  Footer Availability Note (ID)
+                </label>
+                <RetroTextarea
+                  rows={2}
+                  placeholder="Kosongkan untuk default bawaan..."
+                  value={profile.availabilityNoteId ?? ""}
+                  onChange={(e) => setProfile({ ...profile, availabilityNoteId: e.target.value })}
+                />
+              </div>
             </div>
           </div>
 

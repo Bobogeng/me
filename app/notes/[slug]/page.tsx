@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { T } from "@/components/i18n/locale-provider";
 import { NoteCtaButton } from "@/components/notes/note-cta-button";
-import { MarkdownArticle } from "@/components/retro/markdown-article";
+import {
+  NoteReadingProgress,
+  NoteShareBar,
+  NoteTableOfContents,
+} from "@/components/notes/note-reading-chrome";
+import { extractMarkdownHeadings, MarkdownArticle } from "@/components/retro/markdown-article";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
 import {
@@ -69,6 +74,8 @@ export default async function NoteDetailPage({
   if (!note) notFound();
 
   const related = allNotes.filter((item) => item.slug !== note.slug).slice(0, 2);
+  const headings = extractMarkdownHeadings(note.contentMd);
+  const canonicalUrl = `${SITE_URL}/notes/${note.slug}`;
   const publishedDisplay = new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "short",
@@ -98,6 +105,7 @@ export default async function NoteDetailPage({
 
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
+      <NoteReadingProgress />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -157,6 +165,8 @@ export default async function NoteDetailPage({
               </li>
             ))}
           </ul>
+
+          <NoteShareBar canonicalUrl={canonicalUrl} />
         </header>
       </SectionFrame>
 
@@ -166,6 +176,7 @@ export default async function NoteDetailPage({
         innerClassName="px-6 py-12 sm:px-10 sm:py-14"
       >
         <article className="mx-auto max-w-3xl">
+          <NoteTableOfContents headings={headings} />
           <MarkdownArticle content={note.contentMd} />
 
           {/* Author & Project Brief Callout */}

@@ -21,6 +21,7 @@ export async function GET(): Promise<NextResponse> {
     "## Primary Links",
     `- Portfolio: ${SITE_URL}`,
     `- Engineering Notes: ${SITE_URL}/notes`,
+    `- Engineering Notes RSS: ${SITE_URL}/rss.xml`,
     `- Interactive / Printable Resume: ${SITE_URL}/resume`,
     `- Direct Live ATS CV PDF: ${SITE_URL}${CV_PDF_PATH}`,
     `- Email: mailto:${profile.email}`,

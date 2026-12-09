@@ -98,6 +98,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     featured,
     sortOrder,
     summary,
+    summaryId:
+      typeof body.summaryId === "string" && body.summaryId.trim()
+        ? body.summaryId.trim()
+        : undefined,
     overview: [summary],
     role:
       typeof body.role === "string" && body.role.trim() ? body.role.trim() : "Fullstack Engineer",
@@ -199,6 +203,18 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     typeof body.title === "string" && body.title.trim() ? body.title.trim() : cur.title;
   const nextSummary =
     typeof body.summary === "string" && body.summary.trim() ? body.summary.trim() : cur.summary;
+  const nextSummaryId =
+    "summaryId" in body
+      ? typeof body.summaryId === "string" && body.summaryId.trim()
+        ? body.summaryId.trim()
+        : undefined
+      : cur.summaryId;
+  const nextArchNoteId =
+    "architectureNoteId" in body
+      ? typeof body.architectureNoteId === "string" && body.architectureNoteId.trim()
+        ? body.architectureNoteId.trim()
+        : undefined
+      : cur.architectureNoteId;
   const nextCategory = (
     typeof body.category === "string" && VALID_CATEGORIES.has(body.category as ProjectCategory)
       ? body.category
@@ -299,6 +315,7 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     ...cur,
     title: nextTitle,
     summary: nextSummary,
+    summaryId: nextSummaryId,
     category: nextCategory,
     status: nextStatus,
     workStatus: nextWorkStatus,
@@ -307,6 +324,7 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     sortOrder: nextSortOrder,
     techStack: nextTechStack,
     architectureNote: nextArchNote,
+    architectureNoteId: nextArchNoteId,
     role: nextRole,
     scope: nextScope,
     overview: nextOverview,

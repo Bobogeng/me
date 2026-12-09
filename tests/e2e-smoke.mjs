@@ -1,0 +1,482 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+
+const BASE_URL = (process.env.E2E_BASE_URL || "http://127.0.0.1:3099").replace(/\/+$/, "");
+
+function findChromeBinary() {
+  const envPath = process.env.CHROME_PATH;
+  if (envPath && fs.existsSync(envPath)) return envPath;
+
+  const candidates =
+    process.platform === "win32"
+      ? [
+          "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+          "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+          "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+        ]
+      : process.platform === "darwin"
+        ? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+        : [
+            "/usr/bin/google-chrome",
+            "/usr/bin/google-chrome-stable",
+            "/usr/bin/chromium",
+            "/usr/bin/chromium-browser",
+          ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error(
+    "Chrome/Chromium binary not found. Set CHROME_PATH env var or install google-chrome."
+  );
+}
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      const port = typeof addr === "object" && addr ? addr.port : 0;
+      server.close(() => resolve(port));
+    });
+    server.on("error", reject);
+  });
+}
+
+async function sleep(ms) {
+  await new Promise((r) => setTimeout(r, ms));
+}
+
+async function waitForCdpTarget(port, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
+      if (res.ok) {
+        const list = await res.json();
+        const page = list.find((item) => item.type === "page" && item.webSocketDebuggerUrl);
+        if (page) return page.webSocketDebuggerUrl;
+      }
+    } catch {
+      // Chrome still booting
+    }
+    await sleep(150);
+  }
+  throw new Error(`Timed out waiting for Chrome DevTools target on port ${port}`);
+}
+
+class CdpClient {
+  constructor(wsUrl) {
+    this.wsUrl = wsUrl;
+    this.ws = null;
+    this.nextId = 1;
+    this.pending = new Map();
+    this.listeners = new Map();
+  }
+
+  async connect() {
+    this.ws = new WebSocket(this.wsUrl);
+    await new Promise((resolve, reject) => {
+      this.ws.addEventListener("open", () => resolve(), { once: true });
+      this.ws.addEventListener("error", (err) => reject(err), { once: true });
+    });
+
+    this.ws.addEventListener("message", (event) => {
+      const msg = JSON.parse(String(event.data));
+      if (msg.id) {
+        const entry = this.pending.get(msg.id);
+        if (entry) {
+          this.pending.delete(msg.id);
+          if (msg.error) {
+            entry.reject(new Error(`CDP ${entry.method} failed: ${msg.error.message}`));
+          } else {
+            entry.resolve(msg.result);
+          }
+        }
+      } else if (msg.method) {
+        const cbs = this.listeners.get(msg.method);
+        if (cbs) {
+          for (const cb of cbs) cb(msg.params);
+        }
+      }
+    });
+  }
+
+  on(method, cb) {
+    if (!this.listeners.has(method)) this.listeners.set(method, []);
+    this.listeners.get(method).push(cb);
+  }
+
+  send(method, params = {}) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject, method });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async eval(expression) {
+    const res = await this.send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (res.exceptionDetails) {
+      throw new Error(
+        `Runtime eval error: ${res.exceptionDetails.exception?.description || res.exceptionDetails.text}`
+      );
+    }
+    return res.result?.value;
+  }
+
+  async navigate(url) {
+    const loadPromise = new Promise((resolve) => {
+      const handler = () => {
+        const list = this.listeners.get("Page.loadEventFired") || [];
+        const idx = list.indexOf(handler);
+        if (idx >= 0) list.splice(idx, 1);
+        resolve();
+      };
+      this.on("Page.loadEventFired", handler);
+    });
+    await this.send("Page.navigate", { url });
+    await Promise.race([loadPromise, sleep(15000)]);
+    await sleep(600);
+  }
+
+  async waitForSelector(selector, timeoutMs = 5000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const found = await this.eval(`Boolean(document.querySelector(${JSON.stringify(selector)}))`);
+      if (found) return;
+      await sleep(100);
+    }
+    throw new Error(`Timed out waiting for selector: ${selector}`);
+  }
+
+  async clickCenter(selector) {
+    await this.waitForSelector(selector, 5000);
+    const rect = await this.eval(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    assert.ok(rect, `Element not found for click: ${selector}`);
+    await sleep(100);
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      x: rect.x,
+      y: rect.y,
+      button: "left",
+      clickCount: 1,
+    });
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      x: rect.x,
+      y: rect.y,
+      button: "left",
+      clickCount: 1,
+    });
+    await sleep(250);
+  }
+
+  async pressKey(key, code = key) {
+    await this.send("Input.dispatchKeyEvent", { type: "keyDown", key, code });
+    await this.send("Input.dispatchKeyEvent", { type: "keyUp", key, code });
+    await sleep(150);
+  }
+
+  async setViewport(width, height, mobile = false) {
+    await this.send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      deviceScaleFactor: mobile ? 2 : 1,
+      mobile,
+    });
+    await sleep(200);
+  }
+
+  close() {
+    try {
+      this.ws?.close();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+async function runHttpChecks() {
+  console.log(`==> [HTTP] Verifying core endpoints on ${BASE_URL}`);
+
+  const home = await fetch(`${BASE_URL}/`);
+  assert.equal(home.status, 200, "GET / must return 200");
+  const homeHtml = await home.text();
+  assert.match(homeHtml, /Bobogeng/i);
+
+  const notes = await fetch(`${BASE_URL}/notes`);
+  assert.equal(notes.status, 200, "GET /notes must return 200");
+  const notesHtml = await notes.text();
+  assert.match(notesHtml, /\/rss\.xml/, "/notes should link to /rss.xml");
+
+  const noteDetail = await fetch(`${BASE_URL}/notes/odoo-19-multi-branch-automotive-erp`);
+  assert.equal(noteDetail.status, 200, "GET /notes/[slug] must return 200");
+
+  const resume = await fetch(`${BASE_URL}/resume`);
+  assert.equal(resume.status, 200, "GET /resume must return 200");
+
+  const rss = await fetch(`${BASE_URL}/rss.xml`);
+  assert.equal(rss.status, 200, "GET /rss.xml must return 200");
+  assert.match(rss.headers.get("content-type") || "", /application\/rss\+xml/i);
+  const rssXml = await rss.text();
+  assert.match(rssXml, /<rss version="2\.0"/);
+  assert.match(rssXml, /<item>/);
+  assert.match(rssXml, /odoo-19-multi-branch-automotive-erp/);
+
+  const cv = await fetch(`${BASE_URL}/api/cv`);
+  assert.equal(cv.status, 200, "GET /api/cv must return 200");
+  assert.match(cv.headers.get("content-type") || "", /application\/pdf/i);
+  const cvBytes = new Uint8Array(await cv.arrayBuffer());
+  const magic = Buffer.from(cvBytes.slice(0, 5)).toString("ascii");
+  assert.equal(magic, "%PDF-", "/api/cv must return valid PDF magic bytes");
+
+  const robots = await fetch(`${BASE_URL}/robots.txt`);
+  assert.equal(robots.status, 200, "GET /robots.txt must return 200");
+  const robotsText = await robots.text();
+  assert.match(robotsText, /Sitemap:/i);
+  assert.ok(
+    !/Content-Signal:/i.test(robotsText),
+    "robots.txt must not include non-standard Content-Signal directive"
+  );
+
+  const llms = await fetch(`${BASE_URL}/llms.txt`);
+  assert.equal(llms.status, 200, "GET /llms.txt must return 200");
+  const llmsText = await llms.text();
+  assert.match(llmsText, /\/rss\.xml/);
+
+  console.log("    ✓ All 8 HTTP route & feed assertions passed.");
+}
+
+async function runBrowserChecks() {
+  const chromeBin = findChromeBinary();
+  const port = await getFreePort();
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "bobogeng-e2e-"));
+  const consoleErrors = [];
+  const runtimeExceptions = [];
+
+  console.log(`==> [E2E] Launching headless Chrome (${path.basename(chromeBin)}) on CDP :${port}`);
+  const chrome = spawn(
+    chromeBin,
+    [
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${userDataDir}`,
+      "--headless=new",
+      "--no-sandbox",
+      "--disable-gpu",
+      "--disable-dev-shm-usage",
+      "--disable-extensions",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "about:blank",
+    ],
+    { stdio: "ignore" }
+  );
+
+  let cdp = null;
+  try {
+    const wsUrl = await waitForCdpTarget(port);
+    cdp = new CdpClient(wsUrl);
+    await cdp.connect();
+
+    await cdp.send("Page.enable");
+    await cdp.send("Runtime.enable");
+    await cdp.setViewport(1440, 900, false);
+
+    cdp.on("Runtime.exceptionThrown", (params) => {
+      const msg =
+        params.exceptionDetails?.exception?.description ||
+        params.exceptionDetails?.text ||
+        "Unknown runtime exception";
+      runtimeExceptions.push(msg);
+    });
+    cdp.on("Runtime.consoleAPICalled", (params) => {
+      if (params.type === "error") {
+        const text = (params.args || []).map((a) => a.value ?? a.description ?? "").join(" ");
+        if (!/cloudflareinsights|cdn-cgi/i.test(text)) {
+          consoleErrors.push(text);
+        }
+      }
+    });
+
+    // 1. Desktop Homepage + EN/ID bilingual switch
+    await cdp.navigate(`${BASE_URL}/`);
+    await sleep(950);
+
+    const desktopState = await cdp.eval(`({
+      lang: document.documentElement.lang,
+      nativeSelects: document.querySelectorAll("select").length,
+      nativeCheckboxes: document.querySelectorAll('input[type="checkbox"]').length,
+      bodyText: document.body.innerText
+    })`);
+    assert.equal(desktopState.nativeSelects, 0, "Zero native <select> elements allowed");
+    assert.equal(desktopState.nativeCheckboxes, 0, "Zero native checkboxes allowed");
+    assert.match(desktopState.bodyText, /End-to-End Software/);
+
+    // Switch to Bahasa Indonesia
+    await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
+    const idState = await cdp.eval(`(() => {
+      const proj = document.getElementById("projects");
+      if (proj) proj.scrollIntoView({ behavior: "instant" });
+      return {
+        lang: document.documentElement.lang,
+        bodyText: document.body.textContent || ""
+      };
+    })()`);
+    assert.equal(idState.lang, "id", "Document lang must switch to 'id'");
+    assert.match(idState.bodyText, /Perangkat Lunak End-to-End/);
+    assert.match(idState.bodyText, /Saya membangun sistem web produksi/i);
+    assert.match(idState.bodyText, /Lima tahun merilis aplikasi HRIS/i);
+    assert.match(idState.bodyText, /Aplikasi employee self-service Flutter/i);
+    assert.match(idState.bodyText, /Mendirikan dan memimpin studio rekayasa/i);
+    console.log(
+      "    ✓ Bilingual EN <-> ID switch verified across Hero, About, Projects & Careers."
+    );
+
+    // Switch back to EN
+    await cdp.eval(`window.scrollTo(0, 0)`);
+    await cdp.clickCenter('button[aria-label="Switch language to English"]');
+    const backLang = await cdp.eval(`document.documentElement.lang`);
+    assert.equal(backLang, "en");
+
+    // 2. Project Brief Modal + Custom RetroSelect Popover
+    await cdp.eval(`window.dispatchEvent(new CustomEvent("bobogeng:open-inquiry"))`);
+    await cdp.waitForSelector("#inq-type", 6000);
+    await cdp.clickCenter("#inq-type");
+    await cdp.waitForSelector('[role="listbox"]', 4000);
+    const selectState = await cdp.eval(`({
+      listboxCount: document.querySelectorAll('[role="listbox"]').length,
+      optionCount: document.querySelectorAll('[role="listbox"] [role="option"]').length,
+      nativeSelects: document.querySelectorAll("select").length
+    })`);
+    assert.equal(selectState.nativeSelects, 0, "Inquiry modal must have zero native <select>");
+    assert.equal(selectState.listboxCount, 1, "Custom RetroSelect listbox must open");
+    assert.ok(
+      selectState.optionCount >= 5,
+      `Expected >= 5 options, got ${selectState.optionCount}`
+    );
+    await cdp.pressKey("Escape");
+    await sleep(150);
+    await cdp.pressKey("Escape");
+    await sleep(200);
+    console.log("    ✓ Inquiry modal & custom RetroSelect popover verified (0 native selects).");
+
+    // 3. Command Palette (Ctrl+K)
+    await cdp.eval(
+      `window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }))`
+    );
+    await cdp.waitForSelector('[role="dialog"] input', 6000);
+    const paletteOpen = await cdp.eval(`Boolean(document.querySelector('[role="dialog"] input'))`);
+    assert.equal(paletteOpen, true, "Command Palette dialog must open on Ctrl+K");
+    await cdp.pressKey("Escape");
+    await sleep(150);
+    console.log("    ✓ Command Palette (Ctrl+K) verified.");
+
+    // 4. Engineering Note Reader UX (Progress Bar + TOC + Code Copy + Clean Markdown)
+    await cdp.navigate(`${BASE_URL}/notes/odoo-19-multi-branch-automotive-erp`);
+    const noteState = await cdp.eval(`(() => {
+      const tocLinks = Array.from(document.querySelectorAll('[data-testid="note-toc"] a[href^="#"]'));
+      const validTargets = tocLinks.filter((a) => {
+        const id = a.getAttribute("href").slice(1);
+        return Boolean(document.getElementById(id));
+      }).length;
+      return {
+        hasProgress: Boolean(document.querySelector('[data-testid="note-reading-progress"]')),
+        tocCount: tocLinks.length,
+        validTargets,
+        copyCodeButtons: document.querySelectorAll('[data-testid="code-copy-button"]').length,
+        hasCopyLink: Boolean(document.querySelector('[data-testid="note-copy-link"]')),
+        hasRawAsteriskBug: document.body.innerText.includes("*26+ focused")
+      };
+    })()`);
+    assert.equal(noteState.hasProgress, true, "Reading progress bar must render");
+    assert.ok(noteState.tocCount >= 4, `Expected >= 4 TOC entries, found ${noteState.tocCount}`);
+    assert.equal(
+      noteState.validTargets,
+      noteState.tocCount,
+      "Every TOC link must resolve to an existing heading ID"
+    );
+    assert.ok(noteState.copyCodeButtons >= 1, "Code block copy button must render");
+    assert.equal(noteState.hasCopyLink, true, "Copy link button must render");
+    assert.equal(
+      noteState.hasRawAsteriskBug,
+      false,
+      "Inline markdown bold+backtick must render cleanly"
+    );
+    console.log("    ✓ Engineering Notes TOC, reading progress, copy buttons & markdown verified.");
+
+    // 5. Mobile 390x844 Layout, Overflow & Careers Accordion DOM trim
+    await cdp.setViewport(390, 844, true);
+    await cdp.navigate(`${BASE_URL}/`);
+    const mobileHome = await cdp.eval(`(() => {
+      const expanded = document.querySelectorAll('#careers button[aria-expanded="true"]').length;
+      const collapsed = document.querySelectorAll('#careers button[aria-expanded="false"]').length;
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        expanded,
+        collapsed
+      };
+    })()`);
+    assert.ok(mobileHome.overflow <= 1, `Mobile / horizontal overflow: ${mobileHome.overflow}px`);
+    assert.equal(
+      mobileHome.expanded,
+      1,
+      "Mobile Careers accordion must start with 1 expanded role"
+    );
+    assert.ok(mobileHome.collapsed >= 5, "Remaining mobile Careers roles must start collapsed");
+
+    // Click second accordion header and verify it expands cleanly
+    await cdp.clickCenter('#careers button[aria-expanded="false"]');
+    const expandedAfter = await cdp.eval(
+      `document.querySelectorAll('#careers button[aria-expanded="true"]').length`
+    );
+    assert.equal(expandedAfter, 1, "Accordion must keep exactly 1 role expanded when switched");
+
+    await cdp.navigate(`${BASE_URL}/notes`);
+    const mobileNotesOverflow = await cdp.eval(
+      `document.documentElement.scrollWidth - window.innerWidth`
+    );
+    assert.ok(mobileNotesOverflow <= 1, `Mobile /notes overflow: ${mobileNotesOverflow}px`);
+    console.log("    ✓ Mobile 390x844 zero overflow & Careers hardware accordion verified.");
+
+    assert.equal(
+      runtimeExceptions.length,
+      0,
+      `Uncaught runtime exceptions: ${runtimeExceptions.join(" | ")}`
+    );
+    assert.equal(consoleErrors.length, 0, `Browser console errors: ${consoleErrors.join(" | ")}`);
+    console.log("    ✓ Zero browser console errors & zero uncaught runtime exceptions.");
+  } finally {
+    cdp?.close();
+    try {
+      chrome.kill();
+    } catch {
+      // ignore
+    }
+    await sleep(250);
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      // ignore Windows transient lock
+    }
+  }
+}
+
+await runHttpChecks();
+await runBrowserChecks();
+console.log("\nALL E2E SMOKE CHECKS PASSED.");

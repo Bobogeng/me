@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { RetroArrowUpRight, RetroCodeIcon } from "@/components/icons/retro-ui-icons";
-import { useLocale } from "@/components/i18n/locale-provider";
+import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
@@ -15,13 +15,13 @@ import { TechTag } from "@/components/retro/tech-tag";
 import {
   PROJECT_CATEGORIES,
   type ConfidentialProject,
-  type PortfolioProject,
+  type HomepageProject,
   type ProjectCategory,
 } from "@/lib/content/schema";
 import { cn } from "@/lib/utils";
 
 interface ProjectsSectionProps {
-  projects: readonly PortfolioProject[];
+  projects: readonly HomepageProject[];
   confidentialProjects?: readonly ConfidentialProject[];
 }
 
@@ -29,11 +29,7 @@ type FilterValue = "All" | ProjectCategory;
 
 const INITIAL_ALL_LIMIT = 7;
 
-function StatusIndicator({
-  status,
-}: {
-  status: PortfolioProject["workStatus"];
-}): React.JSX.Element {
+function StatusIndicator({ status }: { status: HomepageProject["workStatus"] }): React.JSX.Element {
   const isPositive = status === "Production" || status === "Shipped";
   return (
     <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase">
@@ -59,6 +55,7 @@ function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 
 function FeaturedProjectCard({
   project,
+  locale,
   isLoading,
   onPrefetch,
   onNavigateStart,
@@ -66,7 +63,8 @@ function FeaturedProjectCard({
   loadingDossierLabel,
   loadingModuleLabel,
 }: {
-  project: PortfolioProject;
+  project: HomepageProject;
+  locale: "en" | "id";
   isLoading: boolean;
   onPrefetch: (slug: string) => void;
   onNavigateStart: (slug: string) => void;
@@ -164,11 +162,15 @@ function FeaturedProjectCard({
                 </Link>
               </h3>
 
-              <p className="text-text-secondary mt-3 text-[15px] leading-7">{project.summary}</p>
+              <p className="text-text-secondary mt-3 text-[15px] leading-7">
+                {pickLocaleText(locale, project.summary, project.summaryId)}
+              </p>
 
               <div className="border-border bg-surface-deep/65 mt-5 border border-dashed px-3.5 py-2 font-mono text-[11px]">
                 <span className="text-accent-orange mr-2">ARCH //</span>
-                <span className="text-text-secondary">{project.architectureNote}</span>
+                <span className="text-text-secondary">
+                  {pickLocaleText(locale, project.architectureNote, project.architectureNoteId)}
+                </span>
               </div>
 
               <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Tech stack">
@@ -229,6 +231,7 @@ function FeaturedProjectCard({
 
 function ProjectGridCard({
   project,
+  locale,
   index,
   isLoading,
   onPrefetch,
@@ -237,7 +240,8 @@ function ProjectGridCard({
   loadingLabel,
   loadingModuleLabel,
 }: {
-  project: PortfolioProject;
+  project: HomepageProject;
+  locale: "en" | "id";
   index: number;
   isLoading: boolean;
   onPrefetch: (slug: string) => void;
@@ -311,7 +315,9 @@ function ProjectGridCard({
               </Link>
             </h3>
 
-            <p className="text-text-secondary mt-2 text-sm leading-6">{project.summary}</p>
+            <p className="text-text-secondary mt-2 text-sm leading-6">
+              {pickLocaleText(locale, project.summary, project.summaryId)}
+            </p>
 
             {/* Compact spec mini-row for credits */}
             {project.credits.length > 0 && (
@@ -398,9 +404,11 @@ function ProjectGridCard({
 
 function ConfidentialProjectCard({
   item,
+  locale,
   index,
 }: {
   item: ConfidentialProject;
+  locale: "en" | "id";
   index: number;
 }): React.JSX.Element {
   const code = `NDA-${String(index).padStart(2, "0")}`;
@@ -436,7 +444,9 @@ function ConfidentialProjectCard({
             {item.title}
           </h4>
 
-          <p className="text-text-secondary mt-2 text-sm leading-6">{item.summary}</p>
+          <p className="text-text-secondary mt-2 text-sm leading-6">
+            {pickLocaleText(locale, item.summary, item.summaryId)}
+          </p>
 
           {item.points.length > 0 && (
             <ul className="border-border mt-4 space-y-1.5 border-t border-dashed pt-3.5">
@@ -473,7 +483,7 @@ export function ProjectsSection({
 }: ProjectsSectionProps): React.JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [category, setCategory] = useState<FilterValue>("All");
   const [showAll, setShowAll] = useState(false);
   const [clickedState, setClickedState] = useState<{ fromPath: string; slug: string } | null>(null);
@@ -582,6 +592,7 @@ export function ProjectsSection({
             >
               <FeaturedProjectCard
                 project={featuredProject}
+                locale={locale}
                 isLoading={activeLoadingSlug === featuredProject.slug}
                 onPrefetch={handlePrefetch}
                 onNavigateStart={handleNavigateStart}
@@ -606,6 +617,7 @@ export function ProjectsSection({
                 >
                   <ProjectGridCard
                     project={project}
+                    locale={locale}
                     index={idx + 2}
                     isLoading={activeLoadingSlug === project.slug}
                     onPrefetch={handlePrefetch}
@@ -692,7 +704,7 @@ export function ProjectsSection({
                 className="h-full"
                 innerClassName="h-full"
               >
-                <ConfidentialProjectCard item={item} index={idx + 1} />
+                <ConfidentialProjectCard item={item} locale={locale} index={idx + 1} />
               </ScrollReveal>
             ))}
           </div>

@@ -1,4 +1,10 @@
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import {
+  CAREER_ID_COPY,
+  NDA_ID_COPY,
+  PROFILE_ID_COPY,
+  PROJECT_ID_COPY,
+} from "@/lib/content/bilingual-seed";
 import { NOTES_SEED, type EngineeringNote } from "@/lib/content/notes-seed";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool, isDatabaseConfigured } from "@/lib/db/pool";
@@ -20,8 +26,52 @@ export const CONTENT_CACHE_TAGS = {
 
 const CACHE_REVALIDATE_SECONDS = 3600;
 
+function withProfileBilingualDefaults(profile: SiteProfile): SiteProfile {
+  return {
+    ...profile,
+    taglineId: profile.taglineId || PROFILE_ID_COPY.taglineId,
+    availabilityLabelId: profile.availabilityLabelId || PROFILE_ID_COPY.availabilityLabelId,
+    availabilityDetailId: profile.availabilityDetailId || PROFILE_ID_COPY.availabilityDetailId,
+    availabilityNoteId: profile.availabilityNoteId || PROFILE_ID_COPY.availabilityNoteId,
+    aboutLeadId: profile.aboutLeadId || PROFILE_ID_COPY.aboutLeadId,
+    aboutParagraphsId:
+      profile.aboutParagraphsId && profile.aboutParagraphsId.length > 0
+        ? profile.aboutParagraphsId
+        : PROFILE_ID_COPY.aboutParagraphsId,
+    statistics: profile.statistics.map((stat) => ({
+      ...stat,
+      labelId: stat.labelId || PROFILE_ID_COPY.statisticsId[stat.id]?.labelId,
+      detailId: stat.detailId || PROFILE_ID_COPY.statisticsId[stat.id]?.detailId,
+    })),
+  };
+}
+
+function withProjectBilingualDefaults(project: PortfolioProject): PortfolioProject {
+  const idCopy = PROJECT_ID_COPY[project.slug];
+  return {
+    ...project,
+    summaryId: project.summaryId || idCopy?.summaryId,
+  };
+}
+
+function withNdaBilingualDefaults(item: ConfidentialProject): ConfidentialProject {
+  const idCopy = NDA_ID_COPY[item.id] ?? NDA_ID_COPY[item.slug];
+  return {
+    ...item,
+    summaryId: item.summaryId || idCopy?.summaryId,
+  };
+}
+
+function withCareerBilingualDefaults(entry: CareerEntry): CareerEntry {
+  const idCopy = CAREER_ID_COPY[entry.id] ?? CAREER_ID_COPY[entry.slug];
+  return {
+    ...entry,
+    summaryId: entry.summaryId || idCopy?.summaryId,
+  };
+}
+
 async function querySiteProfile(): Promise<SiteProfile> {
-  if (!isDatabaseConfigured()) return SITE_PROFILE_SEED;
+  if (!isDatabaseConfigured()) return withProfileBilingualDefaults(SITE_PROFILE_SEED);
   try {
     await ensureDbReady();
     const pool = getDbPool();
@@ -29,22 +79,22 @@ async function querySiteProfile(): Promise<SiteProfile> {
       "SELECT payload, updated_at FROM site_profile WHERE id = 1 LIMIT 1"
     );
     const row = res.rows[0];
-    if (!row?.payload) return SITE_PROFILE_SEED;
-    return {
+    if (!row?.payload) return withProfileBilingualDefaults(SITE_PROFILE_SEED);
+    return withProfileBilingualDefaults({
       ...SITE_PROFILE_SEED,
       ...row.payload,
       updatedAt: row.updated_at.toISOString(),
-    };
+    });
   } catch {
-    return SITE_PROFILE_SEED;
+    return withProfileBilingualDefaults(SITE_PROFILE_SEED);
   }
 }
 
 async function queryPublishedProjects(): Promise<PortfolioProject[]> {
   if (!isDatabaseConfigured()) {
-    return PROJECTS_SEED.filter((project) => project.status === "published").sort(
-      (a, b) => a.sortOrder - b.sortOrder
-    );
+    return PROJECTS_SEED.filter((project) => project.status === "published")
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(withProjectBilingualDefaults);
   }
   try {
     await ensureDbReady();
@@ -56,23 +106,23 @@ async function queryPublishedProjects(): Promise<PortfolioProject[]> {
        ORDER BY sort_order ASC, year DESC`
     );
     if (res.rows.length === 0) {
-      return PROJECTS_SEED.filter((project) => project.status === "published").sort(
-        (a, b) => a.sortOrder - b.sortOrder
-      );
+      return PROJECTS_SEED.filter((project) => project.status === "published")
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map(withProjectBilingualDefaults);
     }
-    return res.rows.map((r) => r.payload);
+    return res.rows.map((r) => withProjectBilingualDefaults(r.payload));
   } catch {
-    return PROJECTS_SEED.filter((project) => project.status === "published").sort(
-      (a, b) => a.sortOrder - b.sortOrder
-    );
+    return PROJECTS_SEED.filter((project) => project.status === "published")
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(withProjectBilingualDefaults);
   }
 }
 
 async function queryPublishedConfidentialProjects(): Promise<ConfidentialProject[]> {
   if (!isDatabaseConfigured()) {
-    return CONFIDENTIAL_PROJECTS_SEED.filter((project) => project.status === "published").sort(
-      (a, b) => a.sortOrder - b.sortOrder
-    );
+    return CONFIDENTIAL_PROJECTS_SEED.filter((project) => project.status === "published")
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(withNdaBilingualDefaults);
   }
   try {
     await ensureDbReady();
@@ -84,23 +134,23 @@ async function queryPublishedConfidentialProjects(): Promise<ConfidentialProject
        ORDER BY sort_order ASC`
     );
     if (res.rows.length === 0) {
-      return CONFIDENTIAL_PROJECTS_SEED.filter((project) => project.status === "published").sort(
-        (a, b) => a.sortOrder - b.sortOrder
-      );
+      return CONFIDENTIAL_PROJECTS_SEED.filter((project) => project.status === "published")
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map(withNdaBilingualDefaults);
     }
-    return res.rows.map((r) => r.payload);
+    return res.rows.map((r) => withNdaBilingualDefaults(r.payload));
   } catch {
-    return CONFIDENTIAL_PROJECTS_SEED.filter((project) => project.status === "published").sort(
-      (a, b) => a.sortOrder - b.sortOrder
-    );
+    return CONFIDENTIAL_PROJECTS_SEED.filter((project) => project.status === "published")
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(withNdaBilingualDefaults);
   }
 }
 
 async function queryPublishedCareers(): Promise<CareerEntry[]> {
   if (!isDatabaseConfigured()) {
-    return CAREERS_SEED.filter((entry) => entry.status === "published").sort(
-      (a, b) => a.sortOrder - b.sortOrder
-    );
+    return CAREERS_SEED.filter((entry) => entry.status === "published")
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(withCareerBilingualDefaults);
   }
   try {
     await ensureDbReady();
@@ -112,26 +162,26 @@ async function queryPublishedCareers(): Promise<CareerEntry[]> {
        ORDER BY sort_order ASC`
     );
     if (res.rows.length === 0) {
-      return CAREERS_SEED.filter((entry) => entry.status === "published").sort(
-        (a, b) => a.sortOrder - b.sortOrder
-      );
+      return CAREERS_SEED.filter((entry) => entry.status === "published")
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map(withCareerBilingualDefaults);
     }
-    return res.rows.map((r) => r.payload);
+    return res.rows.map((r) => withCareerBilingualDefaults(r.payload));
   } catch {
-    return CAREERS_SEED.filter((entry) => entry.status === "published").sort(
-      (a, b) => a.sortOrder - b.sortOrder
-    );
+    return CAREERS_SEED.filter((entry) => entry.status === "published")
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(withCareerBilingualDefaults);
   }
 }
 
-const getCachedSiteProfile = unstable_cache(querySiteProfile, ["portfolio-site-profile"], {
+const getCachedSiteProfile = unstable_cache(querySiteProfile, ["portfolio-site-profile-v2"], {
   tags: [CONTENT_CACHE_TAGS.profile],
   revalidate: CACHE_REVALIDATE_SECONDS,
 });
 
 const getCachedPublishedProjects = unstable_cache(
   queryPublishedProjects,
-  ["portfolio-published-projects"],
+  ["portfolio-published-projects-v2"],
   {
     tags: [CONTENT_CACHE_TAGS.projects],
     revalidate: CACHE_REVALIDATE_SECONDS,
@@ -140,7 +190,7 @@ const getCachedPublishedProjects = unstable_cache(
 
 const getCachedPublishedConfidentialProjects = unstable_cache(
   queryPublishedConfidentialProjects,
-  ["portfolio-published-nda"],
+  ["portfolio-published-nda-v2"],
   {
     tags: [CONTENT_CACHE_TAGS.projects],
     revalidate: CACHE_REVALIDATE_SECONDS,
@@ -149,7 +199,7 @@ const getCachedPublishedConfidentialProjects = unstable_cache(
 
 const getCachedPublishedCareers = unstable_cache(
   queryPublishedCareers,
-  ["portfolio-published-careers"],
+  ["portfolio-published-careers-v2"],
   {
     tags: [CONTENT_CACHE_TAGS.careers],
     revalidate: CACHE_REVALIDATE_SECONDS,
@@ -296,6 +346,7 @@ export function revalidatePortfolioContent(
   revalidatePath("/");
   revalidatePath("/resume");
   revalidatePath("/notes");
+  revalidatePath("/rss.xml");
   revalidatePath("/llms.txt");
   revalidatePath("/sitemap.xml");
   if (slug) {

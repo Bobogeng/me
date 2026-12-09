@@ -14,7 +14,7 @@ import {
   RetroSendIcon,
   RetroYouTubeIcon,
 } from "@/components/icons/retro-ui-icons";
-import { useLocale } from "@/components/i18n/locale-provider";
+import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
@@ -45,7 +45,7 @@ function ContactIcon({ platform }: { platform: SocialPlatform }): React.JSX.Elem
 }
 
 export function FooterSection({ profile }: FooterSectionProps): React.JSX.Element {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [copied, setCopied] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -167,9 +167,11 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
             <span className="text-accent-orange">04</span> / {t("footer.contactEyebrow")}
           </p>
           <p className="text-foreground text-sm leading-6 font-medium">
-            {profile.availabilityDetail}
+            {pickLocaleText(locale, profile.availabilityDetail, profile.availabilityDetailId)}
           </p>
-          <p className="text-text-secondary text-sm leading-6">{profile.availabilityNote}</p>
+          <p className="text-text-secondary text-sm leading-6">
+            {pickLocaleText(locale, profile.availabilityNote, profile.availabilityNoteId)}
+          </p>
           <div className="pt-2">
             <RetroButton
               type="button"

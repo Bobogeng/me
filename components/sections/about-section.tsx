@@ -3,7 +3,7 @@ import {
   RetroDocumentIcon,
   RetroDownloadIcon,
 } from "@/components/icons/retro-ui-icons";
-import { T } from "@/components/i18n/locale-provider";
+import { BiText, T } from "@/components/i18n/locale-provider";
 import { DitheredPortrait } from "@/components/retro/dithered-portrait";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
@@ -53,14 +53,16 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
         <div className="flex flex-col gap-8 lg:col-span-7">
           <ScrollReveal variant="blueprint-unfold" delay={240}>
             <p className="text-foreground text-xl leading-snug font-medium tracking-[-0.015em] sm:text-2xl sm:leading-8">
-              {profile.aboutLead}
+              <BiText en={profile.aboutLead} id={profile.aboutLeadId} />
             </p>
           </ScrollReveal>
 
           <div className="space-y-4">
             {profile.aboutParagraphs.map((paragraph, index) => (
               <ScrollReveal key={index} variant="blueprint-unfold" delay={310 + index * 75}>
-                <p className="text-text-secondary text-[15px] leading-7">{paragraph}</p>
+                <p className="text-text-secondary text-[15px] leading-7">
+                  <BiText en={paragraph} id={profile.aboutParagraphsId?.[index]} />
+                </p>
               </ScrollReveal>
             ))}
           </div>

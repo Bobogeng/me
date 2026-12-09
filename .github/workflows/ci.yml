@@ -47,3 +47,19 @@ jobs:
 
       - name: Run Next.js production build
         run: pnpm build
+
+      - name: Run Headless Chrome E2E smoke suite
+        run: |
+          set -euo pipefail
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+          PORT=3099 HOSTNAME=127.0.0.1 node .next/standalone/server.js &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3099/robots.txt >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          E2E_BASE_URL=http://127.0.0.1:3099 pnpm test:e2e

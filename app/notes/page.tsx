@@ -53,9 +53,20 @@ export default async function NotesPage(): Promise<React.JSX.Element> {
             </span>
             <T k="notes.backPortfolio" />
           </Link>
-          <span className="text-muted-foreground text-[11px] tracking-[0.06em] uppercase tabular-nums">
-            CH-05 {"// FIELD LOGS · ARCHITECTURE"}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-muted-foreground text-[11px] tracking-[0.06em] uppercase tabular-nums">
+              CH-05 {"// FIELD LOGS · ARCHITECTURE"}
+            </span>
+            <a
+              href="/rss.xml"
+              className="border-border-strong bg-background text-text-secondary hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10.5px] uppercase transition-colors outline-none focus-visible:ring-2"
+            >
+              <span aria-hidden="true" className="text-accent-orange">
+                ◈
+              </span>
+              <T k="notes.rssFeed" />
+            </a>
+          </div>
         </div>
 
         <header className="px-6 py-12 sm:px-10 sm:py-16">

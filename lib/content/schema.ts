@@ -35,7 +35,9 @@ export interface ProfileStatistic {
   value: string;
   accentSuffix?: string;
   label: string;
+  labelId?: string;
   detail: string;
+  detailId?: string;
 }
 
 export interface CredentialItem {
@@ -52,9 +54,13 @@ export interface SiteProfile {
   degreeSuffix: string;
   role: string;
   tagline: string;
+  taglineId?: string;
   availabilityLabel: string;
+  availabilityLabelId?: string;
   availabilityDetail: string;
+  availabilityDetailId?: string;
   availabilityNote: string;
+  availabilityNoteId?: string;
   location: string;
   timezone: string;
   email: string;
@@ -62,7 +68,9 @@ export interface SiteProfile {
   portraitSrc: string;
   portraitCaption: string;
   aboutLead: string;
+  aboutLeadId?: string;
   aboutParagraphs: readonly string[];
+  aboutParagraphsId?: readonly string[];
   specs: readonly SpecLedgerItem[];
   statistics: readonly ProfileStatistic[];
   credentials: readonly CredentialItem[];
@@ -115,6 +123,7 @@ export interface PortfolioProject {
   featured: boolean;
   sortOrder: number;
   summary: string;
+  summaryId?: string;
   /** Extended case-study narrative paragraphs shown on /projects/[slug] */
   overview?: readonly string[];
   /** Primary engineering role on this project */
@@ -128,6 +137,7 @@ export interface PortfolioProject {
   /** Layered technical architecture breakdown */
   architectureStack?: readonly ProjectArchitectureLayer[];
   architectureNote: string;
+  architectureNoteId?: string;
   techStack: readonly string[];
   /** Primary cover thumbnail for the card media bay */
   previewImage?: string;
@@ -154,6 +164,7 @@ export interface CareerEntry {
   status: ContentStatus;
   sortOrder: number;
   summary: string;
+  summaryId?: string;
   highlights: readonly string[];
   projects: readonly string[];
   techStack: readonly string[];
@@ -167,11 +178,17 @@ export interface ConfidentialProject {
   title: string;
   year: string;
   summary: string;
+  summaryId?: string;
   points: readonly string[];
   techStack: readonly string[];
   status: ContentStatus;
   sortOrder: number;
 }
+
+export type HomepageProject = Omit<
+  PortfolioProject,
+  "overview" | "role" | "scope" | "highlights" | "outcomes" | "architectureStack"
+>;
 
 export interface PortfolioContent {
   profile: SiteProfile;

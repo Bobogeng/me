@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import GhostIcon from "@/components/icons/ghost";
 import { RetroArrowDownRight, RetroDownloadIcon } from "@/components/icons/retro-ui-icons";
 import { TechIcon } from "@/components/icons/tech-icons";
-import { T } from "@/components/i18n/locale-provider";
+import { BiText, T } from "@/components/i18n/locale-provider";
 import { DitherBackdrop } from "@/components/retro/dither-backdrop";
 import {
   ContentRatedBadge,
@@ -41,7 +41,9 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
       >
         <div className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0 rounded-full" />
-          <span className="text-foreground font-mono text-xs">{profile.availabilityLabel}</span>
+          <span className="text-foreground font-mono text-xs">
+            <BiText en={profile.availabilityLabel} id={profile.availabilityLabelId} />
+          </span>
         </div>
 
         <div className="text-muted-foreground hidden items-center gap-2 font-mono text-[11px] tracking-[0.06em] uppercase tabular-nums xl:inline-flex">
@@ -112,7 +114,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
               style={{ "--he-delay": "285ms", "--he-dur": "520ms" } as CSSProperties}
               className="hero-enter-drop text-text-secondary mt-2.5 max-w-xl text-sm leading-relaxed sm:text-[15px] sm:leading-6"
             >
-              {profile.tagline}
+              <BiText en={profile.tagline} id={profile.taglineId} />
             </p>
 
             {/* Primary CTA Cluster + Core Stack Spec Readout */}
@@ -240,8 +242,12 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
                     <span className="text-accent-orange">{stat.accentSuffix}</span>
                   ) : null}
                 </p>
-                <p className="text-foreground mt-2 text-xs font-medium sm:text-sm">{stat.label}</p>
-                <p className="text-text-secondary mt-0.5 font-mono text-[11px]">{stat.detail}</p>
+                <p className="text-foreground mt-2 text-xs font-medium sm:text-sm">
+                  <BiText en={stat.label} id={stat.labelId} />
+                </p>
+                <p className="text-text-secondary mt-0.5 font-mono text-[11px]">
+                  <BiText en={stat.detail} id={stat.detailId} />
+                </p>
               </div>
             </li>
           ))}
