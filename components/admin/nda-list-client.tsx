@@ -141,7 +141,13 @@ export function NdaListClient({
       hideOnMobile: true,
       widthClass: "w-24",
       renderCell: (item) => (
-        <span className="text-status-positive font-mono text-[11px] whitespace-nowrap uppercase">
+        <span
+          className={
+            item.status === "published"
+              ? "text-status-positive font-mono text-[11px] whitespace-nowrap uppercase"
+              : "text-muted-foreground font-mono text-[11px] whitespace-nowrap uppercase"
+          }
+        >
           {item.status}
         </span>
       ),

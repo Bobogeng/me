@@ -7,6 +7,7 @@ import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { RetroTabList, type RetroTabItem } from "@/components/retro/retro-tabs";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
@@ -133,7 +134,15 @@ export function NotesListClient({
           ariaLabel="Filter engineering notes by topic"
         />
         <span className="text-muted-foreground font-mono text-xs tabular-nums">
-          [{String(queryResult.totalFiltered).padStart(2, "0")} LOGS]
+          [
+          <RetroRollingNumber
+            value={queryResult.totalFiltered}
+            padZero={2}
+            delayMs={80}
+            durationMs={640}
+            triggerOnView={false}
+          />{" "}
+          LOGS]
         </span>
       </div>
 

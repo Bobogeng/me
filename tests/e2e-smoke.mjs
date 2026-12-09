@@ -411,6 +411,22 @@ async function runBrowserChecks() {
     const backLang = await cdp.eval(`document.documentElement.lang`);
     assert.equal(backLang, "en");
 
+    // Verify Hero rolling numbers settled cleanly without staying stuck at 0
+    await sleep(600);
+    const rollingStats = await cdp.eval(`Array.from(
+      document.querySelectorAll('#top [data-rolling-number="true"]')
+    ).map((el) => ({
+      value: el.getAttribute("data-rolling-value"),
+      state: el.getAttribute("data-rolling-state")
+    }))`);
+    assert.ok(rollingStats.length >= 4, `Expected >= 4 Hero rolling stats, got ${rollingStats.length}`);
+    for (const stat of rollingStats) {
+      assert.equal(stat.state, "settled", `Hero rolling stat ${stat.value} must settle`);
+    }
+    console.log(
+      `    ✓ Hero rolling odometer numbers verified (${rollingStats.map((s) => s.value).join(", ")}).`
+    );
+
     // 2. Project Brief Modal + Auto-Upgraded Searchable RetroCombobox Popover (>= 6 options)
     await cdp.eval(`window.dispatchEvent(new CustomEvent("bobogeng:open-inquiry"))`);
     await cdp.waitForSelector("#inq-type", 6000);

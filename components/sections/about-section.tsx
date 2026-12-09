@@ -4,6 +4,7 @@ import { CvDownloadButton } from "@/components/retro/cv-download-button";
 import { DitheredPortrait } from "@/components/retro/dithered-portrait";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { RetroSpecTable } from "@/components/retro/retro-table";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
@@ -126,7 +127,8 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
                 </span>
               </h3>
               <span className="text-muted-foreground font-mono text-xs tabular-nums">
-                [{String(profile.credentials.length).padStart(2, "0")} RECORDS]
+                [<RetroRollingNumber value={profile.credentials.length} padZero={2} delayMs={120} />{" "}
+                RECORDS]
               </span>
             </div>
           </ScrollReveal>

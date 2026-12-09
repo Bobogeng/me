@@ -10,6 +10,7 @@ import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { RetroTabList, type RetroTabItem } from "@/components/retro/retro-tabs";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
@@ -349,7 +350,7 @@ function ProjectGridCard({
 
             <p className="text-muted-foreground mt-3.5 font-mono text-[11px]">
               <span className="text-accent-orange mr-1.5">{"//"}</span>
-              {project.architectureNote}
+              {pickLocaleText(locale, project.architectureNote, project.architectureNoteId)}
             </p>
           </div>
 
@@ -601,7 +602,7 @@ export function ProjectsSection({
         <div>
           <p className="text-text-secondary font-mono text-xs tabular-nums">
             <span className="text-accent-orange">02</span> / {t("projects.eyebrow")} · CH-02 ARCHIVE
-            [{String(projects.length).padStart(2, "0")}]
+            [<RetroRollingNumber value={projects.length} padZero={2} delayMs={120} />]
           </p>
           <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
             {t("projects.heading")}
@@ -676,7 +677,9 @@ export function ProjectsSection({
           ) : null}
 
           <span className="text-muted-foreground ml-1 font-mono text-[11px] tabular-nums">
-            [{String(filtered.length).padStart(2, "0")}/{String(projects.length).padStart(2, "0")}]
+            [
+            <RetroRollingNumber value={filtered.length} padZero={2} delayMs={80} durationMs={620} />
+            /<RetroRollingNumber value={projects.length} padZero={2} delayMs={140} />]
           </span>
         </div>
       </div>
@@ -754,10 +757,22 @@ export function ProjectsSection({
                 <span className="text-accent-orange mr-2">ARCHIVE BAY //</span>
                 <span className="text-text-secondary">
                   {t("projects.archiveShowing")}{" "}
-                  <span className="text-foreground">{String(visibleCount).padStart(2, "0")}</span>{" "}
+                  <span className="text-foreground">
+                    <RetroRollingNumber
+                      value={visibleCount}
+                      padZero={2}
+                      delayMs={60}
+                      durationMs={620}
+                    />
+                  </span>{" "}
                   {t("projects.archiveOf")}{" "}
                   <span className="text-foreground">
-                    {String(filtered.length).padStart(2, "0")}
+                    <RetroRollingNumber
+                      value={filtered.length}
+                      padZero={2}
+                      delayMs={120}
+                      durationMs={620}
+                    />
                   </span>{" "}
                   {t("projects.publicWorks")}
                   {hiddenCount > 0 ? (

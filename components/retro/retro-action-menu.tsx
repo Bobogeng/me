@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Menu } from "@base-ui/react/menu";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -73,10 +74,12 @@ export function RetroActionMenu({
                 }
 
                 if (entry.type === "link") {
+                  const isInternal = entry.href.startsWith("/") && !entry.external;
                   return (
                     <Menu.LinkItem
                       key={entry.id}
-                      href={entry.href}
+                      href={isInternal ? undefined : entry.href}
+                      render={isInternal ? <Link href={entry.href} /> : undefined}
                       target={entry.external ? "_blank" : undefined}
                       rel={entry.external ? "noopener noreferrer" : undefined}
                       className="text-text-secondary data-[highlighted]:bg-accent-orange/15 data-[highlighted]:text-foreground flex cursor-pointer items-center gap-2.5 px-3 py-2 font-mono text-xs transition-colors outline-none select-none"

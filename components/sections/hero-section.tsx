@@ -14,6 +14,7 @@ import {
 } from "@/components/retro/hero-detail-marks";
 import { HeroDisciplineTicker, HeroKineticTitle } from "@/components/retro/hero-kinetic-title";
 import { RetroButton } from "@/components/retro/retro-button";
+import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { HeroSocials } from "@/components/sections/hero-socials";
 import type { SiteProfile } from "@/lib/content/schema";
@@ -216,7 +217,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
             <li
               key={stat.id}
               style={{ "--he-delay": `${480 + idx * 65}ms`, "--he-dur": "440ms" } as CSSProperties}
-              className="hero-enter-drop flex flex-col justify-between gap-2 px-5 py-4 sm:px-6"
+              className="hero-enter-drop flex flex-col justify-start gap-2.5 px-5 py-4 sm:px-6"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
@@ -227,7 +228,13 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
 
               <div>
                 <p className="font-display text-foreground text-3xl leading-none font-semibold tracking-[-0.02em] tabular-nums sm:text-[2.125rem]">
-                  <span>{stat.value}</span>
+                  <RetroRollingNumber
+                    value={stat.value}
+                    delayMs={440 + idx * 95}
+                    durationMs={960}
+                    syncWithBoot
+                    triggerOnView={false}
+                  />
                   {stat.accentSuffix ? (
                     <span className="text-accent-orange">{stat.accentSuffix}</span>
                   ) : null}

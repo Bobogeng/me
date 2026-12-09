@@ -27,6 +27,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   const sector = typeof body.sector === "string" ? body.sector.trim() : "";
   const year = typeof body.year === "string" ? body.year.trim() : "2026";
   const summary = typeof body.summary === "string" ? body.summary.trim() : "";
+  const summaryId =
+    typeof body.summaryId === "string" && body.summaryId.trim() ? body.summaryId.trim() : undefined;
   const techStack = Array.isArray(body.techStack)
     ? body.techStack.map((t) => String(t).trim()).filter(Boolean)
     : [];
@@ -57,6 +59,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     sector,
     year,
     summary,
+    summaryId,
     points,
     techStack,
     status: "published",
@@ -99,6 +102,13 @@ export async function PATCH(request: Request): Promise<NextResponse> {
   const cur = res.rows[0]?.payload;
   if (!cur) return NextResponse.json({ error: "NDA entry not found." }, { status: 404 });
 
+  const nextSummaryId =
+    "summaryId" in body
+      ? typeof body.summaryId === "string" && body.summaryId.trim()
+        ? body.summaryId.trim()
+        : undefined
+      : cur.summaryId;
+
   const merged: ConfidentialProject = {
     ...cur,
     title: typeof body.title === "string" && body.title.trim() ? body.title.trim() : cur.title,
@@ -106,6 +116,7 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     year: typeof body.year === "string" && body.year.trim() ? body.year.trim() : cur.year,
     summary:
       typeof body.summary === "string" && body.summary.trim() ? body.summary.trim() : cur.summary,
+    summaryId: nextSummaryId,
     points: Array.isArray(body.points)
       ? body.points.map((p) => String(p).trim()).filter(Boolean)
       : cur.points,

@@ -32,10 +32,14 @@ export function NdaEditorClient({
     sector: "",
     year: "2026",
     summary: "",
+    summaryId: "",
     techStack: [] as string[],
   });
 
   const [item, setItem] = useState<ConfidentialProject | null>(initialItem ?? null);
+  const [savedSnapshot, setSavedSnapshot] = useState<ConfidentialProject | null>(
+    initialItem ?? null
+  );
 
   const techSuggestions = useMemo(
     () => buildUniqueOptions(existingTechStacks, CORE_TECH_VOCABULARY),
@@ -43,7 +47,10 @@ export function NdaEditorClient({
   );
 
   const isEditDirty = Boolean(
-    mode === "edit" && item && initialItem && JSON.stringify(item) !== JSON.stringify(initialItem)
+    mode === "edit" &&
+    item &&
+    savedSnapshot &&
+    JSON.stringify(item) !== JSON.stringify(savedSnapshot)
   );
 
   const newPreviewModel = useMemo<ConfidentialProject>(
@@ -54,6 +61,7 @@ export function NdaEditorClient({
       sector: newNda.sector || "Enterprise",
       year: newNda.year || "2026",
       summary: newNda.summary,
+      summaryId: newNda.summaryId || undefined,
       points: [],
       techStack: newNda.techStack,
       status: "published",
@@ -108,6 +116,7 @@ export function NdaEditorClient({
         return;
       }
       setItem(data.item);
+      setSavedSnapshot(data.item);
       showToast("ok", `Updated NDA dossier "${data.item.title}".`);
       router.refresh();
     } finally {
@@ -168,13 +177,21 @@ export function NdaEditorClient({
                   />
                 </div>
               </div>
-              <RetroTextarea
-                required
-                rows={4}
-                placeholder="Sanitized architecture scope summary..."
-                value={newNda.summary}
-                onChange={(e) => setNewNda({ ...newNda, summary: e.target.value })}
-              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <RetroTextarea
+                  required
+                  rows={4}
+                  placeholder="Sanitized architecture scope summary (EN)..."
+                  value={newNda.summary}
+                  onChange={(e) => setNewNda({ ...newNda, summary: e.target.value })}
+                />
+                <RetroTextarea
+                  rows={4}
+                  placeholder="Ringkasan ruang lingkup arsitektur (ID — Opsional)..."
+                  value={newNda.summaryId}
+                  onChange={(e) => setNewNda({ ...newNda, summaryId: e.target.value })}
+                />
+              </div>
               <RetroButton type="submit" variant="primary" size="md" disabled={saving}>
                 <span>{saving ? "Saving..." : "Save NDA Dossier"}</span>
               </RetroButton>

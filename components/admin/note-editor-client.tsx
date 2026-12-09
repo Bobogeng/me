@@ -66,6 +66,7 @@ export function NoteEditorClient({
   });
 
   const [note, setNote] = useState<EngineeringNote | null>(initialNote ?? null);
+  const [savedSnapshot, setSavedSnapshot] = useState<EngineeringNote | null>(initialNote ?? null);
 
   const tagSuggestions = useMemo(
     () =>
@@ -83,7 +84,10 @@ export function NoteEditorClient({
   );
 
   const isEditDirty = Boolean(
-    mode === "edit" && note && initialNote && JSON.stringify(note) !== JSON.stringify(initialNote)
+    mode === "edit" &&
+    note &&
+    savedSnapshot &&
+    JSON.stringify(note) !== JSON.stringify(savedSnapshot)
   );
 
   const handleCreate = async (e: FormEvent): Promise<void> => {
@@ -127,6 +131,7 @@ export function NoteEditorClient({
         return;
       }
       setNote(data.note);
+      setSavedSnapshot(data.note);
       showToast("ok", `Saved "${data.note.title}" & revalidated /notes.`);
       router.refresh();
     } finally {

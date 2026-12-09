@@ -15,6 +15,15 @@ export interface RetroSelectOption {
 }
 
 const DEFAULT_COMBOBOX_THRESHOLD = 6;
+const EMPTY_SELECT_SENTINEL = "__retro_select_empty__";
+
+function toSelectValue(val: string): string {
+  return val === "" ? EMPTY_SELECT_SENTINEL : val;
+}
+
+function fromSelectValue(val: string): string {
+  return val === EMPTY_SELECT_SENTINEL ? "" : val;
+}
 
 interface RetroSelectProps {
   id?: string;
@@ -87,6 +96,7 @@ export function RetroSelect({
   }
 
   const selectedOption = options.find((opt) => opt.value === value);
+  const internalValue = toSelectValue(value);
 
   return (
     <div className={cn("flex flex-col", className)}>
@@ -100,9 +110,9 @@ export function RetroSelect({
       ) : null}
 
       <Select.Root
-        value={value}
+        value={internalValue}
         onValueChange={(next) => {
-          if (typeof next === "string") onValueChange(next);
+          if (typeof next === "string") onValueChange(fromSelectValue(next));
         }}
         disabled={disabled}
       >
@@ -151,31 +161,34 @@ export function RetroSelect({
               </div>
 
               <div className="max-h-64 overflow-y-auto py-1">
-                {options.map((opt) => (
-                  <Select.Item
-                    key={opt.value}
-                    value={opt.value}
-                    className="text-text-secondary data-[highlighted]:bg-accent-orange/15 data-[highlighted]:text-foreground data-[selected]:text-foreground relative flex cursor-pointer items-center justify-between gap-3 px-3 py-2 font-mono text-xs transition-colors outline-none select-none"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="bg-accent-orange absolute inset-y-0 left-0 w-0.5 opacity-0 transition-opacity in-data-[highlighted]:opacity-100 in-data-[selected]:opacity-100"
-                    />
+                {options.map((opt) => {
+                  const optInternalVal = toSelectValue(opt.value);
+                  return (
+                    <Select.Item
+                      key={optInternalVal}
+                      value={optInternalVal}
+                      className="text-text-secondary data-[highlighted]:bg-accent-orange/15 data-[highlighted]:text-foreground data-[selected]:text-foreground relative flex cursor-pointer items-center justify-between gap-3 px-3 py-2 font-mono text-xs transition-colors outline-none select-none"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="bg-accent-orange absolute inset-y-0 left-0 w-0.5 opacity-0 transition-opacity in-data-[highlighted]:opacity-100 in-data-[selected]:opacity-100"
+                      />
 
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Select.ItemText className="truncate">{opt.label}</Select.ItemText>
-                      {opt.meta ? (
-                        <span className="text-muted-foreground text-[10px] uppercase">
-                          {opt.meta}
-                        </span>
-                      ) : null}
-                    </span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Select.ItemText className="truncate">{opt.label}</Select.ItemText>
+                        {opt.meta ? (
+                          <span className="text-muted-foreground text-[10px] uppercase">
+                            {opt.meta}
+                          </span>
+                        ) : null}
+                      </span>
 
-                    <Select.ItemIndicator className="text-accent-orange shrink-0">
-                      <RetroCheckIcon className="size-3.5" />
-                    </Select.ItemIndicator>
-                  </Select.Item>
-                ))}
+                      <Select.ItemIndicator className="text-accent-orange shrink-0">
+                        <RetroCheckIcon className="size-3.5" />
+                      </Select.ItemIndicator>
+                    </Select.Item>
+                  );
+                })}
               </div>
             </Select.Popup>
           </Select.Positioner>

@@ -47,12 +47,16 @@ export function ProjectEditorClient({
     workStatus: "Production" as ProjectWorkStatus,
     year: 2026,
     summary: "",
+    summaryId: "",
     architectureNote: "",
     techStack: [] as string[],
     featured: false,
   });
 
   const [project, setProject] = useState<PortfolioProject | null>(initialProject ?? null);
+  const [savedSnapshot, setSavedSnapshot] = useState<PortfolioProject | null>(
+    initialProject ?? null
+  );
 
   const techSuggestions = useMemo(
     () => buildUniqueOptions(existingTechStacks, CORE_TECH_VOCABULARY),
@@ -62,8 +66,8 @@ export function ProjectEditorClient({
   const isEditDirty = Boolean(
     mode === "edit" &&
     project &&
-    initialProject &&
-    JSON.stringify(project) !== JSON.stringify(initialProject)
+    savedSnapshot &&
+    JSON.stringify(project) !== JSON.stringify(savedSnapshot)
   );
 
   const newProjPreviewModel = useMemo<PortfolioProject>(
@@ -78,6 +82,7 @@ export function ProjectEditorClient({
       featured: newProj.featured,
       sortOrder: existingTechStacks.length + 1,
       summary: newProj.summary,
+      summaryId: newProj.summaryId || undefined,
       architectureNote: newProj.architectureNote || newProj.techStack.join(" · "),
       techStack: newProj.techStack,
       credits: [{ label: "Year", value: String(newProj.year) }],
@@ -138,6 +143,7 @@ export function ProjectEditorClient({
         return;
       }
       setProject(data.project);
+      setSavedSnapshot(data.project);
       showToast("ok", `Saved "${data.project.title}" & revalidated live portfolio.`);
       router.refresh();
     } finally {
@@ -238,17 +244,30 @@ export function ProjectEditorClient({
                 </div>
               </div>
 
-              <div>
-                <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
-                  Summary <span className="text-accent-orange">*</span>
-                </label>
-                <RetroTextarea
-                  required
-                  rows={3}
-                  placeholder="Project summary..."
-                  value={newProj.summary}
-                  onChange={(e) => setNewProj({ ...newProj, summary: e.target.value })}
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                    Summary (EN) <span className="text-accent-orange">*</span>
+                  </label>
+                  <RetroTextarea
+                    required
+                    rows={3}
+                    placeholder="Project summary..."
+                    value={newProj.summary}
+                    onChange={(e) => setNewProj({ ...newProj, summary: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                    Summary (ID — Optional)
+                  </label>
+                  <RetroTextarea
+                    rows={3}
+                    placeholder="Ringkasan bahasa Indonesia (opsional)..."
+                    value={newProj.summaryId}
+                    onChange={(e) => setNewProj({ ...newProj, summaryId: e.target.value })}
+                  />
+                </div>
               </div>
 
               <RetroMultiCombobox

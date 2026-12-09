@@ -7,6 +7,12 @@ import { extractMarkdownHeadings, MarkdownArticle } from "@/components/retro/mar
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { TechTag } from "@/components/retro/tech-tag";
+import {
+  CAREER_ID_COPY,
+  NDA_ID_COPY,
+  PROFILE_ID_COPY,
+  PROJECT_ID_COPY,
+} from "@/lib/content/bilingual-seed";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 import type {
   CareerEntry,
@@ -233,16 +239,62 @@ export function LiveEditSplitLayout({
           {/* Scrollable Preview Canvas */}
           <div className="bg-background/85 flex-1 overflow-y-auto p-3.5 sm:p-4">
             <div
+              data-preview-locale={previewLocale}
+              data-preview-viewport={viewport}
               className={cn(
                 "transition-all",
-                viewport === "mobile" && "border-border/80 mx-auto max-w-[390px] border-x px-3 py-2"
+                viewport === "mobile" &&
+                  "border-accent-orange/45 bg-background mx-auto max-w-[390px] border shadow-[4px_4px_0px_#060504]"
               )}
             >
-              {renderPreview({ locale: previewLocale, viewport })}
+              {viewport === "mobile" ? (
+                <div className="border-accent-orange/35 retro-hatch-header text-accent-orange flex items-center justify-between border-b px-3 py-1.5 font-mono text-[9.5px] uppercase">
+                  <span>MOBILE FRAME // 390PX</span>
+                  <span className="text-muted-foreground">1-COL VIEWPORT</span>
+                </div>
+              ) : null}
+              <div className={cn(viewport === "mobile" && "p-3")}>
+                {renderPreview({ locale: previewLocale, viewport })}
+              </div>
             </div>
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+function LocalePreviewNotice({
+  locale,
+  source,
+}: {
+  locale: "en" | "id";
+  source: "custom" | "seed" | "fallback-en";
+}): React.JSX.Element | null {
+  if (locale !== "id") return null;
+
+  return (
+    <div
+      data-preview-locale-source={source}
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-2 border px-2.5 py-1.5 font-mono text-[10px] uppercase",
+        source === "custom"
+          ? "border-status-positive/40 bg-status-positive/10 text-status-positive"
+          : source === "seed"
+            ? "border-accent-orange/45 bg-accent-orange/10 text-accent-orange"
+            : "border-border bg-surface-deep text-muted-foreground"
+      )}
+    >
+      <span>
+        {source === "custom"
+          ? "ID // CUSTOM OVERRIDE AKTIF"
+          : source === "seed"
+            ? "ID // TERJEMAHAN BAWAAN AKTIF"
+            : "ID // BELUM ADA OVERRIDE ID (FALLBACK EN)"}
+      </span>
+      <span className="text-muted-foreground">
+        {source === "custom" ? "CMS DB" : source === "seed" ? "DEFAULT SEED" : "ISI KOLOM (ID)"}
+      </span>
     </div>
   );
 }
@@ -266,7 +318,16 @@ export function ProjectLivePreview({
   locale: "en" | "id";
 }): React.JSX.Element {
   const isPositive = project.workStatus === "Production" || project.workStatus === "Shipped";
-  const summaryText = pickLocaleText(locale, project.summary, project.summaryId);
+  const seedSummaryId = PROJECT_ID_COPY[project.slug]?.summaryId;
+  const customSummaryId = project.summaryId?.trim();
+  const effectiveSummaryId = customSummaryId || seedSummaryId;
+  const localeSource: "custom" | "seed" | "fallback-en" = customSummaryId
+    ? "custom"
+    : seedSummaryId
+      ? "seed"
+      : "fallback-en";
+
+  const summaryText = pickLocaleText(locale, project.summary, effectiveSummaryId);
   const archText = pickLocaleText(locale, project.architectureNote, project.architectureNoteId);
 
   const canUseMediaBay =
@@ -277,7 +338,9 @@ export function ProjectLivePreview({
   const fallbackImg = project.shots?.front || project.previewImage || "";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      <LocalePreviewNotice locale={locale} source={localeSource} />
+
       <RetroPanel
         chamfer="md"
         footerRule
@@ -286,7 +349,7 @@ export function ProjectLivePreview({
             <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
             <span className="text-foreground/90 truncate">
               MOD-{String(project.sortOrder || 1).padStart(2, "0")} {"// "}
-              {project.featured ? "FEATURED · " : ""}
+              {project.featured ? (locale === "id" ? "UNGGULAN · " : "FEATURED · ") : ""}
               {project.category.toUpperCase()}
             </span>
           </>
@@ -324,7 +387,7 @@ export function ProjectLivePreview({
             </div>
           ) : (
             <div className="text-muted-foreground flex aspect-[16/10] items-center justify-center font-mono text-xs">
-              NO PREVIEW IMAGE SET
+              {locale === "id" ? "BELUM ADA GAMBAR PRATINJAU" : "NO PREVIEW IMAGE SET"}
             </div>
           )}
         </div>
@@ -339,14 +402,21 @@ export function ProjectLivePreview({
                   project.status === "published" ? "text-status-positive" : "text-accent-orange"
                 }
               >
-                {project.status}
+                {locale === "id"
+                  ? project.status === "published"
+                    ? "TERBIT"
+                    : "DRAF"
+                  : project.status}
               </span>
             </div>
             <h3 className="font-display text-foreground mt-1 text-lg font-semibold">
-              {project.title || "Untitled Project"}
+              {project.title || (locale === "id" ? "Proyek Tanpa Judul" : "Untitled Project")}
             </h3>
             <p className="text-text-secondary mt-2 text-xs leading-relaxed">
-              {summaryText || "Project summary appears here..."}
+              {summaryText ||
+                (locale === "id"
+                  ? "Ringkasan proyek akan tampil di sini..."
+                  : "Project summary appears here...")}
             </p>
           </div>
 
@@ -366,7 +436,9 @@ export function ProjectLivePreview({
 
           {(project.outcomes ?? []).filter(Boolean).length > 0 ? (
             <div className="border-border space-y-1.5 border-t pt-3">
-              <p className="text-muted-foreground font-mono text-[10px] uppercase">KEY OUTCOMES</p>
+              <p className="text-muted-foreground font-mono text-[10px] uppercase">
+                {locale === "id" ? "HASIL UTAMA" : "KEY OUTCOMES"}
+              </p>
               <ul className="space-y-1 text-xs">
                 {(project.outcomes ?? [])
                   .map((o) => o.trim())
@@ -476,57 +548,79 @@ export function NdaLivePreview({
   item: ConfidentialProject;
   locale: "en" | "id";
 }): React.JSX.Element {
-  const summary = pickLocaleText(locale, item.summary, item.summaryId);
+  const seedSummaryId = NDA_ID_COPY[item.id]?.summaryId ?? NDA_ID_COPY[item.slug]?.summaryId;
+  const customSummaryId = item.summaryId?.trim();
+  const effectiveSummaryId = customSummaryId || seedSummaryId;
+  const localeSource: "custom" | "seed" | "fallback-en" = customSummaryId
+    ? "custom"
+    : seedSummaryId
+      ? "seed"
+      : "fallback-en";
+  const summary = pickLocaleText(locale, item.summary, effectiveSummaryId);
+
   return (
-    <RetroPanel
-      chamfer="sm"
-      headerLeft={
-        <>
-          <Lock className="text-accent-orange size-3" aria-hidden="true" />
-          <span>REDACTED {"//"} NDA</span>
-        </>
-      }
-      headerRight={
-        <span className="text-muted-foreground font-mono text-[10.5px] uppercase">
-          {item.sector || "SECTOR"} · {item.year || "2026"}
-        </span>
-      }
-      showVents={false}
-    >
-      <div className="space-y-3 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-display text-foreground text-lg font-semibold">
-            {item.title || "Confidential Engagement"}
-          </h3>
-          <span className="text-status-positive font-mono text-[10px] uppercase">
-            {item.status}
+    <div className="space-y-3">
+      <LocalePreviewNotice locale={locale} source={localeSource} />
+
+      <RetroPanel
+        chamfer="sm"
+        headerLeft={
+          <>
+            <Lock className="text-accent-orange size-3" aria-hidden="true" />
+            <span>{locale === "id" ? "TERBATAS // NDA" : "REDACTED // NDA"}</span>
+          </>
+        }
+        headerRight={
+          <span className="text-muted-foreground font-mono text-[10.5px] uppercase">
+            {item.sector || (locale === "id" ? "SEKTOR" : "SECTOR")} · {item.year || "2026"}
           </span>
-        </div>
-        <p className="text-text-secondary text-xs leading-relaxed">
-          {summary || "Sanitized architectural scope summary appears here..."}
-        </p>
-        {item.points.filter(Boolean).length > 0 ? (
-          <ul className="space-y-1.5 text-xs">
-            {item.points
-              .map((p) => p.trim())
-              .filter(Boolean)
-              .map((point, idx) => (
-                <li key={idx} className="text-text-secondary flex items-start gap-2">
-                  <span className="text-accent-orange font-mono">&gt;</span>
-                  <span>{point}</span>
-                </li>
-              ))}
-          </ul>
-        ) : null}
-        {item.techStack.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {item.techStack.map((tech) => (
-              <TechTag key={tech} label={tech} size="sm" />
-            ))}
+        }
+        showVents={false}
+      >
+        <div className="space-y-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-foreground text-lg font-semibold">
+              {item.title ||
+                (locale === "id" ? "Proyek Enterprise Rahasia" : "Confidential Engagement")}
+            </h3>
+            <span
+              className={cn(
+                "font-mono text-[10px] uppercase",
+                item.status === "published" ? "text-status-positive" : "text-muted-foreground"
+              )}
+            >
+              {locale === "id" ? (item.status === "published" ? "TERBIT" : "DRAF") : item.status}
+            </span>
           </div>
-        ) : null}
-      </div>
-    </RetroPanel>
+          <p className="text-text-secondary text-xs leading-relaxed">
+            {summary ||
+              (locale === "id"
+                ? "Ringkasan ruang lingkup arsitektur tampil di sini..."
+                : "Sanitized architectural scope summary appears here...")}
+          </p>
+          {item.points.filter(Boolean).length > 0 ? (
+            <ul className="space-y-1.5 text-xs">
+              {item.points
+                .map((p) => p.trim())
+                .filter(Boolean)
+                .map((point, idx) => (
+                  <li key={idx} className="text-text-secondary flex items-start gap-2">
+                    <span className="text-accent-orange font-mono">&gt;</span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+            </ul>
+          ) : null}
+          {item.techStack.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {item.techStack.map((tech) => (
+                <TechTag key={tech} label={tech} size="sm" />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </RetroPanel>
+    </div>
   );
 }
 
@@ -537,65 +631,82 @@ export function CareerLivePreview({
   entry: CareerEntry;
   locale: "en" | "id";
 }): React.JSX.Element {
-  const summary = pickLocaleText(locale, entry.summary, entry.summaryId);
+  const seedSummaryId =
+    CAREER_ID_COPY[entry.id]?.summaryId ?? CAREER_ID_COPY[entry.slug]?.summaryId;
+  const customSummaryId = entry.summaryId?.trim();
+  const effectiveSummaryId = customSummaryId || seedSummaryId;
+  const localeSource: "custom" | "seed" | "fallback-en" = customSummaryId
+    ? "custom"
+    : seedSummaryId
+      ? "seed"
+      : "fallback-en";
+  const summary = pickLocaleText(locale, entry.summary, effectiveSummaryId);
+
   return (
-    <RetroPanel
-      chamfer="sm"
-      headerLeft={
-        <>
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 shrink-0",
-              entry.isCurrent ? "bg-status-positive" : "bg-accent-orange"
-            )}
-          />
-          <span>{entry.period || "PERIOD"}</span>
-        </>
-      }
-      headerRight={
-        <span className="text-muted-foreground font-mono text-[10.5px] uppercase">
-          {entry.employmentType} · {entry.status}
-        </span>
-      }
-      showVents={false}
-    >
-      <div className="space-y-3 p-4">
-        <div>
-          <h3 className="font-display text-foreground text-lg font-semibold">
-            {entry.role || "Role Title"}
-          </h3>
-          <p className="text-accent-orange font-mono text-xs">
-            {entry.company || "Company"} ·{" "}
-            <span className="text-muted-foreground">{entry.location}</span>
-          </p>
-        </div>
+    <div className="space-y-3">
+      <LocalePreviewNotice locale={locale} source={localeSource} />
 
-        {summary ? <p className="text-text-secondary text-xs leading-relaxed">{summary}</p> : null}
-
-        {entry.highlights.filter(Boolean).length > 0 ? (
-          <ul className="space-y-1.5 text-xs">
-            {entry.highlights
-              .map((h) => h.trim())
-              .filter(Boolean)
-              .map((item, idx) => (
-                <li key={idx} className="text-text-secondary flex items-start gap-2">
-                  <span className="text-accent-orange font-mono">&gt;</span>
-                  <span>{item}</span>
-                </li>
-              ))}
-          </ul>
-        ) : null}
-
-        {entry.techStack.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {entry.techStack.map((tech) => (
-              <TechTag key={tech} label={tech} size="sm" />
-            ))}
+      <RetroPanel
+        chamfer="sm"
+        headerLeft={
+          <>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-1.5 shrink-0",
+                entry.isCurrent ? "bg-status-positive" : "bg-accent-orange"
+              )}
+            />
+            <span>{entry.period || (locale === "id" ? "PERIODE" : "PERIOD")}</span>
+          </>
+        }
+        headerRight={
+          <span className="text-muted-foreground font-mono text-[10.5px] uppercase">
+            {entry.employmentType} ·{" "}
+            {locale === "id" ? (entry.status === "published" ? "TERBIT" : "DRAF") : entry.status}
+          </span>
+        }
+        showVents={false}
+      >
+        <div className="space-y-3 p-4">
+          <div>
+            <h3 className="font-display text-foreground text-lg font-semibold">
+              {entry.role || (locale === "id" ? "Nama Posisi" : "Role Title")}
+            </h3>
+            <p className="text-accent-orange font-mono text-xs">
+              {entry.company || (locale === "id" ? "Perusahaan" : "Company")} ·{" "}
+              <span className="text-muted-foreground">{entry.location}</span>
+            </p>
           </div>
-        ) : null}
-      </div>
-    </RetroPanel>
+
+          {summary ? (
+            <p className="text-text-secondary text-xs leading-relaxed">{summary}</p>
+          ) : null}
+
+          {entry.highlights.filter(Boolean).length > 0 ? (
+            <ul className="space-y-1.5 text-xs">
+              {entry.highlights
+                .map((h) => h.trim())
+                .filter(Boolean)
+                .map((item, idx) => (
+                  <li key={idx} className="text-text-secondary flex items-start gap-2">
+                    <span className="text-accent-orange font-mono">&gt;</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+            </ul>
+          ) : null}
+
+          {entry.techStack.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {entry.techStack.map((tech) => (
+                <TechTag key={tech} label={tech} size="sm" />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </RetroPanel>
+    </div>
   );
 }
 
@@ -606,24 +717,51 @@ export function ProfileLivePreview({
   profile: SiteProfile;
   locale: "en" | "id";
 }): React.JSX.Element {
-  const availLabel = pickLocaleText(locale, profile.availabilityLabel, profile.availabilityLabelId);
-  const tagline = pickLocaleText(locale, profile.tagline, profile.taglineId);
-  const aboutLead = pickLocaleText(locale, profile.aboutLead, profile.aboutLeadId);
+  const hasCustomId = Boolean(
+    profile.availabilityLabelId?.trim() ||
+    profile.taglineId?.trim() ||
+    profile.aboutLeadId?.trim() ||
+    profile.availabilityDetailId?.trim() ||
+    profile.availabilityNoteId?.trim()
+  );
+  const availLabel = pickLocaleText(
+    locale,
+    profile.availabilityLabel,
+    profile.availabilityLabelId?.trim() || PROFILE_ID_COPY.availabilityLabelId
+  );
+  const tagline = pickLocaleText(
+    locale,
+    profile.tagline,
+    profile.taglineId?.trim() || PROFILE_ID_COPY.taglineId
+  );
+  const aboutLead = pickLocaleText(
+    locale,
+    profile.aboutLead,
+    profile.aboutLeadId?.trim() || PROFILE_ID_COPY.aboutLeadId
+  );
   const availDetail = pickLocaleText(
     locale,
     profile.availabilityDetail,
-    profile.availabilityDetailId
+    profile.availabilityDetailId?.trim() || PROFILE_ID_COPY.availabilityDetailId
   );
-  const availNote = pickLocaleText(locale, profile.availabilityNote, profile.availabilityNoteId);
+  const availNote = pickLocaleText(
+    locale,
+    profile.availabilityNote,
+    profile.availabilityNoteId?.trim() || PROFILE_ID_COPY.availabilityNoteId
+  );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      <LocalePreviewNotice locale={locale} source={hasCustomId ? "custom" : "seed"} />
+
       <RetroPanel
         chamfer="md"
         headerLeft={
           <>
             <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-            <span className="text-status-positive">{availLabel || "AVAILABLE"}</span>
+            <span className="text-status-positive">
+              {availLabel || (locale === "id" ? "TERSEDIA" : "AVAILABLE")}
+            </span>
           </>
         }
         headerRight={<span className="text-muted-foreground">{profile.location}</span>}
@@ -640,13 +778,23 @@ export function ProfileLivePreview({
         </div>
       </RetroPanel>
 
-      <RetroPanel chamfer="sm" headerLeft={<span>01 // ABOUT LEAD PREVIEW</span>} showVents={false}>
+      <RetroPanel
+        chamfer="sm"
+        headerLeft={
+          <span>{locale === "id" ? "01 // PRATINJAU TENTANG" : "01 // ABOUT LEAD PREVIEW"}</span>
+        }
+        showVents={false}
+      >
         <p className="text-foreground/95 p-4 text-sm leading-relaxed">{aboutLead}</p>
       </RetroPanel>
 
       <RetroPanel
         chamfer="sm"
-        headerLeft={<span>04 // FOOTER AVAILABILITY CARD</span>}
+        headerLeft={
+          <span>
+            {locale === "id" ? "04 // KARTU KETERSEDIAAN FOOTER" : "04 // FOOTER AVAILABILITY CARD"}
+          </span>
+        }
         headerRight={<span className="text-accent-orange">{profile.email}</span>}
         showVents={false}
       >

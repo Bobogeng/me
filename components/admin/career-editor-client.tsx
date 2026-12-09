@@ -24,6 +24,7 @@ export function CareerEditorClient({
   const router = useRouter();
   const { showToast } = useAdminShell();
   const [entry, setEntry] = useState<CareerEntry>(initialEntry);
+  const [savedSnapshot, setSavedSnapshot] = useState<CareerEntry>(initialEntry);
   const [saving, setSaving] = useState(false);
 
   const techSuggestions = useMemo(
@@ -31,7 +32,7 @@ export function CareerEditorClient({
     [existingTechStacks]
   );
 
-  const isDirty = JSON.stringify(entry) !== JSON.stringify(initialEntry);
+  const isDirty = JSON.stringify(entry) !== JSON.stringify(savedSnapshot);
 
   const handleSave = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
@@ -51,6 +52,7 @@ export function CareerEditorClient({
         return;
       }
       setEntry(data.career);
+      setSavedSnapshot(data.career);
       showToast("ok", `Updated "${data.career.role}" & revalidated live CV / resume.`);
       router.refresh();
     } finally {

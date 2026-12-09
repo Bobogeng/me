@@ -3,6 +3,7 @@ import Link from "next/link";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { BiText } from "@/components/i18n/locale-provider";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { SITE_NAME } from "@/lib/seo";
 import { collectSystemStatus } from "@/lib/status/health";
@@ -149,9 +150,17 @@ export default async function StatusPage(): Promise<React.JSX.Element> {
                 <div className="flex items-center justify-between py-2">
                   <dt className="text-muted-foreground uppercase">Ping Latency</dt>
                   <dd className="text-accent-orange tabular-nums">
-                    {report.services.database.latencyMs !== null
-                      ? `${report.services.database.latencyMs} ms`
-                      : "Static Seed Mode"}
+                    {report.services.database.latencyMs !== null ? (
+                      <RetroRollingNumber
+                        value={report.services.database.latencyMs}
+                        suffix=" ms"
+                        delayMs={120}
+                        durationMs={780}
+                        triggerOnView={false}
+                      />
+                    ) : (
+                      "Static Seed Mode"
+                    )}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between py-2 last:pb-0">
@@ -269,11 +278,17 @@ export default async function StatusPage(): Promise<React.JSX.Element> {
               { code: "CAT-02", label: "NDA Dossiers", val: report.catalog.ndaSystems },
               { code: "CAT-03", label: "Career Roles", val: report.catalog.careers },
               { code: "CAT-04", label: "Engineering Notes", val: report.catalog.notes },
-            ].map((item) => (
+            ].map((item, idx) => (
               <div key={item.code} className="border-border bg-card border p-4">
                 <p className="text-muted-foreground font-mono text-[10px] uppercase">{item.code}</p>
                 <p className="font-display text-foreground mt-2 text-3xl font-semibold tabular-nums">
-                  {String(item.val).padStart(2, "0")}
+                  <RetroRollingNumber
+                    value={item.val}
+                    padZero={2}
+                    delayMs={100 + idx * 80}
+                    durationMs={900}
+                    triggerOnView={false}
+                  />
                 </p>
                 <p className="text-text-secondary mt-1 font-mono text-xs">{item.label}</p>
               </div>

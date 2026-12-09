@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
@@ -180,7 +181,8 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
             </h2>
           </div>
           <span className="text-muted-foreground font-mono text-xs tabular-nums">
-            CH-03 · LOGBOOK [{String(careers.length).padStart(2, "0")}]
+            CH-03 · LOGBOOK [<RetroRollingNumber value={careers.length} padZero={2} delayMs={120} />
+            ]
           </span>
         </div>
         <span
@@ -209,7 +211,8 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
                 }
                 headerRight={
                   <span className="text-muted-foreground">
-                    [{String(careers.length).padStart(2, "0")} {t("careers.roles")}]
+                    [<RetroRollingNumber value={careers.length} padZero={2} delayMs={160} />{" "}
+                    {t("careers.roles")}]
                   </span>
                 }
               >

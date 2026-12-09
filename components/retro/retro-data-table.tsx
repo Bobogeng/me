@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
+import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import type { SortDirection } from "@/lib/table/query-state";
 import { cn } from "@/lib/utils";
 
@@ -359,9 +360,13 @@ export function RetroDataTable<T>({
         <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
           SHOWING{" "}
           <span className="text-foreground">
-            {String(startIndex).padStart(2, "0")}–{String(endIndex).padStart(2, "0")}
+            <RetroRollingNumber value={startIndex} padZero={2} delayMs={40} durationMs={520} />–
+            <RetroRollingNumber value={endIndex} padZero={2} delayMs={70} durationMs={520} />
           </span>{" "}
-          OF <span className="text-foreground">{String(totalFiltered).padStart(2, "0")}</span>
+          OF{" "}
+          <span className="text-foreground">
+            <RetroRollingNumber value={totalFiltered} padZero={2} delayMs={100} durationMs={580} />
+          </span>
           {totalFiltered !== totalAll ? (
             <span className="text-muted-foreground/80"> (FILTERED FROM {totalAll})</span>
           ) : null}

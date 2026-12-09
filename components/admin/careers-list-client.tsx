@@ -153,7 +153,13 @@ export function CareersListClient({
       hideOnMobile: true,
       widthClass: "w-24",
       renderCell: (entry) => (
-        <span className="text-status-positive font-mono text-[11px] whitespace-nowrap uppercase">
+        <span
+          className={
+            entry.status === "published"
+              ? "text-status-positive font-mono text-[11px] whitespace-nowrap uppercase"
+              : "text-muted-foreground font-mono text-[11px] whitespace-nowrap uppercase"
+          }
+        >
           {entry.status}
         </span>
       ),

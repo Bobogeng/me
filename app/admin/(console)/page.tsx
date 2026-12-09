@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AnalyticsTab } from "@/components/admin/analytics-tab";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { getAdminOverviewData, getAdminShellStats, requireAdminSession } from "@/lib/admin/queries";
 import { cn } from "@/lib/utils";
 
@@ -80,7 +81,7 @@ export default async function AdminOverviewPage({
     <div className="space-y-6">
       {/* Clickable Live Status Counters */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        {kpiCards.map((stat) => (
+        {kpiCards.map((stat, idx) => (
           <Link
             key={stat.code}
             href={stat.href}
@@ -94,7 +95,12 @@ export default async function AdminOverviewPage({
               />
             </div>
             <p className="font-display text-foreground mt-2 text-3xl font-semibold tabular-nums">
-              {stat.val}
+              <RetroRollingNumber
+                value={stat.val}
+                delayMs={60 + idx * 80}
+                durationMs={880}
+                triggerOnView={false}
+              />
             </p>
             <p className="text-text-secondary group-hover:text-accent-orange mt-1 inline-flex items-center gap-1 font-mono text-xs transition-colors">
               <span>{stat.label}</span>

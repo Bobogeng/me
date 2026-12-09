@@ -58,6 +58,12 @@ export async function PATCH(request: Request): Promise<NextResponse> {
 
   const cur = existing.payload;
   const nowIso = new Date().toISOString();
+  const nextSummaryId =
+    "summaryId" in body
+      ? typeof body.summaryId === "string" && body.summaryId.trim()
+        ? body.summaryId.trim()
+        : undefined
+      : cur.summaryId;
   const merged: CareerEntry = {
     ...cur,
     role: typeof body.role === "string" && body.role.trim() ? body.role.trim() : cur.role,
@@ -72,10 +78,19 @@ export async function PATCH(request: Request): Promise<NextResponse> {
       typeof body.employmentType === "string" && body.employmentType.trim()
         ? body.employmentType.trim()
         : cur.employmentType,
+    summary:
+      typeof body.summary === "string" && body.summary.trim() ? body.summary.trim() : cur.summary,
+    summaryId: nextSummaryId,
     status: body.status === "published" || body.status === "draft" ? body.status : cur.status,
     highlights: Array.isArray(body.highlights)
       ? body.highlights.map((h) => String(h).trim()).filter(Boolean)
       : cur.highlights,
+    techStack: Array.isArray(body.techStack)
+      ? body.techStack
+          .map((t) => String(t).trim())
+          .filter(Boolean)
+          .slice(0, 16)
+      : cur.techStack,
     updatedAt: nowIso,
   };
 
