@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight, Search } from "lucide-react";
+import { AdminCommandPalette } from "@/components/admin/admin-command-palette";
 import type { ShowToastFn } from "@/components/admin/admin-types";
 import { RetroDownloadIcon } from "@/components/icons/retro-ui-icons";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -105,6 +106,7 @@ export function AdminShell({
   const router = useRouter();
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [revalidating, setRevalidating] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback<ShowToastFn>((kind, text) => {
@@ -160,6 +162,20 @@ export function AdminShell({
     { href: "/admin/nda", label: "NDA", exact: false, count: stats.nda, accent: false },
     { href: "/admin/careers", label: "Careers", exact: false, count: stats.careers, accent: false },
     {
+      href: "/admin/media",
+      label: "Media",
+      exact: false,
+      count: null as number | null,
+      accent: false,
+    },
+    {
+      href: "/admin/revisions",
+      label: "Revisions",
+      exact: false,
+      count: stats.deletedRevisions > 0 ? stats.deletedRevisions : null,
+      accent: stats.deletedRevisions > 0,
+    },
+    {
       href: "/admin/profile",
       label: "Profile",
       exact: false,
@@ -203,6 +219,18 @@ export function AdminShell({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="border-border bg-card text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-10 cursor-pointer items-center gap-2 border px-3 font-mono text-xs uppercase transition-colors"
+            >
+              <Search className="text-accent-orange size-3.5" aria-hidden="true" />
+              <span>Jump</span>
+              <kbd className="border-border bg-surface-deep text-muted-foreground border px-1.5 py-0.5 text-[10px]">
+                ⌘K
+              </kbd>
+            </button>
+
             <RetroButton
               href={CV_PDF_PATH}
               download={CV_PDF_FILENAME}
@@ -286,6 +314,8 @@ export function AdminShell({
 
         {/* Active Route Content */}
         <div>{children}</div>
+
+        <AdminCommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       </div>
     </AdminShellContext.Provider>
   );

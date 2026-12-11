@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from "lucide-react";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
-import { useLocale } from "@/components/i18n/locale-provider";
+import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
@@ -105,7 +105,8 @@ export function NotesListClient({
         dir: effectiveSort.dir,
       },
       {
-        searchAccessor: (n) => `${n.title} ${n.excerpt} ${n.category} ${n.tags.join(" ")}`,
+        searchAccessor: (n) =>
+          `${n.title} ${n.titleId ?? ""} ${n.excerpt} ${n.excerptId ?? ""} ${n.category} ${n.tags.join(" ")}`,
         filterPredicates: {
           topic: (n, v) =>
             CATEGORY_ORDER.includes(v as EngineeringNote["category"]) ? n.category === v : true,
@@ -260,10 +261,12 @@ export function NotesListClient({
                       href={`/notes/${note.slug}`}
                       className="hover:text-accent-orange focus-visible:ring-accent-orange rounded-sm transition-colors outline-none focus-visible:ring-2"
                     >
-                      {note.title}
+                      {pickLocaleText(locale, note.title, note.titleId)}
                     </Link>
                   </h2>
-                  <p className="text-text-secondary mt-3 text-sm leading-6">{note.excerpt}</p>
+                  <p className="text-text-secondary mt-3 text-sm leading-6">
+                    {pickLocaleText(locale, note.excerpt, note.excerptId)}
+                  </p>
                 </div>
 
                 <div className="mt-6">

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordContentRevision } from "@/lib/admin/revisions";
 import { assertSameOrigin, getCurrentAdminSession, writeAdminAuditLog } from "@/lib/auth/session";
 import { revalidatePortfolioContent } from "@/lib/content/repository";
 import type { ConfidentialProject } from "@/lib/content/schema";
@@ -130,6 +131,16 @@ export async function PATCH(request: Request): Promise<NextResponse> {
         : cur.sortOrder,
   };
 
+  await recordContentRevision({
+    entityType: "nda",
+    entityId: id,
+    entitySlug: cur.slug,
+    entityTitle: cur.title,
+    reason: "before_update",
+    actorEmail: session.email,
+    snapshot: cur,
+  });
+
   await pool.query(
     `UPDATE confidential_projects SET status = $1, sort_order = $2, payload = $3::jsonb, updated_at = now() WHERE id = $4`,
     [merged.status, merged.sortOrder, JSON.stringify(merged), id]
@@ -157,6 +168,23 @@ export async function DELETE(request: Request): Promise<NextResponse> {
   if (!id) return NextResponse.json({ error: "NDA id is required." }, { status: 400 });
 
   const pool = getDbPool();
+  const existing = await pool.query<{ payload: ConfidentialProject }>(
+    "SELECT payload FROM confidential_projects WHERE id = $1 LIMIT 1",
+    [id]
+  );
+  const cur = existing.rows[0]?.payload;
+  if (!cur) return NextResponse.json({ error: "Not found." }, { status: 404 });
+
+  await recordContentRevision({
+    entityType: "nda",
+    entityId: id,
+    entitySlug: cur.slug,
+    entityTitle: cur.title,
+    reason: "before_delete",
+    actorEmail: session.email,
+    snapshot: cur,
+  });
+
   const del = await pool.query("DELETE FROM confidential_projects WHERE id = $1", [id]);
   if (del.rowCount === 0) return NextResponse.json({ error: "Not found." }, { status: 404 });
 

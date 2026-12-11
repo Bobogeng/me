@@ -148,6 +148,58 @@ CREATE TABLE IF NOT EXISTS analytics_events (
   PRIMARY KEY (day, event_type, path)
 );
 CREATE INDEX IF NOT EXISTS analytics_events_day_idx ON analytics_events (day DESC);
+
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS title_id text;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS excerpt_id text;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS content_md_id text;
+
+CREATE TABLE IF NOT EXISTS content_revisions (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  entity_type text NOT NULL CHECK (entity_type IN ('project', 'note', 'nda', 'career', 'profile')),
+  entity_id text NOT NULL,
+  entity_slug text NOT NULL DEFAULT '',
+  entity_title text NOT NULL DEFAULT '',
+  reason text NOT NULL CHECK (reason IN ('before_update', 'before_delete', 'before_restore')),
+  actor_email text NOT NULL,
+  snapshot jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS content_revisions_entity_idx ON content_revisions (entity_type, entity_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS content_revisions_reason_idx ON content_revisions (reason, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS analytics_dimensions (
+  day date NOT NULL DEFAULT CURRENT_DATE,
+  dimension text NOT NULL CHECK (dimension IN ('country', 'referrer')),
+  value text NOT NULL,
+  count integer NOT NULL DEFAULT 1,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (day, dimension, value)
+);
+CREATE INDEX IF NOT EXISTS analytics_dimensions_day_idx ON analytics_dimensions (day DESC, dimension);
+
+CREATE TABLE IF NOT EXISTS admin_passkeys (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id bigint NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  credential_id text NOT NULL UNIQUE,
+  public_key_spki text NOT NULL,
+  algorithm integer NOT NULL DEFAULT -7,
+  counter bigint NOT NULL DEFAULT 0,
+  label text NOT NULL DEFAULT 'Passkey',
+  transports jsonb NOT NULL DEFAULT '[]'::jsonb,
+  last_used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_passkeys_user_idx ON admin_passkeys (user_id);
+
+CREATE TABLE IF NOT EXISTS admin_webauthn_challenges (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  challenge text NOT NULL UNIQUE,
+  purpose text NOT NULL CHECK (purpose IN ('register', 'authenticate')),
+  user_id bigint REFERENCES admin_users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_webauthn_challenges_expires_idx ON admin_webauthn_challenges (expires_at);
 `;
 
 async function runBootstrap(): Promise<void> {

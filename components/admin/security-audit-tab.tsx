@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Fingerprint, Plus, Trash2 } from "lucide-react";
+import type { AdminPasskeyItem } from "@/app/api/admin/auth/passkey/route";
 import type { AdminAuditLogItem, ShowToastFn } from "@/components/admin/admin-types";
 import {
   RetroArrowUpRight,
@@ -26,6 +28,7 @@ import {
   generateStrongPassword,
   type HibpCheckResult,
 } from "@/lib/auth/password-policy";
+import { enrollBrowserPasskey, isWebAuthnSupported } from "@/lib/auth/webauthn-browser";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
 import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
 import { cn } from "@/lib/utils";
@@ -80,6 +83,75 @@ export function SecurityAuditTab({
     result: HibpCheckResult;
   } | null>(null);
   const [rotatingPw, setRotatingPw] = useState(false);
+
+  // WebAuthn Passkeys state
+  const [passkeys, setPasskeys] = useState<AdminPasskeyItem[]>([]);
+  const [passkeyLabel, setPasskeyLabel] = useState("");
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeySupported, setPasskeySupported] = useState(false);
+  const [pendingDeletePasskey, setPendingDeletePasskey] = useState<AdminPasskeyItem | null>(null);
+
+  const loadPasskeys = useCallback(async (): Promise<void> => {
+    const res = await fetch("/api/admin/auth/passkey");
+    if (!res.ok) return;
+    const data = (await res.json()) as { passkeys?: AdminPasskeyItem[] };
+    setPasskeys(data.passkeys ?? []);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const raf = window.requestAnimationFrame(() => setPasskeySupported(isWebAuthnSupported()));
+    fetch("/api/admin/auth/passkey")
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { passkeys?: AdminPasskeyItem[] };
+        if (!cancelled) setPasskeys(data.passkeys ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const handleEnrollPasskey = async (): Promise<void> => {
+    setPasskeyBusy(true);
+    try {
+      const label = passkeyLabel.trim() || "Workstation Passkey";
+      const res = await enrollBrowserPasskey(label);
+      if (!res.ok) {
+        showToast("err", res.error ?? "Passkey enrollment failed.");
+        return;
+      }
+      setPasskeyLabel("");
+      await loadPasskeys();
+      showToast("ok", `Registered Passkey "${label}". You can now sign in with biometrics.`);
+    } catch (err) {
+      showToast("err", err instanceof Error ? err.message : "Passkey prompt cancelled.");
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const handleDeletePasskey = async (): Promise<void> => {
+    if (!pendingDeletePasskey) return;
+    setPasskeyBusy(true);
+    try {
+      const res = await fetch(
+        `/api/admin/auth/passkey?id=${encodeURIComponent(pendingDeletePasskey.id)}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        showToast("err", "Failed to remove passkey.");
+        return;
+      }
+      setPasskeys((prev) => prev.filter((p) => p.id !== pendingDeletePasskey.id));
+      showToast("ok", `Removed passkey "${pendingDeletePasskey.label}".`);
+      setPendingDeletePasskey(null);
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
 
   const pwEval = useMemo(
     () => evaluatePasswordPolicy(newPassword, { email: actorEmail, name: fullName }),
@@ -691,11 +763,110 @@ export function SecurityAuditTab({
         </form>
       </div>
 
+      {/* Passkeys // WebAuthn FIDO2 Panel */}
+      <div className="border-border bg-card space-y-4 border p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-accent-orange inline-flex items-center gap-2 font-mono text-xs uppercase">
+            <Fingerprint className="size-4" aria-hidden="true" />
+            <span>PASSKEYS // WEBAUTHN FIDO2 (WINDOWS HELLO · TOUCHID · FACEID)</span>
+          </p>
+          <span
+            className={cn(
+              "border px-2 py-0.5 font-mono text-[10px] uppercase",
+              passkeys.length > 0
+                ? "border-status-positive/45 bg-status-positive/10 text-status-positive"
+                : "border-border text-muted-foreground"
+            )}
+          >
+            {passkeys.length} REGISTERED
+          </span>
+        </div>
+
+        <p className="text-text-secondary text-sm leading-relaxed">
+          Sign in to <code className="text-foreground font-mono text-xs">/admin/login</code>{" "}
+          instantly with hardware-backed ES256 / RS256 biometric credentials. Passkeys are
+          phishing-resistant and satisfy AAL2 authentication directly.
+        </p>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <RetroInput
+            value={passkeyLabel}
+            onChange={(e) => setPasskeyLabel(e.target.value)}
+            placeholder="Device label (e.g. ThinkPad Windows Hello, iPhone FaceID)"
+            className="sm:max-w-sm"
+            disabled={passkeyBusy || !passkeySupported}
+          />
+          <RetroButton
+            type="button"
+            variant="primary"
+            size="md"
+            disabled={passkeyBusy || !passkeySupported}
+            onClick={() => void handleEnrollPasskey()}
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            <span>{passkeyBusy ? "Waiting for device..." : "Register New Passkey"}</span>
+          </RetroButton>
+        </div>
+
+        {!passkeySupported ? (
+          <p className="text-muted-foreground font-mono text-[11px]">
+            WebAuthn Passkeys require HTTPS or localhost in a modern browser.
+          </p>
+        ) : null}
+
+        {passkeys.length > 0 ? (
+          <ul className="border-border divide-border divide-y border">
+            {passkeys.map((pk) => (
+              <li
+                key={pk.id}
+                className="bg-surface-deep/50 flex flex-wrap items-center justify-between gap-3 px-4 py-3 font-mono text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="text-foreground font-semibold">{pk.label}</p>
+                  <p className="text-muted-foreground mt-0.5 text-[10.5px] tabular-nums">
+                    ALG {pk.algorithm === -7 ? "ES256 (P-256)" : "RS256"} · Added{" "}
+                    {new Date(pk.createdAt).toLocaleDateString()}
+                    {pk.lastUsedAt
+                      ? ` · Last used ${new Date(pk.lastUsedAt).toLocaleString()}`
+                      : " · Never used yet"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={passkeyBusy}
+                  onClick={() => setPendingDeletePasskey(pk)}
+                  className="border-destructive/40 text-destructive hover:bg-destructive/15 inline-flex h-8 cursor-pointer items-center gap-1.5 border px-2.5 text-[10.5px] uppercase"
+                >
+                  <Trash2 className="size-3" aria-hidden="true" />
+                  <span>Revoke</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
       {/* Audit Logs Data Table */}
       <div className="space-y-2.5">
-        <p className="text-accent-orange font-mono text-xs uppercase">
-          ADMIN AUDIT TRAIL // SEARCHABLE &amp; PAGINATED ({auditLogs.length})
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-accent-orange font-mono text-xs uppercase">
+            ADMIN AUDIT TRAIL // SEARCHABLE &amp; PAGINATED ({auditLogs.length})
+          </p>
+          <div className="flex items-center gap-2 font-mono text-[11px] uppercase">
+            <a
+              href="/api/admin/export?entity=audit&format=csv"
+              className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-8 items-center border px-2.5 transition-colors"
+            >
+              EXPORT CSV
+            </a>
+            <a
+              href="/api/admin/export?entity=audit&format=json"
+              className="border-border bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-8 items-center border px-2.5 transition-colors"
+            >
+              EXPORT JSON
+            </a>
+          </div>
+        </div>
         <RetroDataTable
           ariaLabel="Admin audit logs table"
           columns={auditColumns}
@@ -787,6 +958,18 @@ export function SecurityAuditTab({
           await handleTotpProtectedAction(action);
           setPendingTotpAction(null);
         }}
+      />
+      <RetroConfirmDialog
+        open={Boolean(pendingDeletePasskey)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeletePasskey(null);
+        }}
+        title="Revoke Registered Passkey?"
+        description="This device will no longer be able to sign in to /admin/login with biometrics until enrolled again."
+        itemLabel={pendingDeletePasskey?.label}
+        confirmLabel="Revoke Passkey"
+        busy={passkeyBusy}
+        onConfirm={handleDeletePasskey}
       />
     </div>
   );

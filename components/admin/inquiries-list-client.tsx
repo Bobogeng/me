@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Archive, CheckCircle2, Copy, Eye, Trash2 } from "lucide-react";
+import { Archive, CheckCircle2, Copy, Download, Eye, Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import type { AdminInquiryItem } from "@/components/admin/admin-types";
 import { RetroActionMenu, type RetroActionMenuItem } from "@/components/retro/retro-action-menu";
@@ -302,6 +302,24 @@ export function InquiriesListClient({
         breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Inquiries" }]}
         title="Project Inquiries"
         subtitle={`${inquiries.length} total submission(s) from bobogeng.com/#contact`}
+        actions={
+          <div className="flex items-center gap-2 font-mono text-xs uppercase">
+            <a
+              href="/api/admin/export?entity=inquiries&format=csv"
+              className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-10 items-center gap-1.5 border px-3 transition-colors"
+            >
+              <Download className="text-accent-orange size-3.5" aria-hidden="true" />
+              <span>CSV</span>
+            </a>
+            <a
+              href="/api/admin/export?entity=inquiries&format=json"
+              className="border-border bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-10 items-center gap-1.5 border px-3 transition-colors"
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              <span>JSON</span>
+            </a>
+          </div>
+        }
       />
 
       <RetroDataTable

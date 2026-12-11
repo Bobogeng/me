@@ -79,6 +79,21 @@ export const SHOT_LAYOUT_OPTIONS: readonly RetroSelectOption[] = [
   { value: "portrait", label: "Portrait (Mobile)" },
 ];
 
+export const LINK_KIND_OPTIONS: readonly RetroSelectOption[] = [
+  { value: "live", label: "Live URL" },
+  { value: "source", label: "Source / Repo" },
+  { value: "case-study", label: "Case Study" },
+];
+
+export const EMPLOYMENT_TYPE_OPTIONS: readonly RetroSelectOption[] = [
+  { value: "Full-time", label: "Full-time" },
+  { value: "Founder / Lead", label: "Founder / Lead" },
+  { value: "Contract", label: "Contract" },
+  { value: "Part-time", label: "Part-time" },
+  { value: "Internship", label: "Internship" },
+  { value: "Freelance", label: "Freelance" },
+];
+
 export const CORE_TECH_VOCABULARY: readonly string[] = [
   "Next.js",
   "React",
@@ -123,7 +138,7 @@ export function buildUniqueOptions(
 export async function uploadAdminMedia(
   file: File,
   slug: string,
-  slot: "front" | "back" | "inline"
+  slot: "front" | "back" | "inline" | "gallery" | "portrait"
 ): Promise<UploadedMediaResult> {
   const fd = new FormData();
   fd.append("file", file);

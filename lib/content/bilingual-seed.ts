@@ -178,3 +178,215 @@ export const CAREER_ID_COPY: Record<string, { summaryId: string }> = {
       "Mendukung implementasi sistem jaringan kritikal, validasi topologi perangkat keras, dokumentasi teknis, dan deliverable visual untuk proyek pertahanan nasional.",
   },
 };
+
+export const NOTES_ID_COPY: Record<
+  string,
+  { titleId: string; excerptId: string; contentMdId: string }
+> = {
+  "odoo-19-multi-branch-automotive-erp": {
+    titleId: "Merancang 26+ Modul Kustom Odoo 19 untuk Operasional Bengkel Otomotif Multi-Cabang",
+    excerptId:
+      "Bagaimana saya memisahkan batas ORM Python, RBAC berbasis jabatan, SKU/barcode otomatis, dan pelacak servis tanpa login di 4 cabang bengkel aktif.",
+    contentMdId: `## Mengapa Kustomisasi ERP Monolitik Rapuh di Skala Multi-Cabang
+
+Saat bengkel otomotif satu lokasi berkembang menjadi operasional servis dan ritel suku cadang multi-cabang, konfigurasi ERP standar cepat mengalami friksi. Mekanik butuh tampilan terfilter per shift, gudang butuh aturan SKU/barcode deterministik, finance butuh pemetaan COA ketat dengan gerbang persetujuan, dan pelanggan ingin memantau progres servis tanpa harus membuat akun baru.
+
+Pada **mflash-erp**, ketimbang menumpuk seluruh logika bisnis ke satu modul raksasa, saya membagi sistem menjadi **26+ addon \`mflash_*\` Odoo 19 terfokus** (dengan 18+ modul inti aktif harian di produksi).
+
+## 1. Batas Domain yang Tegas Antar Addon
+
+Setiap modul memiliki kontrak operasional tunggal sehingga pembaruan maupun rollout cabang baru tidak saling mengganggu antar departemen:
+
+- \`mflash_repair_order\` — penerimaan kendaraan, rincian jasa/suku cadang, filter shift teknisi, dan penerbitan invoice terpadu
+- \`mflash_branch_transfer\` — persetujuan transfer stok antar cabang lengkap dengan penguncian reservasi stok
+- \`mflash_sku_barcode\` — pembangkitan prefix SKU deterministik, barcode, serta validasi impor/ekspor Excel massal
+- \`mflash_rbac_position\` — visibilitas menu dinamis dan alur approval yang langsung mengikuti jabatan HR
+- \`mflash_repair_tracking\` — halaman pelacakan progres perbaikan publik berbasis token tanpa login pelanggan
+- \`mflash_membership_api\` — REST API loyalitas ber-JWT dengan backing Redis untuk aplikasi Android native
+
+## 2. RBAC Berbasis Jabatan Tanpa Mengelola 40 Grup Manual
+
+Grup keamanan bawaan Odoo efektif hingga rotasi kepala cabang sering terjadi. Dengan mengikat hak akses dan visibilitas menu langsung ke jabatan \`hr.job\` serta domain \`ir.rule\` di sisi server, onboarding service advisor atau kasir baru cukup menetapkan **satu jabatan**, bukan mencentang 30 grup secara manual.
+
+\`\`\`python
+# Isolasi record per cabang ditegakkan langsung pada layer ORM
+domain = [
+    "|",
+    ("branch_id", "=", False),
+    ("branch_id", "in", user.allowed_branch_ids.ids),
+]
+\`\`\`
+
+## 3. Deployment Berulang & Kesiapan Operator
+
+Perangkat lunak enterprise paling sering tersendat saat serah terima, bukan saat penulisan kode. Setiap rilis dipasangkan dengan skrip deployment Docker + PostgreSQL + Redis + Nginx yang terversi serta buku panduan operator bilingual (ID/EN) agar kepala bengkel dapat menjalankan tutup buku dan stok opname secara mandiri.
+
+> **Intisari:** Perlakukan addon ERP kustom layaknya microservice komposabel di dalam satu batas transaksi PostgreSQL — kepemilikan modul jelas, isolasi cabang dijaga server, dan endpoint pelanggan bebas friksi.`,
+  },
+  "flutter-clean-architecture-bloc-offline-hris": {
+    titleId:
+      "Membangun Aplikasi HRIS Flutter Enterprise secara Solo dengan Clean Architecture, BLoC & GitLab CI",
+    excerptId:
+      "Pelajaran merilis SiHRIS Mobile untuk ribuan karyawan harian: absensi GPS/kamera real-time, persetujuan cuti, push notification, dan rilis CI/CD tanpa drama.",
+    contentMdId: `## Merancang Aplikasi untuk Lonjakan Absensi Pukul 08:00 Pagi
+
+Aplikasi Employee Self-Service (ESS) memiliki pola trafik yang ekstrem: ribuan karyawan membuka aplikasi dalam jendela 5 menit yang sama pada jam masuk pagi, sering kali di area parkir basement atau jaringan seluler yang tidak stabil.
+
+Saat membangun **SiHRIS Mobile** secara solo untuk PT. Amanah Karya Indonesia, saya menyusun kode dengan **Clean Architecture + BLoC** agar penyempurnaan UI, akses perangkat GPS/kamera, dan kontrak REST Laravel dapat berkembang secara independen.
+
+## 1. Clean Architecture Berbasis Fitur yang Pragmatis
+
+Abstraksi berlebihan mudah menenggelamkan engineer solo dalam boilerplate. Keseimbangan yang menjaga kecepatan rilis lintas modul Absensi, Cuti, Reimbursement, Lembur, dan Pengumuman:
+
+- **Domain Layer**: entitas Dart murni, sealed class kegagalan, dan kontrak repository
+- **Data Layer**: interceptor Dio (refresh token + retry terstruktur), mapper DTO, dan cache lokal
+- **Presentation Layer**: state machine \`Bloc\` / \`Cubit\` terfokus dengan state UI yang immutable
+
+\`\`\`dart
+sealed class AttendanceState extends Equatable {
+  const AttendanceState();
+}
+
+final class AttendanceReady extends AttendanceState {
+  const AttendanceReady({
+    required this.withinGeofence,
+    required this.distanceMeters,
+    required this.shiftWindow,
+  });
+
+  final bool withinGeofence;
+  final double distanceMeters;
+  final ShiftWindow shiftWindow;
+
+  @override
+  List<Object?> get props => [withinGeofence, distanceMeters, shiftWindow];
+}
+\`\`\`
+
+## 2. Memperkuat Absensi GPS & Kamera di Perangkat Nyata
+
+Perangkat Android di lapangan punya waktu lock GPS dan orientasi kamera yang beragam. Pengaman utama yang memangkas tiket kendala pengguna:
+
+- **Validasi akurasi & mock-location**: menolak koordinat cache usang serta menampilkan panduan jelas bila akurasi GPS melampaui radius geofence.
+- **Payload absensi idempoten**: request key buatan klien mencegah duplikasi clock-in saat karyawan menekan tombol dua kali di koneksi 4G lambat.
+- **Umpan balik instan**: kompresi foto selfie dijalankan di luar main isolate sebelum upload multipart agar rana kamera terasa responsif.
+
+## 3. GitLab CI Otomatis + Firebase App Distribution
+
+Build APK manual dari laptop developer rentan salah flavor atau memakai URL API staging. Dengan menghubungkan GitLab CI untuk menjalankan \`flutter analyze\`, unit test, signed build, dan upload otomatis ke Firebase App Distribution, sesi UAT stakeholder berubah menjadi alur 1-klik per commit.
+
+> **Intisari:** Arsitektur mobile terbaik tidak terasa oleh karyawan — mereka cukup menekan absen pukul 07:59, melihat konfirmasi instan, dan langsung mulai bekerja.`,
+  },
+  "self-hosted-nextjs-16-docker-postgres-vps": {
+    titleId:
+      "Menjalankan Next.js 16 Standalone + PostgreSQL 16 Self-Hosted + Cloudflare di Satu VPS",
+    excerptId:
+      "Catatan arsitektur di balik bobogeng.com: Docker multi-stage, batas RAM ketat, Postgres internal tanpa port publik, ISR on-demand, dan backup otomatis ke R2.",
+    contentMdId: `## Mengapa Self-Host Next.js Modern di Satu VPS?
+
+Platform PaaS memang praktis di awal, tetapi menjalankan container **Next.js 16 standalone** berdampingan dengan **PostgreSQL 16 Alpine** di balik Traefik + Cloudflare memberi biaya tetap yang terprediksi, kontrol SQL penuh, latensi DB lokal sub-milidetik, serta bebas cold-start.
+
+Berikut arsitektur produksi nyata yang menjalankan **bobogeng.com**.
+
+## 1. Build Docker Standalone Multi-Stage yang Ramping
+
+Mode \`output: "standalone"\` di Next.js memangkas container runtime hanya berisi bundle server terpakai dan chunk statis — berjalan nyaman di dalam **batas 512 MB RAM** pada \`node:22-slim\`:
+
+- **Stage 1 (\`deps\`)**: \`pnpm install --frozen-lockfile\` ter-cache terpisah dari perubahan kode sumber.
+- **Stage 2 (\`builder\`)**: menjalankan \`pnpm build\` dengan fallback aman ke seed statis bila \`DATABASE_URL\` tidak diset di CI.
+- **Stage 3 (\`runner\`)**: user non-root \`nextjs\`, healthcheck ke \`/robots.txt\`, dan nol devDependencies di image akhir.
+
+## 2. PostgreSQL 16 Internal + Backup Off-Site R2 Otomatis
+
+Container database (\`bobogeng-db\`, \`postgres:16-alpine\`, batas **256 MB RAM**) hanya tergabung pada bridge network privat Docker (\`bobogeng-internal\`) — **port 5432 tidak pernah dibuka ke host maupun internet**.
+
+Container pendamping \`bobogeng-backup\` menjalankan snapshot harian terkompresi \`pg_dump -Fc | gzip\` dengan rotasi lokal sekaligus unggahan off-site ke **Cloudflare R2**, sehingga pemulihan tetap aman bahkan bila VPS bermasalah total.
+
+## 3. Caching ISR + Revalidasi Admin Instan
+
+Halaman publik (\`/\`, \`/resume\`, \`/notes\`, \`/projects/[slug]\`) memakai \`unstable_cache\` bertag per domain (\`portfolio:profile\`, \`portfolio:projects\`, \`portfolio:careers\`, \`portfolio:notes\`). Begitu perubahan disimpan di \`/admin\`, API menulis ke PostgreSQL dengan optimistic locking (\`expectedUpdatedAt\`), mencatat ke \`admin_audit_logs\`, dan langsung memicu \`revalidateTag\` + \`revalidatePath\` tanpa mengorbankan TTFB statis.
+
+> **Intisari:** Anda tidak butuh Kubernetes atau tagihan cloud membengkak untuk menjalankan platform fullstack yang cepat, aman, dan terpantau — batas container disiplin, backup otomatis, dan edge caching Cloudflare sudah sangat mumpuni.`,
+  },
+  "tauri-2-rust-multi-account-desktop-switcher": {
+    titleId:
+      "Membangun Aplikasi System-Tray Windows Tanpa Bloat dengan Tauri 2 & Rust untuk Isolasi Multi-Akun",
+    excerptId:
+      "Cara saya membangun Claude Switcher berbasis Tauri 2 + Rust untuk menjalankan banyak akun Claude Desktop berdampingan via sandbox AppData tanpa beban RAM Electron.",
+    contentMdId: `## Mengapa Aplikasi Desktop Multi-Akun Bentrok di Satu Session Lock
+
+Banyak aplikasi desktop berbasis Chromium/Electron memberlakukan single-instance mutex pada satu direktori \`%APPDATA%\` global. Berpindah antara akun pribadi, workspace studio, dan akun klien memaksa logout, hapus token, dan kehilangan tab aktif berkali-kali sehari.
+
+Untuk **Claude Switcher**, saya merancang utilitas Windows system-tray yang hampir tidak memakan RAM saat idle namun sanggup membuka instansi profil terisolasi dalam satu klik.
+
+## 1. Memilih Tauri 2 + Rust Dibanding Electron untuk Utilitas Tray
+
+Utilitas tray berjalan sepanjang hari kerja. Membundel runtime Chromium 180 MB terpisah hanya untuk switcher profil terasa boros. **Tauri 2** menghubungkan biner Rust ringan langsung ke WebView2 bawaan Windows:
+
+- **Ukuran biner di bawah 15 MB** dengan jejak memori minimal saat diminimalkan ke system tray.
+- **Perintah IPC Rust bertipe aman** (\`#[tauri::command]\`) meniadakan interpolasi string shell rawan bug saat meluncurkan executable.
+- **Siklus tray native** menjaga pergantian profil tetap instan meski jendela pengaturan ditutup.
+
+## 2. Sandbox Profil Deterministik Tanpa Meretas Registry
+
+Ketimbang menukar berkas di folder instalasi utama (yang rawan merusak store SQLite/LevelDB saat masih ditulis), setiap profil memiliki direktori data tersendiri yang diteruskan lewat argumen proses:
+
+\`\`\`rust
+use std::process::Command;
+
+pub fn spawn_isolated_profile(exe: &str, profile_dir: &str) -> std::io::Result<u32> {
+    let child = Command::new(exe)
+        .arg(format!("--user-data-dir={}", profile_dir))
+        .spawn()?;
+    Ok(child.id())
+}
+\`\`\`
+
+Karena Chromium mengunci mutex single-instance pada path \`--user-data-dir\`, dua akun berbeda dapat berjalan berdampingan dengan cookie, local storage, dan crash recovery terpisah.
+
+## 3. Pelacakan Proses Aman & Penutupan Bersih
+
+Setiap profil mencatat child PID pada state Rust agar menu tray menampilkan status aktif secara akurat tanpa polling WMI agresif. Saat pengguna menutup instansi, aplikasi memverifikasi handle proses secara bersih.
+
+> **Intisari:** Gunakan Tauri 2 + Rust untuk utilitas desktop yang hidup di system tray — keamanan proses lebih ketat, integrasi OS native, dan konsumsi RAM jauh di bawah Electron.`,
+  },
+  "unity-6-urp-webgl-action-roguelike-optimization": {
+    titleId: "Merilis Game Action-Roguelike Unity 6 URP 60 FPS Mulus ke WebGL & Desktop",
+    excerptId:
+      "Pelajaran dari Craftboard Heroes di OnTable Studio: pemisahan time-dilation Quick Draw, object pooling bebas GC, pemangkasan shader URP, dan optimasi Brotli WebGL.",
+    contentMdId: `## Mengapa WebGL Langsung Membongkar Setiap Kesalahan Alokasi di Unity
+
+Game 3D action-roguelike top-down yang terasa ringan di GPU desktop bisa mudah patah-patah di Chrome WebGL. Eksekusi WASM single-threaded, batas heap ketat, dan jeda kompilasi shader langsung menghukum loop \`Instantiate()\` / \`Destroy()\` yang naif.
+
+Saat mengembangkan **Craftboard Heroes** di **Unity 6 URP** bersama OnTable Studio, menjaga build browser dan desktop tetap stabil di 60 FPS bertumpu pada tiga kebiasaan arsitektur.
+
+## 1. Memisahkan Time-Dilation Quick Draw dari Responsivitas UI
+
+Mekanik utama Craftboard Heroes adalah **Quick Draw**: pemain memperlambat waktu di tengah pertempuran untuk menggambar blueprint senjata di atas gelombang monster kardus. Menurunkan \`Time.timeScale\` ke \`0.12f\` merusak animasi UI dan fisika bila jam simulasi tidak dipisahkan:
+
+\`\`\`csharp
+// Jaga langkah fisika tetap presisi saat slow-motion sementara UI memakai unscaled time
+public void SetQuickDrawSlowMo(bool active)
+{
+    Time.timeScale = active ? 0.12f : 1.0f;
+    Time.fixedDeltaTime = 0.02f * Time.timeScale;
+}
+\`\`\`
+
+Seluruh input kanvas blueprint, jejak kursor, dan transisi HUD DOTween membaca \`Time.unscaledDeltaTime\`, sehingga menggambar terasa tajam meski musuh bergerak lambat di arena.
+
+## 2. Object Pool Pre-Warmed untuk Wave, Proyektil & VFX
+
+Pada wave tingkat lanjut, memunculkan puluhan musuh, angka damage, dan serpihan kardus tiap detik memicu jeda garbage collection di WebGL. Memindahkan seluruh entitas sementara ke registri \`ObjectPool<T>\` yang dipanaskan saat scene load menghilangkan frame drop di tengah pertempuran.
+
+## 3. Memangkas Varian Shader URP & Kompresi Brotli
+
+Build URP default mengompilasi ribuan varian fog, lightmap, dan reflection probe tak terpakai yang memperbesar durasi build dan ukuran WASM:
+
+- **Pangkas fitur URP tak terpakai** (decal, shadow cascade berlebih, mode fog lama) pada aset Graphics/URP sebelum rilis.
+- **Kompresi WebGL dengan Brotli** dan selaraskan ukuran tekstur ke cakupan kamera top-down nyata ketimbang ekspor 4K mentah.
+- **Bagikan satu inti gameplay C# bersih** untuk WebGL dan Desktop dengan guard kompilasi khusus hanya di batas input dan penyimpanan.
+
+> **Intisari:** Jadikan WebGL sebagai anggaran performa utama sejak hari pertama — ketika game Unity 6 URP Anda berjalan mulus tanpa stutter di tab browser, versi desktopnya akan terasa sangat kokoh.`,
+  },
+};

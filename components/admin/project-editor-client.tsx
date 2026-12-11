@@ -2,20 +2,23 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
   buildUniqueOptions,
   CATEGORY_OPTIONS,
   CORE_TECH_VOCABULARY,
+  LINK_KIND_OPTIONS,
   PUBLISH_STATUS_OPTIONS,
   SHOT_LAYOUT_OPTIONS,
   uploadAdminMedia,
   WORK_STATUS_OPTIONS,
 } from "@/components/admin/admin-types";
 import { LiveEditSplitLayout, ProjectLivePreview } from "@/components/admin/live-preview-pane";
+import { RevisionHistoryPanel } from "@/components/admin/revision-history-panel";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
+import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import {
   RetroCheckbox,
   RetroInput,
@@ -23,7 +26,13 @@ import {
   RetroTextarea,
 } from "@/components/retro/retro-form-controls";
 import { RetroMediaDropzone } from "@/components/retro/retro-media-dropzone";
-import type { PortfolioProject, ProjectCategory, ProjectWorkStatus } from "@/lib/content/schema";
+import type {
+  PortfolioProject,
+  ProjectCategory,
+  ProjectGalleryItem,
+  ProjectLink,
+  ProjectWorkStatus,
+} from "@/lib/content/schema";
 
 interface ProjectEditorClientProps {
   mode: "create" | "edit";
@@ -39,6 +48,11 @@ export function ProjectEditorClient({
   const router = useRouter();
   const { showToast, r2Configured } = useAdminShell();
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [revRefreshKey, setRevRefreshKey] = useState(0);
+  const [galleryUploadUrl, setGalleryUploadUrl] = useState("");
+  const [galleryUploadAlt, setGalleryUploadAlt] = useState("");
 
   const [newProj, setNewProj] = useState({
     title: "",
@@ -144,11 +158,44 @@ export function ProjectEditorClient({
       }
       setProject(data.project);
       setSavedSnapshot(data.project);
+      setRevRefreshKey((k) => k + 1);
       showToast("ok", `Saved "${data.project.title}" & revalidated live portfolio.`);
       router.refresh();
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleConfirmDelete = async (): Promise<void> => {
+    if (!project) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/projects?id=${encodeURIComponent(project.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showToast("err", "Failed to delete project.");
+        return;
+      }
+      showToast(
+        "ok",
+        `Deleted "${project.title}" (recoverable snapshot saved in Revisions & Trash).`
+      );
+      setConfirmDeleteOpen(false);
+      router.push("/admin/projects");
+      router.refresh();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const moveGalleryItem = (fromIdx: number, toIdx: number): void => {
+    if (!project) return;
+    if (toIdx < 0 || toIdx >= project.gallery.length) return;
+    const next = [...project.gallery];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setProject({ ...project, gallery: next });
   };
 
   if (mode === "create" || !project) {
@@ -602,19 +649,417 @@ export function ProjectEditorClient({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+            {/* Multi-Slide Carousel Gallery Manager */}
+            <div className="border-border bg-surface-deep/55 space-y-3 border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-accent-orange font-mono text-[11px] uppercase">
+                  CAROUSEL GALLERY SLIDES ({project.gallery.length})
+                </p>
+                <span className="text-muted-foreground font-mono text-[10px]">
+                  SHOWN IN /projects/{project.slug} SCREEN CAROUSEL
+                </span>
+              </div>
+
+              {project.gallery.length > 0 ? (
+                <div className="space-y-3">
+                  {project.gallery.map((slide, idx) => (
+                    <div
+                      key={`${slide.src}-${idx}`}
+                      className="border-border bg-card grid grid-cols-1 gap-3 border p-3 sm:grid-cols-[96px_1fr]"
+                    >
+                      <div className="border-border bg-surface-deep flex aspect-[16/10] items-center justify-center overflow-hidden border">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={slide.src}
+                          alt={slide.alt || project.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-accent-orange font-mono text-[10.5px]">
+                            SLIDE {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => moveGalleryItem(idx, idx - 1)}
+                              aria-label={`Move slide ${idx + 1} up`}
+                              className="border-border bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex size-7 cursor-pointer items-center justify-center border disabled:opacity-35"
+                            >
+                              <ArrowUp className="size-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === project.gallery.length - 1}
+                              onClick={() => moveGalleryItem(idx, idx + 1)}
+                              aria-label={`Move slide ${idx + 1} down`}
+                              className="border-border bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex size-7 cursor-pointer items-center justify-center border disabled:opacity-35"
+                            >
+                              <ArrowDown className="size-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProject({
+                                  ...project,
+                                  gallery: project.gallery.filter((_, i) => i !== idx),
+                                })
+                              }
+                              aria-label={`Remove slide ${idx + 1}`}
+                              className="border-destructive/40 text-destructive hover:bg-destructive/15 inline-flex size-7 cursor-pointer items-center justify-center border"
+                            >
+                              <Trash2 className="size-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <RetroInput
+                            placeholder="Accessible alt text"
+                            value={slide.alt}
+                            onChange={(e) => {
+                              const next: ProjectGalleryItem[] = project.gallery.map((g, i) =>
+                                i === idx ? { ...g, alt: e.target.value } : g
+                              );
+                              setProject({ ...project, gallery: next });
+                            }}
+                            className="h-8 text-xs"
+                          />
+                          <RetroInput
+                            placeholder="Short caption (optional)"
+                            value={slide.caption ?? ""}
+                            onChange={(e) => {
+                              const next: ProjectGalleryItem[] = project.gallery.map((g, i) =>
+                                i === idx ? { ...g, caption: e.target.value } : g
+                              );
+                              setProject({ ...project, gallery: next });
+                            }}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              <RetroMediaDropzone
+                compact
+                label="Add Gallery Slide"
+                slotLabel={`SLIDE-${String(project.gallery.length + 1).padStart(2, "0")}`}
+                value={galleryUploadUrl}
+                onChange={setGalleryUploadUrl}
+                altValue={galleryUploadAlt}
+                onAltChange={setGalleryUploadAlt}
+                r2Configured={r2Configured}
+                onUploadFile={async (file) => {
+                  const res = await uploadAdminMedia(file, project.slug, "gallery");
+                  setProject((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          gallery: [
+                            ...prev.gallery,
+                            {
+                              src: res.url,
+                              alt: galleryUploadAlt.trim() || `${prev.title} screenshot`,
+                            },
+                          ],
+                        }
+                      : prev
+                  );
+                  setGalleryUploadUrl("");
+                  setGalleryUploadAlt("");
+                  showToast("ok", "Uploaded & appended gallery slide. Click Save to publish.");
+                  return res;
+                }}
+              />
+              {galleryUploadUrl ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProject({
+                      ...project,
+                      gallery: [
+                        ...project.gallery,
+                        {
+                          src: galleryUploadUrl.trim(),
+                          alt: galleryUploadAlt.trim() || `${project.title} screenshot`,
+                        },
+                      ],
+                    });
+                    setGalleryUploadUrl("");
+                    setGalleryUploadAlt("");
+                  }}
+                  className="border-accent-orange bg-accent-orange/15 text-accent-orange hover:bg-accent-orange/25 inline-flex cursor-pointer items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] uppercase"
+                >
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  <span>Append URL to Gallery</span>
+                </button>
+              ) : null}
+            </div>
+
+            {/* External Links (Live / Source / Case Study) */}
+            <div className="border-border bg-surface-deep/55 space-y-3 border p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-accent-orange font-mono text-[11px] uppercase">
+                  EXTERNAL LINKS ({project.links.length})
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setProject({
+                      ...project,
+                      links: [
+                        ...project.links,
+                        { label: "Live site", href: "https://", kind: "live" },
+                      ],
+                    })
+                  }
+                  className="border-border bg-card text-foreground hover:border-accent-orange inline-flex cursor-pointer items-center gap-1 border px-2.5 py-1 font-mono text-[10.5px] uppercase"
+                >
+                  <Plus className="size-3" aria-hidden="true" />
+                  <span>Add Link</span>
+                </button>
+              </div>
+              {project.links.map((link, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.4fr_130px_36px]"
+                >
+                  <RetroInput
+                    placeholder="Label (e.g. Live App)"
+                    value={link.label}
+                    onChange={(e) => {
+                      const next: ProjectLink[] = project.links.map((l, i) =>
+                        i === idx ? { ...l, label: e.target.value } : l
+                      );
+                      setProject({ ...project, links: next });
+                    }}
+                    className="h-9 text-xs"
+                  />
+                  <RetroInput
+                    placeholder="https://... or /#contact"
+                    value={link.href}
+                    onChange={(e) => {
+                      const next: ProjectLink[] = project.links.map((l, i) =>
+                        i === idx ? { ...l, href: e.target.value } : l
+                      );
+                      setProject({ ...project, links: next });
+                    }}
+                    className="h-9 font-mono text-xs"
+                  />
+                  <RetroSelect
+                    value={link.kind}
+                    onValueChange={(v) => {
+                      const next: ProjectLink[] = project.links.map((l, i) =>
+                        i === idx ? { ...l, kind: v as ProjectLink["kind"] } : l
+                      );
+                      setProject({ ...project, links: next });
+                    }}
+                    options={LINK_KIND_OPTIONS}
+                    searchable={false}
+                    menuTitle="LINK // KIND"
+                    ariaLabel={`Link ${idx + 1} kind`}
+                    triggerClassName="h-9 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProject({
+                        ...project,
+                        links: project.links.filter((_, i) => i !== idx),
+                      })
+                    }
+                    aria-label={`Remove link ${idx + 1}`}
+                    className="border-destructive/40 text-destructive hover:bg-destructive/15 inline-flex h-9 w-9 cursor-pointer items-center justify-center border"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Feature Highlights & Architecture Stack */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="border-border bg-surface-deep/55 space-y-2.5 border p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-accent-orange font-mono text-[11px] uppercase">
+                    HIGHLIGHTS ({(project.highlights ?? []).length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProject({
+                        ...project,
+                        highlights: [...(project.highlights ?? []), { title: "", detail: "" }],
+                      })
+                    }
+                    className="border-border bg-card text-foreground hover:border-accent-orange inline-flex cursor-pointer items-center gap-1 border px-2 py-1 font-mono text-[10px] uppercase"
+                  >
+                    <Plus className="size-3" aria-hidden="true" />
+                    <span>Add</span>
+                  </button>
+                </div>
+                {(project.highlights ?? []).map((hl, idx) => (
+                  <div key={idx} className="border-border bg-card space-y-1.5 border p-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <RetroInput
+                        placeholder="Highlight heading"
+                        value={hl.title}
+                        onChange={(e) =>
+                          setProject({
+                            ...project,
+                            highlights: (project.highlights ?? []).map((h, i) =>
+                              i === idx ? { ...h, title: e.target.value } : h
+                            ),
+                          })
+                        }
+                        className="h-8 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProject({
+                            ...project,
+                            highlights: (project.highlights ?? []).filter((_, i) => i !== idx),
+                          })
+                        }
+                        aria-label={`Remove highlight ${idx + 1}`}
+                        className="border-destructive/40 text-destructive hover:bg-destructive/15 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center border"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <RetroTextarea
+                      rows={2}
+                      placeholder="Concise technical detail..."
+                      value={hl.detail}
+                      onChange={(e) =>
+                        setProject({
+                          ...project,
+                          highlights: (project.highlights ?? []).map((h, i) =>
+                            i === idx ? { ...h, detail: e.target.value } : h
+                          ),
+                        })
+                      }
+                      className="text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-border bg-surface-deep/55 space-y-2.5 border p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-accent-orange font-mono text-[11px] uppercase">
+                    ARCHITECTURE STACK ({(project.architectureStack ?? []).length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProject({
+                        ...project,
+                        architectureStack: [
+                          ...(project.architectureStack ?? []),
+                          { layer: "", detail: "" },
+                        ],
+                      })
+                    }
+                    className="border-border bg-card text-foreground hover:border-accent-orange inline-flex cursor-pointer items-center gap-1 border px-2 py-1 font-mono text-[10px] uppercase"
+                  >
+                    <Plus className="size-3" aria-hidden="true" />
+                    <span>Add</span>
+                  </button>
+                </div>
+                {(project.architectureStack ?? []).map((row, idx) => (
+                  <div key={idx} className="border-border bg-card space-y-1.5 border p-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <RetroInput
+                        placeholder="Layer (e.g. Backend / Infra)"
+                        value={row.layer}
+                        onChange={(e) =>
+                          setProject({
+                            ...project,
+                            architectureStack: (project.architectureStack ?? []).map((a, i) =>
+                              i === idx ? { ...a, layer: e.target.value } : a
+                            ),
+                          })
+                        }
+                        className="h-8 font-mono text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProject({
+                            ...project,
+                            architectureStack: (project.architectureStack ?? []).filter(
+                              (_, i) => i !== idx
+                            ),
+                          })
+                        }
+                        aria-label={`Remove architecture layer ${idx + 1}`}
+                        className="border-destructive/40 text-destructive hover:bg-destructive/15 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center border"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <RetroInput
+                      placeholder="Stack / architecture detail..."
+                      value={row.detail}
+                      onChange={(e) =>
+                        setProject({
+                          ...project,
+                          architectureStack: (project.architectureStack ?? []).map((a, i) =>
+                            i === idx ? { ...a, detail: e.target.value } : a
+                          ),
+                        })
+                      }
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="border-border flex flex-wrap items-center justify-between gap-4 border-t pt-4">
               <RetroCheckbox
                 checked={project.featured}
                 onCheckedChange={(checked) => setProject({ ...project, featured: checked })}
                 label="Featured on Homepage"
               />
-              <RetroButton type="submit" variant="primary" size="md" disabled={saving}>
-                <span>{saving ? "Saving..." : "Save & Revalidate"}</span>
-              </RetroButton>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  className="border-destructive/40 text-destructive hover:bg-destructive/15 inline-flex h-10 cursor-pointer items-center gap-1.5 border px-3 font-mono text-xs uppercase transition-colors"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                  <span>Delete Project...</span>
+                </button>
+                <RetroButton type="submit" variant="primary" size="md" disabled={saving}>
+                  <span>{saving ? "Saving..." : "Save & Revalidate"}</span>
+                </RetroButton>
+              </div>
             </div>
           </form>
         }
         renderPreview={({ locale }) => <ProjectLivePreview project={project} locale={locale} />}
+      />
+
+      <RevisionHistoryPanel entityType="project" entityId={project.id} refreshKey={revRefreshKey} />
+
+      <RetroConfirmDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        title="Delete Portfolio Project?"
+        description="A recovery snapshot will be saved automatically in Revisions & Trash before removing this project from the live portfolio."
+        itemLabel={project.title}
+        itemSublabel={`/projects/${project.slug}`}
+        requirePhrase="DELETE"
+        confirmLabel="Delete Project"
+        busy={deleting}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

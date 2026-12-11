@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
+import { recordContentRevision } from "@/lib/admin/revisions";
 import { assertSameOrigin, getCurrentAdminSession, writeAdminAuditLog } from "@/lib/auth/session";
 import { revalidatePortfolioContent } from "@/lib/content/repository";
-import type { PortfolioProject, ProjectCategory, ProjectWorkStatus } from "@/lib/content/schema";
+import type {
+  PortfolioProject,
+  ProjectCategory,
+  ProjectGalleryItem,
+  ProjectWorkStatus,
+} from "@/lib/content/schema";
 import { getDbPool } from "@/lib/db/pool";
 
 const VALID_CATEGORIES = new Set<ProjectCategory>([
@@ -302,6 +308,29 @@ export async function PATCH(request: Request): Promise<NextResponse> {
       ? body.previewImageAlt.trim() || undefined
       : cur.previewImageAlt;
 
+  const nextGallery: ProjectGalleryItem[] = Array.isArray(body.gallery)
+    ? body.gallery
+        .map((g): ProjectGalleryItem | null => {
+          const obj = g as {
+            src?: unknown;
+            alt?: unknown;
+            caption?: unknown;
+          };
+          const src = typeof obj.src === "string" ? obj.src.trim() : "";
+          if (!src) return null;
+          return {
+            src,
+            alt: typeof obj.alt === "string" && obj.alt.trim() ? obj.alt.trim() : nextTitle,
+            caption:
+              typeof obj.caption === "string" && obj.caption.trim()
+                ? obj.caption.trim()
+                : undefined,
+          };
+        })
+        .filter((g): g is ProjectGalleryItem => g !== null)
+        .slice(0, 16)
+    : [...cur.gallery];
+
   let normalizedShots = cur.shots;
   if (body.shots === null) {
     normalizedShots = undefined;
@@ -348,8 +377,19 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     previewImage: nextPreviewImage,
     previewImageAlt: nextPreviewImageAlt,
     shots: normalizedShots,
+    gallery: nextGallery,
     updatedAt: nowIso,
   };
+
+  await recordContentRevision({
+    entityType: "project",
+    entityId: id,
+    entitySlug: cur.slug,
+    entityTitle: cur.title,
+    reason: "before_update",
+    actorEmail: session.email,
+    snapshot: cur,
+  });
 
   await pool.query(
     `UPDATE projects
@@ -394,6 +434,25 @@ export async function DELETE(request: Request): Promise<NextResponse> {
   if (!id) return NextResponse.json({ error: "Project id is required." }, { status: 400 });
 
   const pool = getDbPool();
+  const existingDel = await pool.query<{ payload: PortfolioProject }>(
+    "SELECT payload FROM projects WHERE id = $1 LIMIT 1",
+    [id]
+  );
+  const existingPayload = existingDel.rows[0]?.payload;
+  if (!existingPayload) {
+    return NextResponse.json({ error: "Project not found." }, { status: 404 });
+  }
+
+  await recordContentRevision({
+    entityType: "project",
+    entityId: id,
+    entitySlug: existingPayload.slug,
+    entityTitle: existingPayload.title,
+    reason: "before_delete",
+    actorEmail: session.email,
+    snapshot: existingPayload,
+  });
+
   const deleted = await pool.query<{ slug: string }>(
     "DELETE FROM projects WHERE id = $1 RETURNING slug",
     [id]

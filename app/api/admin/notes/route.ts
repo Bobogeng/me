@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordContentRevision } from "@/lib/admin/revisions";
 import { assertSameOrigin, getCurrentAdminSession, writeAdminAuditLog } from "@/lib/auth/session";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 import { revalidatePortfolioContent } from "@/lib/content/repository";
@@ -18,42 +19,54 @@ function estimateReadingMinutes(md: string): number {
   return Math.max(1, Math.round(words / 210));
 }
 
+interface NoteDbRow {
+  id: string;
+  slug: string;
+  title: string;
+  title_id: string | null;
+  excerpt: string;
+  excerpt_id: string | null;
+  category: EngineeringNote["category"];
+  tags: string[];
+  content_md: string;
+  content_md_id: string | null;
+  reading_minutes: number;
+  status: "published" | "draft";
+  published_at: Date;
+  updated_at: Date;
+}
+
+function rowToNote(r: NoteDbRow): EngineeringNote {
+  return {
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    titleId: r.title_id ?? undefined,
+    excerpt: r.excerpt,
+    excerptId: r.excerpt_id ?? undefined,
+    category: r.category,
+    tags: Array.isArray(r.tags) ? r.tags : [],
+    contentMd: r.content_md,
+    contentMdId: r.content_md_id ?? undefined,
+    readingMinutes: r.reading_minutes,
+    status: r.status,
+    publishedAt: r.published_at.toISOString(),
+    updatedAt: r.updated_at.toISOString(),
+  };
+}
+
 export async function GET(): Promise<NextResponse> {
   const session = await getCurrentAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const pool = getDbPool();
-  const res = await pool.query<{
-    id: string;
-    slug: string;
-    title: string;
-    excerpt: string;
-    category: EngineeringNote["category"];
-    tags: string[];
-    content_md: string;
-    reading_minutes: number;
-    status: "published" | "draft";
-    published_at: Date;
-    updated_at: Date;
-  }>(
-    `SELECT id, slug, title, excerpt, category, tags, content_md, reading_minutes, status, published_at, updated_at
+  const res = await pool.query<NoteDbRow>(
+    `SELECT id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, published_at, updated_at
      FROM notes ORDER BY published_at DESC`
   );
 
   return NextResponse.json({
-    notes: res.rows.map((r) => ({
-      id: r.id,
-      slug: r.slug,
-      title: r.title,
-      excerpt: r.excerpt,
-      category: r.category,
-      tags: Array.isArray(r.tags) ? r.tags : [],
-      contentMd: r.content_md,
-      readingMinutes: r.reading_minutes,
-      status: r.status,
-      publishedAt: r.published_at.toISOString(),
-      updatedAt: r.updated_at.toISOString(),
-    })),
+    notes: res.rows.map(rowToNote),
   });
 }
 
@@ -66,9 +79,17 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const title = typeof body.title === "string" ? body.title.trim() : "";
+  const titleId =
+    typeof body.titleId === "string" && body.titleId.trim() ? body.titleId.trim() : undefined;
   const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
   const excerpt = typeof body.excerpt === "string" ? body.excerpt.trim() : "";
+  const excerptId =
+    typeof body.excerptId === "string" && body.excerptId.trim() ? body.excerptId.trim() : undefined;
   const contentMd = typeof body.contentMd === "string" ? body.contentMd.trim() : "";
+  const contentMdId =
+    typeof body.contentMdId === "string" && body.contentMdId.trim()
+      ? body.contentMdId.trim()
+      : undefined;
   const category = (
     typeof body.category === "string" &&
     VALID_CATEGORIES.has(body.category as EngineeringNote["category"])
@@ -95,10 +116,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     id: `note-${slug}`,
     slug,
     title,
+    titleId,
     excerpt,
+    excerptId,
     category,
     tags,
     contentMd,
+    contentMdId,
     readingMinutes: estimateReadingMinutes(contentMd),
     status,
     publishedAt: nowIso,
@@ -108,16 +132,20 @@ export async function POST(request: Request): Promise<NextResponse> {
   const pool = getDbPool();
   try {
     await pool.query(
-      `INSERT INTO notes (id, slug, title, excerpt, category, tags, content_md, reading_minutes, status, published_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10::timestamptz, $11::timestamptz)`,
+      `INSERT INTO notes
+         (id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, published_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13::timestamptz, $14::timestamptz)`,
       [
         note.id,
         note.slug,
         note.title,
+        note.titleId ?? null,
         note.excerpt,
+        note.excerptId ?? null,
         note.category,
         JSON.stringify(note.tags),
         note.contentMd,
+        note.contentMdId ?? null,
         note.readingMinutes,
         note.status,
         note.publishedAt,
@@ -155,18 +183,9 @@ export async function PATCH(request: Request): Promise<NextResponse> {
   if (!id) return NextResponse.json({ error: "Note id is required." }, { status: 400 });
 
   const pool = getDbPool();
-  const existingRes = await pool.query<{
-    id: string;
-    slug: string;
-    title: string;
-    excerpt: string;
-    category: EngineeringNote["category"];
-    tags: string[];
-    content_md: string;
-    status: "published" | "draft";
-    published_at: Date;
-    updated_at: Date;
-  }>("SELECT * FROM notes WHERE id = $1 LIMIT 1", [id]);
+  const existingRes = await pool.query<NoteDbRow>("SELECT * FROM notes WHERE id = $1 LIMIT 1", [
+    id,
+  ]);
 
   const cur = existingRes.rows[0];
   if (!cur) return NextResponse.json({ error: "Note not found." }, { status: 404 });
@@ -185,12 +204,30 @@ export async function PATCH(request: Request): Promise<NextResponse> {
 
   const nextTitle =
     typeof body.title === "string" && body.title.trim() ? body.title.trim() : cur.title;
+  const nextTitleId =
+    "titleId" in body
+      ? typeof body.titleId === "string" && body.titleId.trim()
+        ? body.titleId.trim()
+        : undefined
+      : (cur.title_id ?? undefined);
   const nextExcerpt =
     typeof body.excerpt === "string" && body.excerpt.trim() ? body.excerpt.trim() : cur.excerpt;
+  const nextExcerptId =
+    "excerptId" in body
+      ? typeof body.excerptId === "string" && body.excerptId.trim()
+        ? body.excerptId.trim()
+        : undefined
+      : (cur.excerpt_id ?? undefined);
   const nextMd =
     typeof body.contentMd === "string" && body.contentMd.trim()
       ? body.contentMd.trim()
       : cur.content_md;
+  const nextMdId =
+    "contentMdId" in body
+      ? typeof body.contentMdId === "string" && body.contentMdId.trim()
+        ? body.contentMdId.trim()
+        : undefined
+      : (cur.content_md_id ?? undefined);
   const nextCategory = (
     typeof body.category === "string" &&
     VALID_CATEGORIES.has(body.category as EngineeringNote["category"])
@@ -208,17 +245,31 @@ export async function PATCH(request: Request): Promise<NextResponse> {
   const readingMinutes = estimateReadingMinutes(nextMd);
   const nowIso = new Date().toISOString();
 
+  await recordContentRevision({
+    entityType: "note",
+    entityId: id,
+    entitySlug: cur.slug,
+    entityTitle: cur.title,
+    reason: "before_update",
+    actorEmail: session.email,
+    snapshot: rowToNote(cur),
+  });
+
   await pool.query(
     `UPDATE notes
-     SET title = $1, excerpt = $2, category = $3, tags = $4::jsonb, content_md = $5,
-         reading_minutes = $6, status = $7, updated_at = $8::timestamptz
-     WHERE id = $9`,
+     SET title = $1, title_id = $2, excerpt = $3, excerpt_id = $4, category = $5,
+         tags = $6::jsonb, content_md = $7, content_md_id = $8,
+         reading_minutes = $9, status = $10, updated_at = $11::timestamptz
+     WHERE id = $12`,
     [
       nextTitle,
+      nextTitleId ?? null,
       nextExcerpt,
+      nextExcerptId ?? null,
       nextCategory,
       JSON.stringify(nextTags),
       nextMd,
+      nextMdId ?? null,
       readingMinutes,
       nextStatus,
       nowIso,
@@ -230,10 +281,13 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     id: cur.id,
     slug: cur.slug,
     title: nextTitle,
+    titleId: nextTitleId,
     excerpt: nextExcerpt,
+    excerptId: nextExcerptId,
     category: nextCategory,
     tags: nextTags,
     contentMd: nextMd,
+    contentMdId: nextMdId,
     readingMinutes,
     status: nextStatus,
     publishedAt: cur.published_at.toISOString(),
@@ -263,6 +317,20 @@ export async function DELETE(request: Request): Promise<NextResponse> {
   if (!id) return NextResponse.json({ error: "Note id is required." }, { status: 400 });
 
   const pool = getDbPool();
+  const existing = await pool.query<NoteDbRow>("SELECT * FROM notes WHERE id = $1 LIMIT 1", [id]);
+  const cur = existing.rows[0];
+  if (!cur) return NextResponse.json({ error: "Note not found." }, { status: 404 });
+
+  await recordContentRevision({
+    entityType: "note",
+    entityId: id,
+    entitySlug: cur.slug,
+    entityTitle: cur.title,
+    reason: "before_delete",
+    actorEmail: session.email,
+    snapshot: rowToNote(cur),
+  });
+
   const del = await pool.query<{ slug: string }>("DELETE FROM notes WHERE id = $1 RETURNING slug", [
     id,
   ]);

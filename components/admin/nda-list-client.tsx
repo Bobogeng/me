@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Copy, Link2, Pencil } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Copy, Link2, Pencil, Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import { PUBLISH_STATUS_OPTIONS } from "@/components/admin/admin-types";
 import { RetroActionMenu } from "@/components/retro/retro-action-menu";
 import { RetroButton } from "@/components/retro/retro-button";
+import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import {
   RetroDataTable,
   type ActiveFilterChip,
@@ -31,12 +33,39 @@ const STATUS_FILTER_OPTIONS: readonly RetroSelectOption[] = [
 ];
 
 export function NdaListClient({
-  ndaList,
+  ndaList: initialNdaList,
 }: {
   ndaList: readonly ConfidentialProject[];
 }): React.JSX.Element {
+  const router = useRouter();
   const { showToast } = useAdminShell();
+  const [ndaList, setNdaList] = useState<ConfidentialProject[]>([...initialNdaList]);
+  const [pendingDelete, setPendingDelete] = useState<ConfidentialProject | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const table = useUrlTableState(NDA_TABLE_DEFAULTS);
+
+  const handleConfirmDelete = async (): Promise<void> => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(
+        `/api/admin/confidential?id=${encodeURIComponent(pendingDelete.id)}`,
+        {
+          method: "DELETE",
+        }
+      );
+      if (!res.ok) {
+        showToast("err", "Failed to delete NDA dossier.");
+        return;
+      }
+      setNdaList((prev) => prev.filter((item) => item.id !== pendingDelete.id));
+      showToast("ok", `Deleted "${pendingDelete.title}" (recoverable via Revisions & Trash).`);
+      setPendingDelete(null);
+      router.refresh();
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const sectorOptions = useMemo<RetroSelectOption[]>(() => {
     const uniq = Array.from(new Set(ndaList.map((i) => i.sector.trim()).filter(Boolean))).sort();
@@ -196,6 +225,14 @@ export function NdaListClient({
                   showToast("ok", `Copied ID: ${item.id}`);
                 },
               },
+              { type: "separator", id: "sep-danger" },
+              {
+                id: "delete",
+                label: "Delete Dossier...",
+                tone: "danger",
+                icon: <Trash2 className="size-3.5" />,
+                onSelect: () => setPendingDelete(item),
+              },
             ]}
           />
         </div>
@@ -276,6 +313,21 @@ export function NdaListClient({
             </Link>
           </div>
         )}
+      />
+
+      <RetroConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete NDA Dossier?"
+        description="A recovery snapshot will be stored automatically in Revisions & Trash before removing this NDA dossier."
+        itemLabel={pendingDelete?.title}
+        itemSublabel={pendingDelete ? `${pendingDelete.sector} · ${pendingDelete.year}` : undefined}
+        requirePhrase="DELETE"
+        confirmLabel="Delete Dossier"
+        busy={deleting}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

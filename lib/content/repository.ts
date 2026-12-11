@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import {
   CAREER_ID_COPY,
   NDA_ID_COPY,
+  NOTES_ID_COPY,
   PROFILE_ID_COPY,
   PROJECT_ID_COPY,
 } from "@/lib/content/bilingual-seed";
@@ -260,11 +261,21 @@ export async function getPortfolioContent(): Promise<PortfolioContent> {
   return { profile, projects, confidentialProjects, careers };
 }
 
+function withNoteBilingualDefaults(note: EngineeringNote): EngineeringNote {
+  const idCopy = NOTES_ID_COPY[note.slug];
+  return {
+    ...note,
+    titleId: note.titleId || idCopy?.titleId,
+    excerptId: note.excerptId || idCopy?.excerptId,
+    contentMdId: note.contentMdId || idCopy?.contentMdId,
+  };
+}
+
 async function queryPublishedNotes(): Promise<EngineeringNote[]> {
   if (!isDatabaseConfigured()) {
-    return NOTES_SEED.filter((n) => n.status === "published").sort(
-      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-    );
+    return NOTES_SEED.filter((n) => n.status === "published")
+      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+      .map(withNoteBilingualDefaults);
   }
   try {
     await ensureDbReady();
@@ -273,38 +284,46 @@ async function queryPublishedNotes(): Promise<EngineeringNote[]> {
       id: string;
       slug: string;
       title: string;
+      title_id: string | null;
       excerpt: string;
+      excerpt_id: string | null;
       category: EngineeringNote["category"];
       tags: string[];
       content_md: string;
+      content_md_id: string | null;
       reading_minutes: number;
       status: "published" | "draft";
       published_at: Date;
       updated_at: Date;
     }>(
-      `SELECT id, slug, title, excerpt, category, tags, content_md, reading_minutes, status, published_at, updated_at
+      `SELECT id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, published_at, updated_at
        FROM notes
        WHERE status = 'published'
        ORDER BY published_at DESC`
     );
     if (res.rows.length === 0) {
-      return NOTES_SEED.filter((n) => n.status === "published");
+      return NOTES_SEED.filter((n) => n.status === "published").map(withNoteBilingualDefaults);
     }
-    return res.rows.map((r) => ({
-      id: r.id,
-      slug: r.slug,
-      title: r.title,
-      excerpt: r.excerpt,
-      category: r.category,
-      tags: Array.isArray(r.tags) ? r.tags : [],
-      contentMd: r.content_md,
-      readingMinutes: r.reading_minutes,
-      status: r.status,
-      publishedAt: r.published_at.toISOString(),
-      updatedAt: r.updated_at.toISOString(),
-    }));
+    return res.rows.map((r) =>
+      withNoteBilingualDefaults({
+        id: r.id,
+        slug: r.slug,
+        title: r.title,
+        titleId: r.title_id ?? undefined,
+        excerpt: r.excerpt,
+        excerptId: r.excerpt_id ?? undefined,
+        category: r.category,
+        tags: Array.isArray(r.tags) ? r.tags : [],
+        contentMd: r.content_md,
+        contentMdId: r.content_md_id ?? undefined,
+        readingMinutes: r.reading_minutes,
+        status: r.status,
+        publishedAt: r.published_at.toISOString(),
+        updatedAt: r.updated_at.toISOString(),
+      })
+    );
   } catch {
-    return NOTES_SEED.filter((n) => n.status === "published");
+    return NOTES_SEED.filter((n) => n.status === "published").map(withNoteBilingualDefaults);
   }
 }
 

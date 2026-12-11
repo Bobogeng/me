@@ -303,6 +303,9 @@ async function runHttpChecks() {
     "/admin/projects",
     "/admin/notes",
     "/admin/inquiries",
+    "/admin/careers/new",
+    "/admin/media",
+    "/admin/revisions",
     "/admin/security",
   ]) {
     const adminRes = await fetch(`${BASE_URL}${adminPath}`, { redirect: "manual" });
@@ -522,8 +525,15 @@ async function runBrowserChecks() {
       true,
       "Interactive architecture diagram must render on flagship note"
     );
+
+    // Switch Engineering Note to Bahasa Indonesia and verify translated heading & body
+    await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
+    const noteIdText = await cdp.eval(`document.body.textContent || ""`);
+    assert.match(noteIdText, /Merancang 26\+ Modul Kustom Odoo 19/i);
+    assert.match(noteIdText, /Mengapa Kustomisasi ERP Monolitik Rapuh/i);
+    await cdp.clickCenter('button[aria-label="Switch language to English"]');
     console.log(
-      "    ✓ Engineering Notes TOC, progress, copy buttons & interactive architecture diagram verified."
+      "    ✓ Engineering Notes TOC, bilingual EN/ID article switch, progress, copy buttons & diagram verified."
     );
 
     // 4b. Project Detail Bilingual + Interactive Architecture Diagram + Resume Bilingual

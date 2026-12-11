@@ -10,6 +10,7 @@ import { TechTag } from "@/components/retro/tech-tag";
 import {
   CAREER_ID_COPY,
   NDA_ID_COPY,
+  NOTES_ID_COPY,
   PROFILE_ID_COPY,
   PROJECT_ID_COPY,
 } from "@/lib/content/bilingual-seed";
@@ -20,6 +21,7 @@ import type {
   PortfolioProject,
   SiteProfile,
 } from "@/lib/content/schema";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-unsaved-changes-guard";
 import { cn } from "@/lib/utils";
 
 export interface LiveEditSplitLayoutProps {
@@ -51,6 +53,8 @@ export function LiveEditSplitLayout({
   const [mobilePane, setMobilePane] = useState<"edit" | "preview">("edit");
   const [previewLocale, setPreviewLocale] = useState<"en" | "id">("en");
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
+
+  useUnsavedChangesGuard(isDirty);
 
   return (
     <div
@@ -461,18 +465,53 @@ export function ProjectLivePreview({
 
 export function NoteLivePreview({
   note,
+  locale = "en",
 }: {
   note: Pick<
     EngineeringNote,
-    "title" | "slug" | "category" | "status" | "tags" | "excerpt" | "contentMd"
+    | "title"
+    | "titleId"
+    | "slug"
+    | "category"
+    | "status"
+    | "tags"
+    | "excerpt"
+    | "excerptId"
+    | "contentMd"
+    | "contentMdId"
   >;
+  locale?: "en" | "id";
 }): React.JSX.Element {
-  const words = note.contentMd.trim() ? note.contentMd.trim().split(/\s+/).length : 0;
+  const seed = NOTES_ID_COPY[note.slug];
+  const hasCustomId = Boolean(
+    note.titleId?.trim() || note.excerptId?.trim() || note.contentMdId?.trim()
+  );
+  const localeSource: "custom" | "seed" | "fallback-en" = hasCustomId
+    ? "custom"
+    : seed
+      ? "seed"
+      : "fallback-en";
+
+  const activeTitle = pickLocaleText(locale, note.title, note.titleId?.trim() || seed?.titleId);
+  const activeExcerpt = pickLocaleText(
+    locale,
+    note.excerpt,
+    note.excerptId?.trim() || seed?.excerptId
+  );
+  const activeMd = pickLocaleText(
+    locale,
+    note.contentMd,
+    note.contentMdId?.trim() || seed?.contentMdId
+  );
+
+  const words = activeMd.trim() ? activeMd.trim().split(/\s+/).length : 0;
   const readingMinutes = Math.max(1, Math.round(words / 220));
-  const headings = extractMarkdownHeadings(note.contentMd);
+  const headings = extractMarkdownHeadings(activeMd);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      <LocalePreviewNotice locale={locale} source={localeSource} />
+
       <RetroPanel
         chamfer="sm"
         headerLeft={
@@ -483,7 +522,12 @@ export function NoteLivePreview({
         }
         headerRight={
           <span className="text-muted-foreground tabular-nums">
-            {readingMinutes} MIN READ · {note.status.toUpperCase()}
+            {readingMinutes} {locale === "id" ? "MENIT BACA" : "MIN READ"} ·{" "}
+            {locale === "id"
+              ? note.status === "published"
+                ? "TERBIT"
+                : "DRAF"
+              : note.status.toUpperCase()}
           </span>
         }
         showVents={false}
@@ -494,10 +538,14 @@ export function NoteLivePreview({
               /notes/{note.slug || "article-slug"}
             </p>
             <h3 className="font-display text-foreground mt-1 text-xl leading-snug font-semibold">
-              {note.title || "Untitled Engineering Note"}
+              {activeTitle ||
+                (locale === "id" ? "Catatan Tanpa Judul" : "Untitled Engineering Note")}
             </h3>
             <p className="text-text-secondary mt-2 text-xs leading-relaxed">
-              {note.excerpt || "Excerpt preview for /notes index and SEO meta description..."}
+              {activeExcerpt ||
+                (locale === "id"
+                  ? "Ringkasan artikel untuk halaman /notes & meta SEO..."
+                  : "Excerpt preview for /notes index and SEO meta description...")}
             </p>
             {note.tags.length > 0 ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -511,7 +559,8 @@ export function NoteLivePreview({
           {headings.length > 0 ? (
             <div className="border-border bg-surface-deep/80 border p-3">
               <p className="text-accent-orange mb-1.5 font-mono text-[10px] uppercase">
-                AUTO TABLE OF CONTENTS ({headings.length})
+                {locale === "id" ? "DAFTAR ISI OTOMATIS" : "AUTO TABLE OF CONTENTS"} (
+                {headings.length})
               </p>
               <ol className="space-y-1 font-mono text-[11px]">
                 {headings.map((h, i) => (
@@ -527,11 +576,13 @@ export function NoteLivePreview({
           ) : null}
 
           <div className="border-border border-t pt-4">
-            {note.contentMd.trim() ? (
-              <MarkdownArticle content={note.contentMd} />
+            {activeMd.trim() ? (
+              <MarkdownArticle content={activeMd} />
             ) : (
               <p className="text-muted-foreground font-mono text-xs">
-                Start writing Markdown (## Headings, ```code```, ![alt](url)) to preview live...
+                {locale === "id"
+                  ? "Mulai tulis Markdown (## Judul, ```kode```, ![alt](url)) untuk pratinjau langsung..."
+                  : "Start writing Markdown (## Headings, ```code```, ![alt](url)) to preview live..."}
               </p>
             )}
           </div>

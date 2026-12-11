@@ -21,6 +21,7 @@ export interface AdminShellStats {
   nda: number;
   careers: number;
   notes: number;
+  deletedRevisions: number;
   totpEnabled: boolean;
   r2Configured: boolean;
   telegramConfigured: boolean;
@@ -43,6 +44,7 @@ export async function getAdminShellStats(userId: string): Promise<AdminShellStat
     nda: string;
     careers: string;
     notes: string;
+    deleted_revisions: string;
     totp_enabled: boolean | null;
   }>(
     `SELECT
@@ -51,6 +53,7 @@ export async function getAdminShellStats(userId: string): Promise<AdminShellStat
        (SELECT count(*)::text FROM confidential_projects) AS nda,
        (SELECT count(*)::text FROM careers) AS careers,
        (SELECT count(*)::text FROM notes) AS notes,
+       (SELECT count(*)::text FROM content_revisions WHERE reason = 'before_delete') AS deleted_revisions,
        (SELECT totp_enabled FROM admin_users WHERE id = $1::bigint LIMIT 1) AS totp_enabled`,
     [userId]
   );
@@ -62,6 +65,7 @@ export async function getAdminShellStats(userId: string): Promise<AdminShellStat
     nda: Number.parseInt(row?.nda ?? "0", 10) || 0,
     careers: Number.parseInt(row?.careers ?? "0", 10) || 0,
     notes: Number.parseInt(row?.notes ?? "0", 10) || 0,
+    deletedRevisions: Number.parseInt(row?.deleted_revisions ?? "0", 10) || 0,
     totpEnabled: Boolean(row?.totp_enabled),
     r2Configured: isR2Configured(),
     telegramConfigured: isTelegramConfigured(),
@@ -184,10 +188,13 @@ export async function listAdminNotes(): Promise<EngineeringNote[]> {
     id: string;
     slug: string;
     title: string;
+    title_id: string | null;
     excerpt: string;
+    excerpt_id: string | null;
     category: EngineeringNote["category"];
     tags: string[];
     content_md: string;
+    content_md_id: string | null;
     reading_minutes: number;
     status: "published" | "draft";
     published_at: Date;
@@ -198,10 +205,13 @@ export async function listAdminNotes(): Promise<EngineeringNote[]> {
     id: r.id,
     slug: r.slug,
     title: r.title,
+    titleId: r.title_id ?? undefined,
     excerpt: r.excerpt,
+    excerptId: r.excerpt_id ?? undefined,
     category: r.category,
     tags: Array.isArray(r.tags) ? r.tags : [],
     contentMd: r.content_md,
+    contentMdId: r.content_md_id ?? undefined,
     readingMinutes: r.reading_minutes,
     status: r.status,
     publishedAt: r.published_at.toISOString(),
@@ -215,10 +225,13 @@ export async function getAdminNoteById(idOrSlug: string): Promise<EngineeringNot
     id: string;
     slug: string;
     title: string;
+    title_id: string | null;
     excerpt: string;
+    excerpt_id: string | null;
     category: EngineeringNote["category"];
     tags: string[];
     content_md: string;
+    content_md_id: string | null;
     reading_minutes: number;
     status: "published" | "draft";
     published_at: Date;
@@ -231,10 +244,13 @@ export async function getAdminNoteById(idOrSlug: string): Promise<EngineeringNot
     id: r.id,
     slug: r.slug,
     title: r.title,
+    titleId: r.title_id ?? undefined,
     excerpt: r.excerpt,
+    excerptId: r.excerpt_id ?? undefined,
     category: r.category,
     tags: Array.isArray(r.tags) ? r.tags : [],
     contentMd: r.content_md,
+    contentMdId: r.content_md_id ?? undefined,
     readingMinutes: r.reading_minutes,
     status: r.status,
     publishedAt: r.published_at.toISOString(),

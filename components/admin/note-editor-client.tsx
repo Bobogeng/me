@@ -11,6 +11,7 @@ import {
   uploadAdminMedia,
 } from "@/components/admin/admin-types";
 import { LiveEditSplitLayout, NoteLivePreview } from "@/components/admin/live-preview-pane";
+import { RevisionHistoryPanel } from "@/components/admin/revision-history-panel";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
@@ -54,15 +55,19 @@ export function NoteEditorClient({
   const [inlineImgAlt, setInlineImgAlt] = useState("");
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [revRefreshKey, setRevRefreshKey] = useState(0);
 
   const [newNote, setNewNote] = useState({
     title: "",
+    titleId: "",
     slug: "",
     category: "Infrastructure" as EngineeringNote["category"],
     status: "published" as "published" | "draft",
     excerpt: "",
+    excerptId: "",
     tags: [] as string[],
     contentMd: "",
+    contentMdId: "",
   });
 
   const [note, setNote] = useState<EngineeringNote | null>(initialNote ?? null);
@@ -132,6 +137,7 @@ export function NoteEditorClient({
       }
       setNote(data.note);
       setSavedSnapshot(data.note);
+      setRevRefreshKey((k) => k + 1);
       showToast("ok", `Saved "${data.note.title}" & revalidated /notes.`);
       router.refresh();
     } finally {
@@ -176,9 +182,9 @@ export function NoteEditorClient({
 
         <LiveEditSplitLayout
           title="NEW ENGINEERING NOTE"
-          subtitle="Markdown renders live on the right pane"
+          subtitle="Markdown renders live on the right pane — switch EN | ID to preview bilingual copy"
           isDirty={Boolean(newNote.title || newNote.contentMd)}
-          showLocaleToggle={false}
+          showLocaleToggle
           editor={
             <form onSubmit={handleCreate} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -279,10 +285,34 @@ export function NoteEditorClient({
                 <RetroTextarea
                   ref={textareaRef}
                   required
-                  rows={16}
+                  rows={14}
                   placeholder="Write Markdown body (## Headings, ```code blocks```, > callouts, ![alt](url))..."
                   value={newNote.contentMd}
                   onChange={(e) => setNewNote({ ...newNote, contentMd: e.target.value })}
+                  className="font-mono text-xs"
+                />
+              </div>
+
+              <div className="border-border bg-surface-deep/65 space-y-3 border p-4">
+                <p className="text-accent-orange font-mono text-[10.5px] uppercase">
+                  BAHASA INDONESIA OVERRIDE (OPTIONAL)
+                </p>
+                <RetroInput
+                  placeholder="Judul Bahasa Indonesia (opsional)..."
+                  value={newNote.titleId}
+                  onChange={(e) => setNewNote({ ...newNote, titleId: e.target.value })}
+                />
+                <RetroTextarea
+                  rows={2}
+                  placeholder="Ringkasan Bahasa Indonesia (opsional)..."
+                  value={newNote.excerptId}
+                  onChange={(e) => setNewNote({ ...newNote, excerptId: e.target.value })}
+                />
+                <RetroTextarea
+                  rows={8}
+                  placeholder="Isi Markdown Bahasa Indonesia (opsional)..."
+                  value={newNote.contentMdId}
+                  onChange={(e) => setNewNote({ ...newNote, contentMdId: e.target.value })}
                   className="font-mono text-xs"
                 />
               </div>
@@ -292,7 +322,7 @@ export function NoteEditorClient({
               </RetroButton>
             </form>
           }
-          renderPreview={() => <NoteLivePreview note={newNote} />}
+          renderPreview={({ locale }) => <NoteLivePreview note={newNote} locale={locale} />}
         />
       </div>
     );
@@ -320,9 +350,9 @@ export function NoteEditorClient({
 
       <LiveEditSplitLayout
         title={`MARKDOWN EDITOR // /notes/${note.slug}`}
-        subtitle="Real-time Markdown & Table of Contents preview"
+        subtitle="Real-time Markdown & Table of Contents preview — toggle EN | ID to verify translations"
         isDirty={isEditDirty}
-        showLocaleToggle={false}
+        showLocaleToggle
         editor={
           <form onSubmit={handleSave} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -425,11 +455,50 @@ export function NoteEditorClient({
 
               <RetroTextarea
                 ref={textareaRef}
-                rows={18}
+                rows={16}
                 value={note.contentMd}
                 onChange={(e) => setNote({ ...note, contentMd: e.target.value })}
                 className="font-mono text-xs"
               />
+            </div>
+
+            <div className="border-border bg-surface-deep/65 space-y-3 border p-4">
+              <p className="text-accent-orange font-mono text-[10.5px] uppercase">
+                BAHASA INDONESIA OVERRIDE (OPTIONAL — KOSONGKAN UNTUK TERJEMAHAN BAWAAN)
+              </p>
+              <div>
+                <label className="text-muted-foreground mb-1 block font-mono text-[10px] uppercase">
+                  Title (ID)
+                </label>
+                <RetroInput
+                  placeholder="Kosongkan untuk judul bawaan..."
+                  value={note.titleId ?? ""}
+                  onChange={(e) => setNote({ ...note, titleId: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-muted-foreground mb-1 block font-mono text-[10px] uppercase">
+                  Excerpt (ID)
+                </label>
+                <RetroTextarea
+                  rows={2}
+                  placeholder="Kosongkan untuk ringkasan bawaan..."
+                  value={note.excerptId ?? ""}
+                  onChange={(e) => setNote({ ...note, excerptId: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-muted-foreground mb-1 block font-mono text-[10px] uppercase">
+                  Markdown Body (ID)
+                </label>
+                <RetroTextarea
+                  rows={10}
+                  placeholder="Kosongkan untuk isi artikel bahasa Indonesia bawaan..."
+                  value={note.contentMdId ?? ""}
+                  onChange={(e) => setNote({ ...note, contentMdId: e.target.value })}
+                  className="font-mono text-xs"
+                />
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -448,8 +517,10 @@ export function NoteEditorClient({
             </div>
           </form>
         }
-        renderPreview={() => <NoteLivePreview note={note} />}
+        renderPreview={({ locale }) => <NoteLivePreview note={note} locale={locale} />}
       />
+
+      <RevisionHistoryPanel entityType="note" entityId={note.id} refreshKey={revRefreshKey} />
 
       <RetroConfirmDialog
         open={confirmDeleteOpen}

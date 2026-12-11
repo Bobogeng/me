@@ -26,9 +26,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     return new NextResponse(null, { status: 429 });
   }
 
-  let body: { eventType?: unknown; path?: unknown };
+  let body: { eventType?: unknown; path?: unknown; referrer?: unknown };
   try {
-    body = (await request.json()) as { eventType?: unknown; path?: unknown };
+    body = (await request.json()) as { eventType?: unknown; path?: unknown; referrer?: unknown };
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
@@ -44,6 +44,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  await recordAnalyticsEvent(eventType, path);
+  const country = request.headers.get("cf-ipcountry");
+  const referrer =
+    typeof body.referrer === "string" ? body.referrer : request.headers.get("referer");
+
+  await recordAnalyticsEvent(eventType, path, { country, referrer });
   return new NextResponse(null, { status: 204 });
 }

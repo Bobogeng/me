@@ -21,6 +21,7 @@ export default async function AdminEditCareerPage({
 
   return (
     <CareerEditorClient
+      mode="edit"
       initialEntry={entry}
       existingTechStacks={allCareers.map((c) => c.techStack)}
     />

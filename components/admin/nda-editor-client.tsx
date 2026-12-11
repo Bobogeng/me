@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
   buildUniqueOptions,
@@ -9,8 +10,10 @@ import {
   PUBLISH_STATUS_OPTIONS,
 } from "@/components/admin/admin-types";
 import { LiveEditSplitLayout, NdaLivePreview } from "@/components/admin/live-preview-pane";
+import { RevisionHistoryPanel } from "@/components/admin/revision-history-panel";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
+import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import { RetroInput, RetroSelect, RetroTextarea } from "@/components/retro/retro-form-controls";
 import type { ConfidentialProject } from "@/lib/content/schema";
 
@@ -26,6 +29,9 @@ export function NdaEditorClient({
   const router = useRouter();
   const { showToast } = useAdminShell();
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [revRefreshKey, setRevRefreshKey] = useState(0);
 
   const [newNda, setNewNda] = useState({
     title: "",
@@ -117,10 +123,34 @@ export function NdaEditorClient({
       }
       setItem(data.item);
       setSavedSnapshot(data.item);
+      setRevRefreshKey((k) => k + 1);
       showToast("ok", `Updated NDA dossier "${data.item.title}".`);
       router.refresh();
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async (): Promise<void> => {
+    if (!item) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/confidential?id=${encodeURIComponent(item.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showToast("err", "Failed to delete NDA dossier.");
+        return;
+      }
+      showToast(
+        "ok",
+        `Deleted NDA dossier "${item.title}" (recoverable snapshot saved in Revisions & Trash).`
+      );
+      setConfirmDeleteOpen(false);
+      router.push("/admin/nda");
+      router.refresh();
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -241,7 +271,7 @@ export function NdaEditorClient({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
                   Sector
@@ -258,6 +288,19 @@ export function NdaEditorClient({
                 <RetroInput
                   value={item.year}
                   onChange={(e) => setItem({ ...item, year: e.target.value })}
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
+                  Sort Order
+                </label>
+                <RetroInput
+                  type="number"
+                  value={item.sortOrder}
+                  onChange={(e) =>
+                    setItem({ ...item, sortOrder: Number.parseInt(e.target.value, 10) || 1 })
+                  }
                   className="font-mono text-xs"
                 />
               </div>
@@ -306,12 +349,38 @@ export function NdaEditorClient({
               creatable
             />
 
-            <RetroButton type="submit" variant="primary" size="md" disabled={saving}>
-              <span>{saving ? "Saving..." : "Update NDA & Revalidate"}</span>
-            </RetroButton>
+            <div className="border-border flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+              <RetroButton type="submit" variant="primary" size="md" disabled={saving}>
+                <span>{saving ? "Saving..." : "Update NDA & Revalidate"}</span>
+              </RetroButton>
+
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="border-destructive/40 text-destructive hover:bg-destructive/15 inline-flex h-10 cursor-pointer items-center gap-1.5 border px-3 font-mono text-xs uppercase transition-colors"
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                <span>Delete Dossier...</span>
+              </button>
+            </div>
           </form>
         }
         renderPreview={({ locale }) => <NdaLivePreview item={item} locale={locale} />}
+      />
+
+      <RevisionHistoryPanel entityType="nda" entityId={item.id} refreshKey={revRefreshKey} />
+
+      <RetroConfirmDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        title="Delete NDA Dossier?"
+        description="A recovery snapshot will be stored automatically in Revisions & Trash before removing this NDA dossier."
+        itemLabel={item.title}
+        itemSublabel={`${item.sector} · ${item.year}`}
+        requirePhrase="DELETE"
+        confirmLabel="Delete Dossier"
+        busy={deleting}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

@@ -17,7 +17,11 @@ export function TelemetryBeacon(): null {
     lastTrackedRef.current = pathname;
 
     const send = (): void => {
-      const payload = JSON.stringify({ eventType: "pageview", path: pathname });
+      const payload = JSON.stringify({
+        eventType: "pageview",
+        path: pathname,
+        referrer: typeof document !== "undefined" ? document.referrer || undefined : undefined,
+      });
       try {
         if (navigator.sendBeacon) {
           const blob = new Blob([payload], { type: "application/json" });

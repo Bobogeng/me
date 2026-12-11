@@ -5,9 +5,17 @@ import Link from "next/link";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import type { AnalyticsSummary } from "@/lib/analytics/telemetry";
+import { cn } from "@/lib/utils";
 
-export function AnalyticsTab({ analytics }: { analytics: AnalyticsSummary }): React.JSX.Element {
-  const maxPv = Math.max(1, ...analytics.dailySeries.map((pt) => pt.pageviews));
+const WINDOW_OPTIONS = [7, 14, 30, 90] as const;
+
+export function AnalyticsTab({
+  analytics: initialAnalytics,
+}: {
+  analytics: AnalyticsSummary;
+}): React.JSX.Element {
+  const [analytics, setAnalytics] = useState<AnalyticsSummary>(initialAnalytics);
+  const [loadingWindow, setLoadingWindow] = useState<number | null>(null);
   const [barsReady, setBarsReady] = useState(false);
 
   useEffect(() => {
@@ -15,8 +23,58 @@ export function AnalyticsTab({ analytics }: { analytics: AnalyticsSummary }): Re
     return () => window.cancelAnimationFrame(raf);
   }, []);
 
+  const handleWindowChange = async (days: number): Promise<void> => {
+    if (days === analytics.windowDays || loadingWindow !== null) return;
+    setLoadingWindow(days);
+    try {
+      const res = await fetch(`/api/admin/analytics?days=${days}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as { analytics?: AnalyticsSummary };
+      if (data.analytics) setAnalytics(data.analytics);
+    } finally {
+      setLoadingWindow(null);
+    }
+  };
+
+  const maxPv = Math.max(1, ...analytics.dailySeries.map((pt) => pt.pageviews));
+  const seriesCount = analytics.dailySeries.length;
+
   return (
     <div className="space-y-6">
+      {/* Window Selector + KPI Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted-foreground font-mono text-xs uppercase">
+          COOKIE-FREE TELEMETRY WINDOW{" "}
+          <span className="text-accent-orange">[{analytics.windowDays}D]</span>
+        </p>
+        <div
+          role="group"
+          aria-label="Analytics time range"
+          className="border-border bg-surface-deep inline-flex border font-mono text-[11px]"
+        >
+          {WINDOW_OPTIONS.map((days) => {
+            const active = analytics.windowDays === days;
+            return (
+              <button
+                key={days}
+                type="button"
+                disabled={loadingWindow !== null}
+                aria-pressed={active}
+                onClick={() => void handleWindowChange(days)}
+                className={cn(
+                  "cursor-pointer px-3 py-1.5 uppercase transition-colors disabled:opacity-50",
+                  active
+                    ? "bg-accent-orange text-accent-orange-foreground font-semibold"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {loadingWindow === days ? "…" : `${days}D`}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
           {
@@ -65,7 +123,7 @@ export function AnalyticsTab({ analytics }: { analytics: AnalyticsSummary }): Re
         headerLeft={
           <>
             <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-            <span>TELEMETRY {"// 14-DAY PAGEVIEWS (COOKIE-FREE)"}</span>
+            <span>TELEMETRY // LAST {seriesCount} DAYS PAGEVIEWS (COOKIE-FREE)</span>
           </>
         }
         headerRight={
@@ -75,24 +133,30 @@ export function AnalyticsTab({ analytics }: { analytics: AnalyticsSummary }): Re
         }
         showVents={false}
       >
-        <div className="p-5">
-          <div className="grid h-44 grid-cols-14 items-end gap-2 pt-4">
+        <div className="overflow-x-auto p-5">
+          <div
+            className="grid h-44 min-w-[320px] items-end gap-1.5 pt-4 sm:gap-2"
+            style={{ gridTemplateColumns: `repeat(${seriesCount}, minmax(0, 1fr))` }}
+          >
             {analytics.dailySeries.map((pt, idx) => {
               const heightPct = Math.max(4, Math.round((pt.pageviews / maxPv) * 100));
+              const showDayLabel = seriesCount <= 14 || idx % 2 === 0 || idx === seriesCount - 1;
               return (
                 <div
                   key={pt.day}
                   title={`${pt.day}: ${pt.pageviews} views · ${pt.cvDownloads} CV · ${pt.inquiries} briefs`}
                   className="flex h-full flex-col items-center justify-end gap-1.5"
                 >
-                  <span className="text-muted-foreground font-mono text-[9.5px] tabular-nums">
-                    {pt.pageviews > 0 ? (
+                  <span className="text-muted-foreground font-mono text-[9px] tabular-nums">
+                    {pt.pageviews > 0 && seriesCount <= 14 ? (
                       <RetroRollingNumber
                         value={pt.pageviews}
-                        delayMs={180 + idx * 35}
+                        delayMs={180 + idx * 30}
                         durationMs={700}
                         triggerOnView={false}
                       />
+                    ) : pt.pageviews > 0 ? (
+                      pt.pageviews
                     ) : (
                       ""
                     )}
@@ -102,13 +166,13 @@ export function AnalyticsTab({ analytics }: { analytics: AnalyticsSummary }): Re
                       className="bg-accent-orange w-full transition-[height] duration-700 ease-out motion-reduce:transition-none"
                       style={{
                         height: barsReady ? `${pt.pageviews > 0 ? heightPct : 3}%` : "3%",
-                        transitionDelay: `${idx * 30}ms`,
+                        transitionDelay: `${Math.min(idx * 20, 360)}ms`,
                         opacity: pt.pageviews > 0 ? 0.92 : 0.25,
                       }}
                     />
                   </div>
-                  <span className="text-muted-foreground font-mono text-[9.5px] tabular-nums">
-                    {pt.day.slice(8)}
+                  <span className="text-muted-foreground h-3 font-mono text-[9px] tabular-nums">
+                    {showDayLabel ? pt.day.slice(8) : ""}
                   </span>
                 </div>
               );
@@ -117,6 +181,7 @@ export function AnalyticsTab({ analytics }: { analytics: AnalyticsSummary }): Re
         </div>
       </RetroPanel>
 
+      {/* Top Content + Audience Dimensions */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <RetroPanel
           chamfer="sm"
@@ -170,6 +235,74 @@ export function AnalyticsTab({ analytics }: { analytics: AnalyticsSummary }): Re
               {analytics.topNotes.map((row, idx) => (
                 <li key={row.path} className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <span className="text-foreground truncate">{row.path}</span>
+                  <span className="text-accent-orange shrink-0 tabular-nums">
+                    <RetroRollingNumber
+                      value={row.count}
+                      align="right"
+                      delayMs={80 + idx * 55}
+                      durationMs={760}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </RetroPanel>
+
+        <RetroPanel
+          chamfer="sm"
+          headerLeft={
+            <>
+              <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+              <span>TOP EXTERNAL REFERRERS ({analytics.windowDays}D)</span>
+            </>
+          }
+          showVents={false}
+        >
+          {analytics.topReferrers.length === 0 ? (
+            <p className="text-muted-foreground p-5 font-mono text-xs">
+              External referrer hostnames appear here once visitors arrive from GitHub, LinkedIn, or
+              search engines (zero PII stored).
+            </p>
+          ) : (
+            <ul className="divide-border divide-y font-mono text-xs">
+              {analytics.topReferrers.map((row, idx) => (
+                <li key={row.value} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span className="text-foreground truncate">{row.value}</span>
+                  <span className="text-accent-orange shrink-0 tabular-nums">
+                    <RetroRollingNumber
+                      value={row.count}
+                      align="right"
+                      delayMs={80 + idx * 55}
+                      durationMs={760}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </RetroPanel>
+
+        <RetroPanel
+          chamfer="sm"
+          headerLeft={
+            <>
+              <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+              <span>COUNTRIES // CF-IPCOUNTRY ({analytics.windowDays}D)</span>
+            </>
+          }
+          showVents={false}
+        >
+          {analytics.topCountries.length === 0 ? (
+            <p className="text-muted-foreground p-5 font-mono text-xs">
+              Aggregated ISO country counts populate automatically from Cloudflare&apos;s edge
+              header without storing IP addresses.
+            </p>
+          ) : (
+            <ul className="divide-border divide-y font-mono text-xs">
+              {analytics.topCountries.map((row, idx) => (
+                <li key={row.value} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span className="text-foreground font-semibold">{row.value}</span>
                   <span className="text-accent-orange shrink-0 tabular-nums">
                     <RetroRollingNumber
                       value={row.count}

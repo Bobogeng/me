@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   RetroArrowUpRight,
   RetroCheckIcon,
@@ -82,6 +82,7 @@ export function CommandPalette({
   initialOpen = false,
 }: CommandPaletteProps): React.JSX.Element | null {
   const router = useRouter();
+  const pathname = usePathname();
   const { locale, t } = useLocale();
   const [open, setOpen] = useState(initialOpen);
   const [query, setQuery] = useState("");
@@ -367,6 +368,8 @@ export function CommandPalette({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        // Yield Ctrl+K / Cmd+K to AdminCommandPalette on /admin/* routes
+        if (pathname?.startsWith("/admin")) return;
         e.preventDefault();
         setOpen((prev) => !prev);
         return;
@@ -377,7 +380,10 @@ export function CommandPalette({
       }
     };
 
-    const onOpenEvent = (): void => setOpen(true);
+    const onOpenEvent = (): void => {
+      if (pathname?.startsWith("/admin")) return;
+      setOpen(true);
+    };
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(OPEN_COMMAND_PALETTE_EVENT, onOpenEvent);
@@ -385,7 +391,7 @@ export function CommandPalette({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(OPEN_COMMAND_PALETTE_EVENT, onOpenEvent);
     };
-  }, [close, open]);
+  }, [close, open, pathname]);
 
   useEffect(() => {
     if (!open) return;

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Fingerprint } from "lucide-react";
 import { RetroShieldIcon } from "@/components/icons/retro-ui-icons";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroInput, RetroOtpInput } from "@/components/retro/retro-form-controls";
+import { authenticateWithPasskey, isWebAuthnSupported } from "@/lib/auth/webauthn-browser";
 
 export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): React.JSX.Element {
   const router = useRouter();
@@ -19,7 +21,33 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
   const [recoveryCode, setRecoveryCode] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeySupported, setPasskeySupported] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setPasskeySupported(isWebAuthnSupported()));
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  const handlePasskeyLogin = async (): Promise<void> => {
+    setError(null);
+    setPasskeyBusy(true);
+    try {
+      const result = await authenticateWithPasskey(email);
+      if (!result.ok) {
+        setError(result.error ?? "Passkey sign-in failed.");
+        return;
+      }
+      router.replace("/admin");
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Passkey authentication cancelled.";
+      setError(msg);
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
 
   const handlePasswordSubmit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
@@ -242,19 +270,43 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between gap-4 pt-1">
-        <span className="text-muted-foreground font-mono text-[10.5px] uppercase">
-          SCRYPT · TOTP 2FA READY
-        </span>
+      <div className="space-y-3 pt-1">
         <RetroButton
           type="submit"
           variant="primary"
           size="md"
-          disabled={submitting || !dbConfigured}
+          className="w-full justify-center"
+          disabled={submitting || passkeyBusy || !dbConfigured}
         >
           <RetroShieldIcon className="size-4" />
           <span>{submitting ? "Verifying..." : "Authenticate"}</span>
         </RetroButton>
+
+        {passkeySupported ? (
+          <>
+            <div className="flex items-center gap-3 py-0.5 font-mono text-[10px] uppercase">
+              <span aria-hidden="true" className="bg-border h-px flex-1" />
+              <span className="text-muted-foreground">OR HARDWARE PASSKEY</span>
+              <span aria-hidden="true" className="bg-border h-px flex-1" />
+            </div>
+
+            <RetroButton
+              type="button"
+              variant="secondary"
+              size="md"
+              className="w-full justify-center"
+              disabled={passkeyBusy || submitting || !dbConfigured}
+              onClick={() => void handlePasskeyLogin()}
+            >
+              <Fingerprint className="text-accent-orange size-4" aria-hidden="true" />
+              <span>{passkeyBusy ? "Prompting..." : "Sign in with Passkey"}</span>
+            </RetroButton>
+          </>
+        ) : null}
+
+        <p className="text-muted-foreground pt-1 text-center font-mono text-[10px] uppercase">
+          SCRYPT · TOTP 2FA · FIDO2 PASSKEY
+        </p>
       </div>
     </form>
   );

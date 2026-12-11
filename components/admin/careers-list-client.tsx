@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Copy, Link2, Pencil } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Copy, Link2, Pencil, Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import { PUBLISH_STATUS_OPTIONS } from "@/components/admin/admin-types";
 import { RetroActionMenu } from "@/components/retro/retro-action-menu";
+import { RetroButton } from "@/components/retro/retro-button";
+import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import {
   RetroDataTable,
   type ActiveFilterChip,
@@ -30,12 +33,36 @@ const STATUS_FILTER_OPTIONS: readonly RetroSelectOption[] = [
 ];
 
 export function CareersListClient({
-  careers,
+  careers: initialCareers,
 }: {
   careers: readonly CareerEntry[];
 }): React.JSX.Element {
+  const router = useRouter();
   const { showToast } = useAdminShell();
+  const [careers, setCareers] = useState<CareerEntry[]>([...initialCareers]);
+  const [pendingDelete, setPendingDelete] = useState<CareerEntry | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const table = useUrlTableState(CAREERS_TABLE_DEFAULTS);
+
+  const handleConfirmDelete = async (): Promise<void> => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/careers?id=${encodeURIComponent(pendingDelete.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showToast("err", "Failed to delete career role.");
+        return;
+      }
+      setCareers((prev) => prev.filter((item) => item.id !== pendingDelete.id));
+      showToast("ok", `Deleted "${pendingDelete.role}" (recoverable via Revisions & Trash).`);
+      setPendingDelete(null);
+      router.refresh();
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const employmentTypeOptions = useMemo<RetroSelectOption[]>(() => {
     const uniq = Array.from(
@@ -208,6 +235,14 @@ export function CareersListClient({
                   showToast("ok", `Copied ID: ${entry.id}`);
                 },
               },
+              { type: "separator", id: "sep-danger" },
+              {
+                id: "delete",
+                label: "Delete Role...",
+                tone: "danger",
+                icon: <Trash2 className="size-3.5" />,
+                onSelect: () => setPendingDelete(entry),
+              },
             ]}
           />
         </div>
@@ -221,6 +256,11 @@ export function CareersListClient({
         breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Careers" }]}
         title="Career Timeline"
         subtitle={`${careers.length} roles synced with /#careers, /resume, and Live ATS CV PDF`}
+        actions={
+          <RetroButton href="/admin/careers/new" variant="primary" size="md">
+            <span>+ New Career Role</span>
+          </RetroButton>
+        }
       />
 
       <RetroDataTable
@@ -286,6 +326,21 @@ export function CareersListClient({
             </Link>
           </div>
         )}
+      />
+
+      <RetroConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete Career Entry?"
+        description="A recovery snapshot will be stored automatically in Revisions & Trash before removing this career entry."
+        itemLabel={pendingDelete ? `${pendingDelete.role} — ${pendingDelete.company}` : undefined}
+        itemSublabel={pendingDelete?.period}
+        requirePhrase="DELETE"
+        confirmLabel="Delete Role"
+        busy={deleting}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

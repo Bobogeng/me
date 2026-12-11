@@ -2,10 +2,13 @@ export interface EngineeringNote {
   id: string;
   slug: string;
   title: string;
+  titleId?: string;
   excerpt: string;
+  excerptId?: string;
   category: "ERP" | "Mobile" | "Infrastructure" | "Web" | "Game";
   tags: string[];
   contentMd: string;
+  contentMdId?: string;
   readingMinutes: number;
   status: "published" | "draft";
   publishedAt: string;

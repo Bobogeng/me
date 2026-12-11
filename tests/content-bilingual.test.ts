@@ -5,6 +5,7 @@ import { getCvDownloadProps } from "../lib/cv.ts";
 import {
   CAREER_ID_COPY,
   NDA_ID_COPY,
+  NOTES_ID_COPY,
   PROFILE_ID_COPY,
   PROJECT_ID_COPY,
 } from "../lib/content/bilingual-seed.ts";
@@ -59,6 +60,14 @@ test("published engineering notes have valid slugs and H2 section headings for T
     assert.match(note.slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     const h2Count = (note.contentMd.match(/^##\s+.+$/gm) ?? []).length;
     assert.ok(h2Count >= 3, `Expected >= 3 H2 headings in note "${note.slug}", found ${h2Count}`);
+    const idCopy = NOTES_ID_COPY[note.slug];
+    assert.ok(idCopy, `Missing Indonesian translation for note slug "${note.slug}"`);
+    assert.ok(idCopy.titleId.trim().length > 10);
+    assert.ok(idCopy.excerptId.trim().length > 20);
+    assert.ok(
+      (idCopy.contentMdId.match(/^##\s+.+$/gm) ?? []).length >= 3,
+      `Expected >= 3 H2 headings in Indonesian translation for "${note.slug}"`
+    );
   }
 });
 
