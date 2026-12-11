@@ -1,30 +1,52 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
-import { BiText } from "@/components/i18n/locale-provider";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { SectionFrame } from "@/components/retro/section-frame";
-import { SITE_NAME } from "@/lib/seo";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
+import { buildLocaleAlternates, localizePath, SITE_NAME } from "@/lib/seo";
 import { collectSystemStatus } from "@/lib/status/health";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "System Status",
-  description:
-    "Live self-hosted infrastructure telemetry for bobogeng.com — PostgreSQL 16 database latency, Cloudflare R2 media delivery, automated off-site backups, and restore drill status.",
-  alternates: { canonical: "/status" },
-  openGraph: {
-    title: `System Status — ${SITE_NAME}`,
-    description:
-      "Live health telemetry for bobogeng.com: PostgreSQL 16, Cloudflare R2 media, off-site R2 database backups, and Telegram ops alerting.",
-    url: "/status",
-    siteName: SITE_NAME,
-    type: "website",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  setRequestLocale(locale);
+
+  const t = await getTranslations({ locale, namespace: "portfolio.status" });
+  const title = t("metaTitle");
+  const description = t("metaDescription");
+
+  return {
+    title,
+    description,
+    alternates: buildLocaleAlternates(locale, "/status"),
+    openGraph: {
+      title: `${title} — ${SITE_NAME}`,
+      description,
+      url: localizePath(locale, "/status"),
+      siteName: SITE_NAME,
+      locale: locale === "id" ? "id_ID" : "en_US",
+      alternateLocale: locale === "id" ? ["en_US"] : ["id_ID"],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} — ${SITE_NAME}`,
+      description,
+    },
+  };
+}
 
 function formatUptime(seconds: number): string {
   const days = Math.floor(seconds / 86400);
@@ -67,8 +89,21 @@ function StatusBadge({ status }: { status: string }): React.JSX.Element {
   );
 }
 
-export default async function StatusPage(): Promise<React.JSX.Element> {
-  const report = await collectSystemStatus();
+export default async function StatusPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<React.JSX.Element> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+
+  const [report, t] = await Promise.all([
+    collectSystemStatus(),
+    getTranslations({ locale, namespace: "portfolio.status" }),
+  ]);
   const checkedDisplay = new Date(report.checkedAt).toISOString().replace("T", " ").slice(0, 19);
 
   return (
@@ -88,14 +123,17 @@ export default async function StatusPage(): Promise<React.JSX.Element> {
             <span aria-hidden="true" className="text-accent-orange">
               ←
             </span>
-            <BiText en="BACK TO PORTFOLIO" id="KEMBALI KE PORTOFOLIO" />
+            <span>{t("backPortfolio")}</span>
           </Link>
           <div className="flex items-center gap-3">
             <span className="text-muted-foreground text-[11px] uppercase tabular-nums">
               SYS-STATUS {"// LIVE TELEMETRY"}
             </span>
+            {}
             <a
               href="/api/status"
+              target="_blank"
+              rel="noopener noreferrer"
               className="border-border-strong bg-background text-text-secondary hover:border-accent-orange hover:text-accent-orange inline-flex items-center gap-1 border px-2 py-0.5 text-[10.5px] uppercase transition-colors"
             >
               <span>JSON</span>
@@ -111,14 +149,11 @@ export default async function StatusPage(): Promise<React.JSX.Element> {
           </div>
 
           <h1 className="font-display text-foreground mt-4 text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-            <BiText en="System Status" id="Status Sistem" />
+            {t("heading")}
           </h1>
 
           <p className="text-text-secondary mt-3 max-w-2xl text-[15px] leading-7">
-            <BiText
-              en="Live health probes across bobogeng.com's self-hosted Docker stack — internal PostgreSQL 16 database, Cloudflare R2 media delivery, automated off-site R2 backups, and weekly restore-drill verification."
-              id="Pemantauan kesehatan langsung infrastruktur self-hosted bobogeng.com — database internal PostgreSQL 16, CDN media Cloudflare R2, backup off-site R2 otomatis, dan uji pemulihan berkala."
-            />
+            {t("subtitle")}
           </p>
         </header>
       </SectionFrame>
@@ -129,7 +164,6 @@ export default async function StatusPage(): Promise<React.JSX.Element> {
         innerClassName="px-6 py-12 sm:px-10 sm:py-14"
       >
         <div className="space-y-8">
-          {/* 4 Live Service Modules */}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <RetroPanel
               chamfer="sm"
@@ -271,13 +305,28 @@ export default async function StatusPage(): Promise<React.JSX.Element> {
             </RetroPanel>
           </div>
 
-          {/* Indexed Content Catalog Counters */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[
-              { code: "CAT-01", label: "Public Projects", val: report.catalog.projects },
-              { code: "CAT-02", label: "NDA Dossiers", val: report.catalog.ndaSystems },
-              { code: "CAT-03", label: "Career Roles", val: report.catalog.careers },
-              { code: "CAT-04", label: "Engineering Notes", val: report.catalog.notes },
+              {
+                code: "CAT-01",
+                label: locale === "id" ? "Proyek Publik" : "Public Projects",
+                val: report.catalog.projects,
+              },
+              {
+                code: "CAT-02",
+                label: locale === "id" ? "Dokumen NDA" : "NDA Dossiers",
+                val: report.catalog.ndaSystems,
+              },
+              {
+                code: "CAT-03",
+                label: locale === "id" ? "Peran Karier" : "Career Roles",
+                val: report.catalog.careers,
+              },
+              {
+                code: "CAT-04",
+                label: locale === "id" ? "Catatan Teknis" : "Engineering Notes",
+                val: report.catalog.notes,
+              },
             ].map((item, idx) => (
               <div key={item.code} className="border-border bg-card border p-4">
                 <p className="text-muted-foreground font-mono text-[10px] uppercase">{item.code}</p>

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { NoteDetailContent } from "@/components/notes/note-detail-content";
 import { NoteReadingProgress } from "@/components/notes/note-reading-chrome";
+import { routing } from "@/i18n/routing";
 import { hasArchitectureBlueprint } from "@/lib/content/architecture-blueprints";
 import {
   getAllNoteSlugs,
@@ -9,36 +12,55 @@ import {
   getPublishedNotes,
   getSiteProfile,
 } from "@/lib/content/repository";
-import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
+import {
+  buildLocaleAlternates,
+  localizePath,
+  serializeJsonLd,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 
 export const revalidate = 3600;
 
 interface NotePageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }
 
-export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string }>> {
   const slugs = await getAllNoteSlugs();
-  return slugs.map((slug) => ({ slug }));
+  return routing.locales.flatMap((locale) => slugs.map((slug) => ({ locale, slug })));
 }
 
 export async function generateMetadata({ params }: NotePageProps): Promise<Metadata> {
-  const { slug } = await params;
+  const { locale: rawLocale, slug } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  setRequestLocale(locale);
+
   const note = await getNoteBySlug(slug);
-  if (!note) return { title: "Note Not Found" };
+  if (!note) {
+    return {
+      title: locale === "id" ? "Catatan Tidak Ditemukan" : "Note Not Found",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = pickLocaleText(locale, note.title, note.titleId);
+  const excerpt = pickLocaleText(locale, note.excerpt, note.excerptId);
+  const path = `/notes/${note.slug}`;
 
   return {
-    title: note.title,
-    description: note.excerpt,
+    title,
+    description: excerpt,
     keywords: note.tags,
-    alternates: {
-      canonical: `/notes/${note.slug}`,
-    },
+    alternates: buildLocaleAlternates(locale, path),
     openGraph: {
-      title: `${note.title} — ${SITE_NAME}`,
-      description: note.excerpt,
-      url: `/notes/${note.slug}`,
+      title: `${title} — ${SITE_NAME}`,
+      description: excerpt,
+      url: localizePath(locale, path),
       siteName: SITE_NAME,
+      locale: locale === "id" ? "id_ID" : "en_US",
+      alternateLocale: locale === "id" ? ["en_US"] : ["id_ID"],
       type: "article",
       publishedTime: note.publishedAt,
       modifiedTime: note.updatedAt,
@@ -46,8 +68,8 @@ export async function generateMetadata({ params }: NotePageProps): Promise<Metad
     },
     twitter: {
       card: "summary_large_image",
-      title: `${note.title} — ${SITE_NAME}`,
-      description: note.excerpt,
+      title: `${title} — ${SITE_NAME}`,
+      description: excerpt,
     },
   };
 }
@@ -55,7 +77,12 @@ export async function generateMetadata({ params }: NotePageProps): Promise<Metad
 export default async function NoteDetailPage({
   params,
 }: NotePageProps): Promise<React.JSX.Element> {
-  const { slug } = await params;
+  const { locale, slug } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+
   const [note, allNotes, profile] = await Promise.all([
     getNoteBySlug(slug),
     getPublishedNotes(),
@@ -65,16 +92,20 @@ export default async function NoteDetailPage({
   if (!note) notFound();
 
   const related = allNotes.filter((item) => item.slug !== note.slug).slice(0, 2);
-  const canonicalUrl = `${SITE_URL}/notes/${note.slug}`;
+  const localizedPath = localizePath(locale, `/notes/${note.slug}`);
+  const canonicalUrl = `${SITE_URL}${localizedPath}`;
+  const title = pickLocaleText(locale, note.title, note.titleId);
+  const excerpt = pickLocaleText(locale, note.excerpt, note.excerptId);
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    headline: note.title,
-    description: note.excerpt,
+    inLanguage: locale,
+    headline: title,
+    description: excerpt,
     datePublished: note.publishedAt,
     dateModified: note.updatedAt,
-    url: `${SITE_URL}/notes/${note.slug}`,
+    url: canonicalUrl,
     keywords: note.tags.join(", "),
     author: {
       "@type": "Person",
@@ -93,7 +124,7 @@ export default async function NoteDetailPage({
       <NoteReadingProgress />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <NoteDetailContent
         note={note}

@@ -1,38 +1,69 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { T } from "@/components/i18n/locale-provider";
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NotesListClient } from "@/components/notes/notes-list-client";
 import { SectionFrame } from "@/components/retro/section-frame";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import { getPublishedNotes } from "@/lib/content/repository";
-import { SITE_NAME } from "@/lib/seo";
+import { buildLocaleAlternates, localizePath, SITE_NAME } from "@/lib/seo";
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: "Engineering Notes",
-  description:
-    "Architecture write-ups and field logs by Irsal Fathi Farhat (Bobogeng) covering Odoo 19 multi-branch ERP, Flutter Clean Architecture + BLoC, and self-hosted Next.js 16 + Docker VPS stacks.",
-  alternates: {
-    canonical: "/notes",
-  },
-  openGraph: {
-    title: `Engineering Notes — ${SITE_NAME}`,
-    description:
-      "Production engineering essays on Odoo 19 ERP, Flutter Clean Architecture, and self-hosted Next.js 16 + PostgreSQL infrastructure.",
-    url: "/notes",
-    siteName: SITE_NAME,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `Engineering Notes — ${SITE_NAME}`,
-    description:
-      "Production engineering essays on Odoo 19 ERP, Flutter Clean Architecture, and self-hosted Next.js 16 + PostgreSQL infrastructure.",
-  },
-};
+export function generateStaticParams(): Array<{ locale: string }> {
+  return routing.locales.map((locale) => ({ locale }));
+}
 
-export default async function NotesPage(): Promise<React.JSX.Element> {
-  const notes = await getPublishedNotes();
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  setRequestLocale(locale);
+
+  const t = await getTranslations({ locale, namespace: "notes" });
+  const title = t("metaTitle");
+  const description = t("metaDescription");
+
+  return {
+    title,
+    description,
+    alternates: buildLocaleAlternates(locale, "/notes"),
+    openGraph: {
+      title: `${title} — ${SITE_NAME}`,
+      description,
+      url: localizePath(locale, "/notes"),
+      siteName: SITE_NAME,
+      locale: locale === "id" ? "id_ID" : "en_US",
+      alternateLocale: locale === "id" ? ["en_US"] : ["id_ID"],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} — ${SITE_NAME}`,
+      description,
+    },
+  };
+}
+
+export default async function NotesPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<React.JSX.Element> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+
+  const [notes, t] = await Promise.all([
+    getPublishedNotes(),
+    getTranslations({ locale, namespace: "notes" }),
+  ]);
 
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
@@ -51,7 +82,7 @@ export default async function NotesPage(): Promise<React.JSX.Element> {
             <span aria-hidden="true" className="text-accent-orange">
               ←
             </span>
-            <T k="notes.backPortfolio" />
+            <span>{t("backPortfolio")}</span>
           </Link>
           <div className="flex items-center gap-3">
             <span className="text-muted-foreground text-[11px] tracking-[0.06em] uppercase tabular-nums">
@@ -64,21 +95,21 @@ export default async function NotesPage(): Promise<React.JSX.Element> {
               <span aria-hidden="true" className="text-accent-orange">
                 ◈
               </span>
-              <T k="notes.rssFeed" />
+              <span>{t("rssFeed")}</span>
             </a>
           </div>
         </div>
 
         <header className="px-6 py-12 sm:px-10 sm:py-16">
           <p className="text-text-secondary font-mono text-xs tabular-nums">
-            <span className="text-accent-orange">05</span> / <T k="notes.heading" /> · [
+            <span className="text-accent-orange">05</span> / {t("heading")} · [
             {String(notes.length).padStart(2, "0")}]
           </p>
           <h1 className="font-display text-foreground mt-3 text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-            <T k="notes.heading" />
+            {t("heading")}
           </h1>
           <p className="text-text-secondary mt-4 max-w-2xl text-[15px] leading-7">
-            <T k="notes.subtitle" />
+            {t("subtitle")}
           </p>
         </header>
       </SectionFrame>

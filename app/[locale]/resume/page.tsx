@@ -1,39 +1,58 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
-import { BiText, T } from "@/components/i18n/locale-provider";
 import { ResumeActions } from "@/components/retro/resume-actions";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import { getPortfolioContent } from "@/lib/content/repository";
 import { CV_EDUCATION, CV_FLAGSHIP_SLUGS, CV_SKILL_GROUPS } from "@/lib/cv";
-import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
+import { buildLocaleAlternates, localizePath, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: "Resume / CV",
-  description:
-    "ATS-verified Curriculum Vitae of Irsal Fathi Farhat, S. Kom. (Bobogeng) — Fullstack, Flutter, Odoo 19 & Unity 6 Game Engineer. Interactive web dossier and A4 PDF download.",
-  alternates: {
-    canonical: "/resume",
-  },
-  openGraph: {
-    title: `Resume / CV — ${SITE_NAME}`,
-    description:
-      "Curriculum Vitae of Irsal Fathi Farhat, S. Kom. (Bobogeng) — 5+ years shipping Laravel, Next.js, NestJS, Flutter, Odoo 19 ERP, Tauri, and Unity 6 systems.",
-    url: "/resume",
-    siteName: SITE_NAME,
-    type: "profile",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `Resume / CV — ${SITE_NAME}`,
-    description:
-      "Curriculum Vitae of Irsal Fathi Farhat, S. Kom. (Bobogeng) — Fullstack, Flutter, Odoo 19 & Unity 6 Game Engineer.",
-  },
-};
+export function generateStaticParams(): Array<{ locale: string }> {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  setRequestLocale(locale);
+
+  const t = await getTranslations({ locale, namespace: "portfolio.resume" });
+  const title = t("metaTitle");
+  const description = t("metaDescription");
+
+  return {
+    title,
+    description,
+    alternates: buildLocaleAlternates(locale, "/resume"),
+    openGraph: {
+      title: `${title} — ${SITE_NAME}`,
+      description,
+      url: localizePath(locale, "/resume"),
+      siteName: SITE_NAME,
+      locale: locale === "id" ? "id_ID" : "en_US",
+      alternateLocale: locale === "id" ? ["en_US"] : ["id_ID"],
+      type: "profile",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} — ${SITE_NAME}`,
+      description,
+    },
+  };
+}
 
 function renderHighlightText(text: string): React.ReactNode {
   const parts = text.split(/(`[^`]+`)/g);
@@ -77,8 +96,21 @@ function ResumeSectionHeading({
   );
 }
 
-export default async function ResumePage(): Promise<React.JSX.Element> {
-  const { profile, projects, confidentialProjects, careers } = await getPortfolioContent();
+export default async function ResumePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<React.JSX.Element> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+
+  const [{ profile, projects, confidentialProjects, careers }, t] = await Promise.all([
+    getPortfolioContent(),
+    getTranslations({ locale, namespace: "portfolio.resume" }),
+  ]);
 
   const flagshipProjects = CV_FLAGSHIP_SLUGS.map((slug) =>
     projects.find((item) => item.slug === slug)
@@ -98,7 +130,6 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
         outerClassName="pt-16 print:pt-0"
         innerClassName="relative flex flex-col"
       >
-        {/* Top solid breadcrumb & telemetry bezel (screen only) */}
         <div className="border-border bg-surface-deep/95 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2.5 font-mono text-xs sm:px-10 print:hidden">
           <Link
             href="/"
@@ -107,9 +138,7 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             <span aria-hidden="true" className="text-accent-orange">
               ←
             </span>
-            <span>
-              <T k="resume.backPortfolio" />
-            </span>
+            <span>{t("backPortfolio")}</span>
           </Link>
 
           <span className="text-muted-foreground text-[11px] tracking-[0.06em] uppercase tabular-nums">
@@ -117,13 +146,11 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
           </span>
         </div>
 
-        {/* Print-only crisp top amber/ink bar */}
         <div
           aria-hidden="true"
           className="resume-print-bar hidden print:mb-3 print:block print:h-[3px]"
         />
 
-        {/* Identity & Primary Actions */}
         <header className="px-6 py-8 sm:px-10 sm:py-10 print:px-0 print:py-0 print:pb-3">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="min-w-0">
@@ -134,11 +161,12 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
                     className="bg-status-positive size-1.5 shrink-0 rounded-full"
                   />
                   <span>
-                    <BiText en={profile.availabilityLabel} id={profile.availabilityLabelId} />
+                    {pickLocaleText(locale, profile.availabilityLabel, profile.availabilityLabelId)}
                   </span>
                 </span>
                 <span className="text-muted-foreground tabular-nums">
-                  ATS-CLEAN A4 · {String(careers.length).padStart(2, "0")} ROLES
+                  ATS-CLEAN A4 · {String(careers.length).padStart(2, "0")}{" "}
+                  {locale === "id" ? "PERAN" : "ROLES"}
                 </span>
               </div>
 
@@ -229,31 +257,25 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
         innerClassName="px-6 py-10 sm:px-10 sm:py-12 print:px-0 print:py-4"
       >
         <div className="space-y-12 print:space-y-5">
-          {/* 01 // Professional Summary */}
           <section aria-labelledby="resume-summary">
             <div id="resume-summary">
-              <ResumeSectionHeading
-                index="01"
-                title={<T k="resume.summaryTitle" />}
-                meta="OVERVIEW"
-              />
+              <ResumeSectionHeading index="01" title={t("summaryTitle")} meta="OVERVIEW" />
             </div>
             <p className="text-foreground text-base leading-relaxed font-medium sm:text-[17px] print:text-[9pt] print:leading-snug print:font-normal">
-              <BiText en={profile.aboutLead} id={profile.aboutLeadId} />
+              {pickLocaleText(locale, profile.aboutLead, profile.aboutLeadId)}
             </p>
             <p className="text-text-secondary mt-3 text-[15px] leading-7 print:mt-1.5 print:text-[8.8pt] print:leading-snug">
-              <BiText en={profile.aboutParagraphs[0] ?? ""} id={profile.aboutParagraphsId?.[0]} />
+              {pickLocaleText(
+                locale,
+                profile.aboutParagraphs[0] ?? "",
+                profile.aboutParagraphsId?.[0]
+              )}
             </p>
           </section>
 
-          {/* 02 // Core Technical Skills */}
           <section aria-labelledby="resume-skills">
             <div id="resume-skills">
-              <ResumeSectionHeading
-                index="02"
-                title={<T k="resume.skillsTitle" />}
-                meta="04 DISCIPLINES"
-              />
+              <ResumeSectionHeading index="02" title={t("skillsTitle")} meta="04 DISCIPLINES" />
             </div>
 
             <RetroPanel
@@ -289,53 +311,57 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             </RetroPanel>
           </section>
 
-          {/* 03 // Professional Experience */}
           <section aria-labelledby="resume-experience">
             <div id="resume-experience">
               <ResumeSectionHeading
                 index="03"
-                title={<T k="resume.experienceTitle" />}
+                title={t("experienceTitle")}
                 meta={`${String(careers.length).padStart(2, "0")} ROLES · 2021—2026`}
               />
             </div>
 
             <ol className="divide-border divide-y print:space-y-3 print:divide-y-0">
-              {careers.map((entry) => (
-                <li key={entry.id} className="resume-entry py-6 first:pt-0 last:pb-0 print:py-0">
-                  <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      <h3 className="text-foreground text-base font-semibold tracking-[-0.01em] print:text-[9.4pt]">
-                        {entry.role}
-                      </h3>
-                      <span className="text-text-secondary text-sm print:text-[8.5pt]">
-                        {entry.company} · {entry.location}
-                      </span>
-                      <span className="border-border bg-surface-deep text-muted-foreground border px-1.5 py-0.5 font-mono text-[10px] uppercase print:border-0 print:bg-transparent print:p-0 print:text-[8pt] print:normal-case">
-                        ({entry.employmentType})
+              {careers.map((entry) => {
+                const highlights =
+                  locale === "id" && entry.highlightsId && entry.highlightsId.length > 0
+                    ? entry.highlightsId
+                    : entry.highlights;
+                return (
+                  <li key={entry.id} className="resume-entry py-6 first:pt-0 last:pb-0 print:py-0">
+                    <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
+                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                        <h3 className="text-foreground text-base font-semibold tracking-[-0.01em] print:text-[9.4pt]">
+                          {entry.role}
+                        </h3>
+                        <span className="text-text-secondary text-sm print:text-[8.5pt]">
+                          {entry.company} · {entry.location}
+                        </span>
+                        <span className="border-border bg-surface-deep text-muted-foreground border px-1.5 py-0.5 font-mono text-[10px] uppercase print:border-0 print:bg-transparent print:p-0 print:text-[8pt] print:normal-case">
+                          ({entry.employmentType})
+                        </span>
+                      </div>
+
+                      <span className="text-accent-orange shrink-0 font-mono text-xs tabular-nums print:text-[8pt]">
+                        {entry.period}
                       </span>
                     </div>
 
-                    <span className="text-accent-orange shrink-0 font-mono text-xs tabular-nums print:text-[8pt]">
-                      {entry.period}
-                    </span>
-                  </div>
-
-                  <ul className="text-text-secondary marker:text-accent-orange mt-3 list-disc space-y-1.5 pl-4 text-sm leading-6 print:mt-1 print:space-y-0.5 print:text-[8.4pt] print:leading-snug">
-                    {entry.highlights.map((item, idx) => (
-                      <li key={idx}>{renderHighlightText(item)}</li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
+                    <ul className="text-text-secondary marker:text-accent-orange mt-3 list-disc space-y-1.5 pl-4 text-sm leading-6 print:mt-1 print:space-y-0.5 print:text-[8.4pt] print:leading-snug">
+                      {highlights.map((item, idx) => (
+                        <li key={idx}>{renderHighlightText(item)}</li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
             </ol>
           </section>
 
-          {/* 04 // Selected Production Systems */}
           <section aria-labelledby="resume-projects" className="resume-page-break">
             <div id="resume-projects">
               <ResumeSectionHeading
                 index="04"
-                title={<T k="resume.projectsTitle" />}
+                title={t("projectsTitle")}
                 meta="05 FLAGSHIP + 04 NDA"
               />
             </div>
@@ -373,7 +399,7 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
                     </div>
 
                     <p className="text-text-secondary mt-2 text-sm leading-6 print:mt-1 print:text-[8.4pt] print:leading-snug">
-                      <BiText en={project.summary} id={project.summaryId} />
+                      {pickLocaleText(locale, project.summary, project.summaryId)}
                     </p>
 
                     <div className="mt-3 flex flex-wrap items-center gap-1.5 print:mt-1">
@@ -390,16 +416,15 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
                 );
               })}
 
-              {/* Enterprise NDA summary strip */}
               <div className="resume-entry resume-nda-callout border-accent-orange bg-surface-deep/75 border-l-2 px-4 py-3.5 text-sm leading-6 print:py-2 print:text-[8.2pt] print:leading-snug">
                 <p className="text-text-secondary">
                   <strong className="text-foreground font-semibold">
-                    <T k="resume.ndaPrefix" /> ({confidentialProjects.length}):
+                    {t("ndaPrefix")} ({confidentialProjects.length}):
                   </strong>{" "}
                   {confidentialProjects
                     .map((item) => `${item.title} (${item.sector}, ${item.year})`)
                     .join(" · ")}
-                  . <T k="resume.archiveNote" />{" "}
+                  . {t("archiveNote")}{" "}
                   <Link
                     href="/#projects"
                     className="text-accent-orange underline-offset-4 hover:underline"
@@ -412,14 +437,9 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             </div>
           </section>
 
-          {/* 05 // Education */}
           <section aria-labelledby="resume-education">
             <div id="resume-education">
-              <ResumeSectionHeading
-                index="05"
-                title={<T k="resume.educationTitle" />}
-                meta="ACADEMIC RECORD"
-              />
+              <ResumeSectionHeading index="05" title={t("educationTitle")} meta="ACADEMIC RECORD" />
             </div>
 
             <div className="divide-border divide-y print:space-y-1.5 print:divide-y-0">
@@ -445,12 +465,11 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
             </div>
           </section>
 
-          {/* 06 // Certifications & Honors */}
           <section aria-labelledby="resume-credentials">
             <div id="resume-credentials">
               <ResumeSectionHeading
                 index="06"
-                title={<T k="resume.credentialsTitle" />}
+                title={t("credentialsTitle")}
                 meta={`${String(profile.credentials.length).padStart(2, "0")} VERIFIED`}
               />
             </div>
@@ -475,7 +494,6 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
         </div>
       </SectionFrame>
 
-      {/* Bottom Dossier Footer Bar (screen only) */}
       <SectionFrame
         as="footer"
         surfaceClassName="bg-surface-deep"
@@ -492,9 +510,7 @@ export default async function ResumePage(): Promise<React.JSX.Element> {
               <span aria-hidden="true" className="text-accent-orange">
                 ←
               </span>
-              <span>
-                <T k="resume.returnPortfolio" />
-              </span>
+              <span>{t("returnPortfolio")}</span>
             </Link>
             <p className="text-muted-foreground mt-1.5 font-mono text-[11px] uppercase tabular-nums">
               IRSAL FATHI FARHAT, S. KOM. · ATS-VERIFIED DOSSIER · 2026

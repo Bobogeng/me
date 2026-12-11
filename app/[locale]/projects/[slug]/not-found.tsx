@@ -1,9 +1,12 @@
+import { useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
 
 export default function ProjectNotFound(): React.JSX.Element {
+  const t = useTranslations("portfolio.projectDetail");
+
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
       <SectionFrame
@@ -27,15 +30,12 @@ export default function ProjectNotFound(): React.JSX.Element {
         >
           <div className="p-6 sm:p-8">
             <p className="font-display text-foreground text-3xl font-semibold tracking-[-0.02em]">
-              Project Not Indexed
+              {t("notFoundTitle")}
             </p>
-            <p className="text-text-secondary mt-3 text-sm leading-6">
-              The project dossier you requested does not exist or has been archived from the public
-              archive.
-            </p>
+            <p className="text-text-secondary mt-3 text-sm leading-6">{t("notFoundDescription")}</p>
             <div className="mt-6">
               <RetroButton href="/#projects" variant="primary" size="md">
-                <span>Return to projects</span>
+                <span>{t("backProjects")}</span>
                 <RetroArrowUpRight className="size-4" />
               </RetroButton>
             </div>

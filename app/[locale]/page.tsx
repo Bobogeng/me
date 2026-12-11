@@ -1,17 +1,35 @@
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { AboutSection } from "@/components/sections/about-section";
 import { CareersSection } from "@/components/sections/careers-section";
 import { FooterSection } from "@/components/sections/footer-section";
 import { HeroSection } from "@/components/sections/hero-section";
 import { ProjectsSection } from "@/components/sections/projects-section";
+import { routing } from "@/i18n/routing";
 import { getPortfolioContent } from "@/lib/content/repository";
 import type { HomepageProject } from "@/lib/content/schema";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 
 export const revalidate = 3600;
 
-export default async function Home(): Promise<React.JSX.Element> {
+export function generateStaticParams(): Array<{ locale: string }> {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export default async function Home({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<React.JSX.Element> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+
   const { profile, projects, confidentialProjects, careers } = await getPortfolioContent();
-  const jsonLd = buildHomeJsonLd(profile, projects);
+  const jsonLd = buildHomeJsonLd(profile, projects, locale);
 
   // Trim detail-only case study fields (overview, highlights, outcomes, architectureStack)
   // before serializing into homepage RSC Flight payload (~50+ KB HTML savings).

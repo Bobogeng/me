@@ -1,28 +1,55 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { BiText } from "@/components/i18n/locale-provider";
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { FooterSection } from "@/components/sections/footer-section";
+import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import { getSiteProfile } from "@/lib/content/repository";
-import { SITE_NAME } from "@/lib/seo";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
+import { buildLocaleAlternates, localizePath, SITE_NAME } from "@/lib/seo";
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: "Workstation & Stack (/uses)",
-  description:
-    "Hardware, OS, editor, CLI tooling, self-hosted Docker VPS stack, Flutter/Odoo 19 frameworks, and Unity 6 game dev tools used daily by Irsal Fathi Farhat (Bobogeng).",
-  alternates: { canonical: "/uses" },
-  openGraph: {
-    title: `Workstation & Stack (/uses) — ${SITE_NAME}`,
-    description:
-      "Daily engineering workstation, editor, self-hosted Docker + PostgreSQL + Cloudflare stack, and Unity 6 setup of Irsal Fathi Farhat (Bobogeng).",
-    url: "/uses",
-    siteName: SITE_NAME,
-    type: "website",
-  },
-};
+export function generateStaticParams(): Array<{ locale: string }> {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  setRequestLocale(locale);
+
+  const t = await getTranslations({ locale, namespace: "portfolio.uses" });
+  const title = t("metaTitle");
+  const description = t("metaDescription");
+
+  return {
+    title,
+    description,
+    alternates: buildLocaleAlternates(locale, "/uses"),
+    openGraph: {
+      title: `${title} — ${SITE_NAME}`,
+      description,
+      url: localizePath(locale, "/uses"),
+      siteName: SITE_NAME,
+      locale: locale === "id" ? "id_ID" : "en_US",
+      alternateLocale: locale === "id" ? ["en_US"] : ["id_ID"],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} — ${SITE_NAME}`,
+      description,
+    },
+  };
+}
 
 interface UsesCategory {
   code: string;
@@ -179,8 +206,21 @@ const USES_SECTIONS: UsesCategory[] = [
   },
 ];
 
-export default async function UsesPage(): Promise<React.JSX.Element> {
-  const profile = await getSiteProfile();
+export default async function UsesPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<React.JSX.Element> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+
+  const [profile, t] = await Promise.all([
+    getSiteProfile(),
+    getTranslations({ locale, namespace: "portfolio.uses" }),
+  ]);
 
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
@@ -199,7 +239,7 @@ export default async function UsesPage(): Promise<React.JSX.Element> {
             <span aria-hidden="true" className="text-accent-orange">
               ←
             </span>
-            <BiText en="BACK TO PORTFOLIO" id="KEMBALI KE PORTOFOLIO" />
+            <span>{t("backPortfolio")}</span>
           </Link>
           <span className="text-muted-foreground text-[11px] tracking-[0.06em] uppercase tabular-nums">
             SPEC-USES {"// WORKSTATION & TOOLCHAIN · REV 2026"}
@@ -208,17 +248,13 @@ export default async function UsesPage(): Promise<React.JSX.Element> {
 
         <header className="px-6 py-12 sm:px-10 sm:py-16">
           <p className="text-text-secondary font-mono text-xs tabular-nums">
-            <span className="text-accent-orange">06</span> /{" "}
-            <BiText en="Workstation & Toolchain" id="Perangkat & Toolchain" /> · [04 BAYS]
+            <span className="text-accent-orange">06</span> / {t("eyebrow")} · [04 BAYS]
           </p>
           <h1 className="font-display text-foreground mt-3 text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-            <BiText en="What I Use Daily" id="Alat & Stack Harian" />
+            {t("heading")}
           </h1>
           <p className="text-text-secondary mt-4 max-w-2xl text-[15px] leading-7">
-            <BiText
-              en="The exact editors, frameworks, Unity 6 game tooling, and self-hosted Linux infrastructure I rely on to ship production web apps, Flutter HRIS systems, Odoo 19 ERPs, and indie games."
-              id="Daftar lengkap editor, framework, perangkat Unity 6, dan infrastruktur Linux self-hosted yang saya gunakan setiap hari untuk merilis web produksi, aplikasi Flutter HRIS, ERP Odoo 19, dan game."
-            />
+            {t("subtitle")}
           </p>
         </header>
       </SectionFrame>
@@ -248,7 +284,7 @@ export default async function UsesPage(): Promise<React.JSX.Element> {
             >
               <div className="border-border border-b px-5 py-4 sm:px-6">
                 <h2 className="font-display text-foreground text-xl font-semibold sm:text-2xl">
-                  <BiText en={section.titleEn} id={section.titleId} />
+                  {pickLocaleText(locale, section.titleEn, section.titleId)}
                 </h2>
               </div>
 
@@ -265,7 +301,7 @@ export default async function UsesPage(): Promise<React.JSX.Element> {
                       <p className="text-foreground mt-1 text-sm font-semibold">{item.name}</p>
                     </dt>
                     <dd className="text-text-secondary text-sm leading-6">
-                      <BiText en={item.noteEn} id={item.noteId} />
+                      {pickLocaleText(locale, item.noteEn, item.noteId)}
                     </dd>
                   </div>
                 ))}

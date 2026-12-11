@@ -1,54 +1,70 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { ProjectDetailView } from "@/components/sections/project-detail-view";
+import { routing } from "@/i18n/routing";
 import {
   getAllProjectSlugs,
   getProjectBySlug,
   getProjectNeighbours,
   getSiteProfile,
 } from "@/lib/content/repository";
-import { buildProjectJsonLd, serializeJsonLd, SITE_NAME } from "@/lib/seo";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
+import {
+  buildLocaleAlternates,
+  buildProjectJsonLd,
+  localizePath,
+  serializeJsonLd,
+  SITE_NAME,
+} from "@/lib/seo";
 
 export const revalidate = 3600;
 
 interface ProjectPageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }
 
-export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string }>> {
   const slugs = await getAllProjectSlugs();
-  return slugs.map((slug) => ({ slug }));
+  return routing.locales.flatMap((locale) => slugs.map((slug) => ({ locale, slug })));
 }
 
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
-  const { slug } = await params;
+  const { locale: rawLocale, slug } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  setRequestLocale(locale);
+
   const project = await getProjectBySlug(slug);
 
   if (!project) {
     return {
-      title: "Project Not Found",
+      title: locale === "id" ? "Proyek Tidak Ditemukan" : "Project Not Found",
       robots: { index: false, follow: false },
     };
   }
 
+  const description = pickLocaleText(locale, project.summary, project.summaryId);
+  const path = `/projects/${project.slug}`;
+
   return {
     title: project.title,
-    description: project.summary,
+    description,
     keywords: [
       ...project.techStack,
       project.category,
       SITE_NAME,
       "Irsal Fathi Farhat",
-      "Case Study",
+      locale === "id" ? "Studi Kasus" : "Case Study",
     ],
-    alternates: {
-      canonical: `/projects/${project.slug}`,
-    },
+    alternates: buildLocaleAlternates(locale, path),
     openGraph: {
       title: `${project.title} — ${SITE_NAME}`,
-      description: project.summary,
-      url: `/projects/${project.slug}`,
+      description,
+      url: localizePath(locale, path),
       siteName: SITE_NAME,
+      locale: locale === "id" ? "id_ID" : "en_US",
+      alternateLocale: locale === "id" ? ["en_US"] : ["id_ID"],
       type: "article",
       publishedTime: `${project.year}-01-01T00:00:00.000Z`,
       modifiedTime: project.updatedAt,
@@ -58,7 +74,7 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
     twitter: {
       card: "summary_large_image",
       title: `${project.title} — ${SITE_NAME}`,
-      description: project.summary,
+      description,
     },
   };
 }
@@ -66,7 +82,12 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
 export default async function ProjectDetailPage({
   params,
 }: ProjectPageProps): Promise<React.JSX.Element> {
-  const { slug } = await params;
+  const { locale, slug } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
+
   const [project, neighbours, profile] = await Promise.all([
     getProjectBySlug(slug),
     getProjectNeighbours(slug),
@@ -77,7 +98,7 @@ export default async function ProjectDetailPage({
     notFound();
   }
 
-  const jsonLd = buildProjectJsonLd(project, profile);
+  const jsonLd = buildProjectJsonLd(project, profile, locale);
 
   return (
     <>

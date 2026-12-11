@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getAllNoteSlugs, getNoteBySlug } from "@/lib/content/repository";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import {
   loadOgFonts,
   OgBayerDotBackdrop,
@@ -24,15 +25,19 @@ export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
 export default async function NoteOpenGraphImage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }): Promise<ImageResponse> {
-  const { slug } = await params;
+  const { locale, slug } = await params;
   const [note, fonts] = await Promise.all([getNoteBySlug(slug), loadOgFonts()]);
 
-  const title = note?.title ?? "Engineering Field Notes";
-  const excerpt =
-    note?.excerpt ??
-    "Production architecture breakdowns on Odoo 19 ERP, Flutter Clean Architecture, and self-hosted Linux infrastructure.";
+  const title = note
+    ? pickLocaleText(locale, note.title, note.titleId)
+    : locale === "id"
+      ? "Catatan Teknis"
+      : "Engineering Field Notes";
+  const excerpt = note
+    ? pickLocaleText(locale, note.excerpt, note.excerptId)
+    : "Production architecture breakdowns on Odoo 19 ERP, Flutter Clean Architecture, and self-hosted Linux infrastructure.";
   const category = (note?.category ?? "ENGINEERING").toUpperCase();
   const readingMinutes = note?.readingMinutes ?? 5;
   const tags = (note?.tags ?? ["Next.js 16", "Odoo 19", "Flutter", "PostgreSQL"]).slice(0, 5);
