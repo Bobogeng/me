@@ -1,5 +1,6 @@
-import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import type { AdminAuditLogItem, AdminInquiryItem } from "@/components/admin/admin-types";
+import { redirect } from "@/i18n/navigation";
 import { getAnalyticsSummary, type AnalyticsSummary } from "@/lib/analytics/telemetry";
 import { getCurrentAdminSession, type AdminSession } from "@/lib/auth/session";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
@@ -30,7 +31,8 @@ export interface AdminShellStats {
 export async function requireAdminSession(): Promise<AdminSession> {
   const session = await getCurrentAdminSession();
   if (!session) {
-    redirect("/admin/login");
+    const locale = await getLocale();
+    return redirect({ href: "/admin/login", locale });
   }
   await ensureDbReady();
   return session;
