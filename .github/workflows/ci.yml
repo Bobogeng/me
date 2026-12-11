@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           cp -r public .next/standalone/public
           cp -r .next/static .next/standalone/.next/static
-          PORT=3099 HOSTNAME=127.0.0.1 node .next/standalone/server.js &
+          PORT=3099 HOSTNAME=0.0.0.0 node .next/standalone/server.js &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
@@ -62,4 +62,4 @@ jobs:
             fi
             sleep 1
           done
-          E2E_BASE_URL=http://127.0.0.1:3099 pnpm test:e2e
+          E2E_BASE_URL=http://localhost:3099 pnpm test:e2e

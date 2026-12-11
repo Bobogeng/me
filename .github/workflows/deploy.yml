@@ -29,6 +29,10 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          TAILSCALE_OAUTH_CLIENT_ID: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          TAILSCALE_OAUTH_SECRET: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
         run: |
           if [ -z "$VPS_HOST" ] || [ -z "$VPS_SSH_KEY" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
@@ -36,9 +40,19 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
+          if [ -n "$TAILSCALE_OAUTH_CLIENT_ID" ] && [ -n "$TAILSCALE_OAUTH_SECRET" ]; then
+            echo "has_tailscale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_tailscale=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ZONE_ID" ]; then
+            echo "has_cf=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_cf=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Connect Tailscale (if OAuth configured)
-        if: steps.check_secrets.outputs.configured == 'true' && secrets.TAILSCALE_OAUTH_CLIENT_ID != '' && secrets.TAILSCALE_OAUTH_SECRET != ''
+        if: steps.check_secrets.outputs.configured == 'true' && steps.check_secrets.outputs.has_tailscale == 'true'
         uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
@@ -60,7 +74,7 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "${VPS_USER}@${VPS_HOST}" "bash /opt/docker/bobogeng-me/deploy.sh"
 
       - name: Purge Cloudflare Edge Cache (if configured)
-        if: steps.check_secrets.outputs.configured == 'true' && secrets.CF_API_TOKEN != '' && secrets.CF_ZONE_ID != ''
+        if: steps.check_secrets.outputs.configured == 'true' && steps.check_secrets.outputs.has_cf == 'true'
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
