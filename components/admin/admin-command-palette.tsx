@@ -372,7 +372,7 @@ export function AdminCommandPalette({
         <div className="border-border retro-hatch-header flex items-center justify-between gap-3 border-b px-4 py-2 font-mono text-[11px] uppercase tabular-nums">
           <span className="text-foreground inline-flex items-center gap-2">
             <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-            <span>ADMIN WORKSTATION // QUICK JUMP (⌘K)</span>
+            <span>ADMIN WORKSTATION // QUICK JUMP (⌘ K)</span>
           </span>
           <div className="flex items-center gap-3">
             <span className="text-muted-foreground">
@@ -521,7 +521,7 @@ export function AdminCommandPalette({
 
         <div className="border-border bg-surface-deep text-muted-foreground flex items-center justify-between gap-3 border-t px-4 py-2 font-mono text-[10px] uppercase">
           <span>{tPal("hint")}</span>
-          <span className="text-text-secondary hidden sm:inline">CMS WORKSTATION // ⌘K</span>
+          <span className="text-text-secondary hidden sm:inline">CMS WORKSTATION // ⌘ K</span>
         </div>
       </div>
     </div>

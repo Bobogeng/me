@@ -496,6 +496,35 @@ async function runBrowserChecks() {
     assert.equal(desktopState.nativeCheckboxes, 0, "Zero native checkboxes allowed");
     assert.match(desktopState.bodyText, /End-to-End Software/);
 
+    // Verify ⌘ K shortcut keycap spacing + direct #contact anchor jump from fresh #top
+    const kbdGap = await cdp.eval(`(() => {
+      const kbd = document.querySelector('[data-testid="navbar-kbd-shortcut"]');
+      if (!kbd) return -1;
+      const spans = kbd.querySelectorAll("span");
+      if (spans.length < 2) return -1;
+      const r1 = spans[0].getBoundingClientRect();
+      const r2 = spans[1].getBoundingClientRect();
+      return Math.round((r2.left - r1.right) * 10) / 10;
+    })()`);
+    assert.ok(kbdGap >= 2, `Navbar ⌘ K keycap glyphs must have >= 2px gap (got ${kbdGap}px)`);
+
+    await cdp.clickCenter('header nav a[href*="#contact"]');
+    await cdp.waitForCondition(
+      `(() => {
+        const el = document.getElementById("contact");
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+        return rect.top < window.innerHeight && rect.bottom > 0 && (rect.top <= 140 || atBottom);
+      })()`,
+      4000
+    );
+    await cdp.eval(`window.scrollTo({ top: 0, behavior: "instant" })`);
+    await sleep(150);
+    console.log(
+      `    ✓ Navbar ⌘ K spacing (${kbdGap}px gap) & direct #top -> #contact anchor jump verified.`
+    );
+
     // Switch to Bahasa Indonesia via LocaleToggle -> URL navigates to /id
     await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
     await cdp.waitForCondition(

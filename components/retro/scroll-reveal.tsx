@@ -99,8 +99,8 @@ interface SectionCurtainProps {
 /**
  * Architectural CRT mechanical curtain for SectionFrame:
  * - Zero React state / zero hydration re-renders (pure imperative data-attributes + CSS).
- * - Offscreen sections retain content-visibility:auto during initial page load for
- *   near-zero Frame-1 TBT, then switch to content-visibility:visible the moment they open.
+ * - Preserves true section geometry from frame 1 so anchor navigation (#contact, #careers)
+ *   lands accurately without mid-scroll height shifts.
  * - Pulls the horizontal hairline + (+) crosshairs downward from top to bottom in
  *   lockstep with a GPU clip-path reveal, then clears clip-path on settle.
  */

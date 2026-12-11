@@ -11,6 +11,7 @@ import { LiquidButton } from "@/components/ui/liquid-button";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
 import { dispatchOpenCommandPalette } from "@/lib/events";
+import { extractHomeHash, scrollToHashTarget } from "@/lib/scroll-anchor";
 import { cn } from "@/lib/utils";
 
 const LazyNavMenuContent = dynamic(
@@ -118,7 +119,21 @@ export function Navbar(): React.JSX.Element {
         {/* Left: Brand mark */}
         <Link
           href={pathname === "/" ? "#top" : "/"}
-          onClick={() => setOpen(false)}
+          onClick={(e) => {
+            const wasOpen = open;
+            setOpen(false);
+            if (
+              pathname === "/" &&
+              !e.metaKey &&
+              !e.ctrlKey &&
+              !e.shiftKey &&
+              !e.altKey &&
+              e.button === 0
+            ) {
+              e.preventDefault();
+              scrollToHashTarget("top", { waitForUnlock: wasOpen });
+            }
+          }}
           aria-label="Bobogeng home"
           className="focus-visible:ring-accent-orange group inline-flex w-fit items-center gap-2.5 justify-self-start rounded-md py-1 outline-none focus-visible:ring-2"
         >
@@ -139,7 +154,23 @@ export function Navbar(): React.JSX.Element {
               <Link
                 key={item.id}
                 href={item.href}
-                onClick={() => setOpen(false)}
+                onClick={(e) => {
+                  const wasOpen = open;
+                  setOpen(false);
+                  const hashId = extractHomeHash(item.href);
+                  if (
+                    pathname === "/" &&
+                    hashId &&
+                    !e.metaKey &&
+                    !e.ctrlKey &&
+                    !e.shiftKey &&
+                    !e.altKey &&
+                    e.button === 0 &&
+                    scrollToHashTarget(hashId, { waitForUnlock: wasOpen })
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
                 className={cn(
                   "focus-visible:ring-accent-orange inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 lg:px-3",
                   isActive
@@ -176,9 +207,11 @@ export function Navbar(): React.JSX.Element {
             <span className="hidden xl:inline">{t("search")}</span>
             <kbd
               aria-hidden="true"
-              className="border-border bg-surface-deep text-muted-foreground hidden border px-1 py-0.5 text-[10px] leading-none sm:inline"
+              data-testid="navbar-kbd-shortcut"
+              className="border-border bg-surface-deep text-muted-foreground hidden items-center gap-1 border px-1.5 py-0.5 text-[10px] leading-none sm:inline-flex"
             >
-              ⌘K
+              <span>⌘</span>
+              <span>K</span>
             </kbd>
           </button>
 

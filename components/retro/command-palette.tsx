@@ -21,6 +21,7 @@ import {
   dispatchOpenCommandPalette,
   dispatchOpenInquiry,
 } from "@/lib/events";
+import { scrollToHashTarget } from "@/lib/scroll-anchor";
 import { cn } from "@/lib/utils";
 
 export {
@@ -225,6 +226,14 @@ export function CommandPalette({
       },
     ];
 
+    const jumpToSection = (hashId: string): void => {
+      close();
+      if (pathname === "/" && scrollToHashTarget(hashId, { waitForUnlock: true })) {
+        return;
+      }
+      router.push(`/#${hashId}`);
+    };
+
     const sections: PaletteItem[] = [
       {
         id: "sec-home",
@@ -234,10 +243,7 @@ export function CommandPalette({
         sublabel: "Hero viewport, metrics & Bayer 4×4 graphite rig",
         keywords: "home top hero overview metrics",
         icon: "arrow",
-        run: () => {
-          close();
-          router.push("/#top");
-        },
+        run: () => jumpToSection("top"),
       },
       {
         id: "sec-about",
@@ -247,10 +253,7 @@ export function CommandPalette({
         sublabel: "Profile specs, portrait & 7 verified awards",
         keywords: "about bio profile specs awards certifications tentang",
         icon: "arrow",
-        run: () => {
-          close();
-          router.push("/#about");
-        },
+        run: () => jumpToSection("about"),
       },
       {
         id: "sec-projects",
@@ -260,10 +263,7 @@ export function CommandPalette({
         sublabel: `${projects.length} public systems + 4 NDA enterprise dossiers`,
         keywords: "projects portfolio archive work case study nda proyek",
         icon: "arrow",
-        run: () => {
-          close();
-          router.push("/#projects");
-        },
+        run: () => jumpToSection("projects"),
       },
       {
         id: "sec-careers",
@@ -273,10 +273,7 @@ export function CommandPalette({
         sublabel: `${careers.length} engineering roles (2021 — 2026)`,
         keywords: "careers experience jobs history work timeline karier",
         icon: "arrow",
-        run: () => {
-          close();
-          router.push("/#careers");
-        },
+        run: () => jumpToSection("careers"),
       },
       {
         id: "sec-contact",
@@ -286,10 +283,7 @@ export function CommandPalette({
         sublabel: "GitHub, LinkedIn, YouTube & direct inquiry",
         keywords: "contact socials github linkedin youtube footer kontak",
         icon: "arrow",
-        run: () => {
-          close();
-          router.push("/#contact");
-        },
+        run: () => jumpToSection("contact"),
       },
       {
         id: "sec-notes",
@@ -345,14 +339,11 @@ export function CommandPalette({
       keywords: `${career.role} ${career.company} ${career.period} career experience`,
       badge: "ROLE",
       icon: "arrow",
-      run: () => {
-        close();
-        router.push("/#careers");
-      },
+      run: () => jumpToSection("careers"),
     }));
 
     return [...actions, ...sections, ...noteItems, ...projectItems, ...careerItems];
-  }, [careers, close, copiedEmail, email, locale, notes, projects, router, t]);
+  }, [careers, close, copiedEmail, email, locale, notes, pathname, projects, router, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

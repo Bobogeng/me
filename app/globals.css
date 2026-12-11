@@ -836,17 +836,12 @@ html[data-boot-done="true"] {
 
 /* ============================================================================
  * Mechanical CRT Section Curtain Pull-Down & Diverse Top-to-Bottom Reveals
- * Zero React re-renders on mount; offscreen sections skip initial layout/paint
- * via content-visibility:auto until opened, then clear containment & clip-path.
+ * Zero React re-renders on mount; sections retain true rendered geometry from
+ * frame 1 so hash anchor jumps (#projects, #careers, #contact) always land
+ * accurately without mid-scroll layout shifts, while GPU clip-path pulls open.
  * ============================================================================ */
 .section-curtain-frame {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 900px;
-}
-
-.section-curtain-frame[data-curtain-open="true"] {
-  content-visibility: visible;
-  contain-intrinsic-size: none;
+  position: relative;
 }
 
 [data-curtain="settled"] .section-curtain-rail-track {

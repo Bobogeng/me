@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback, useEffect, useId, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useId, type MouseEvent, type ReactNode } from "react";
 import Image from "next/image";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import {
   RetroArrowUpRight,
   RetroGitHubIcon,
@@ -12,6 +12,7 @@ import {
 import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import { TopographyCanvas } from "@/components/retro/topography-canvas";
 import { RollingText } from "@/components/ui/rolling-text";
+import { extractHomeHash, scrollToHashTarget } from "@/lib/scroll-anchor";
 import { cn } from "@/lib/utils";
 
 interface TacticalSector {
@@ -184,9 +185,35 @@ export function NavMenuContent({
   onNavigate,
 }: NavMenuContentProps): React.JSX.Element {
   const router = useRouter();
+  const pathname = usePathname();
   const [selection, setSelection] = useState<{ session: number; id: number } | null>(null);
   const [activeSocial, setActiveSocial] = useState<string | null>(null);
   const [loadedFeeds, setLoadedFeeds] = useState<Record<string, boolean>>({});
+
+  const navigateToSectorHref = useCallback(
+    (href: string, event?: MouseEvent<HTMLAnchorElement>) => {
+      onNavigate();
+      const hashId = extractHomeHash(href);
+      const isPlainClick =
+        !event ||
+        (!event.metaKey &&
+          !event.ctrlKey &&
+          !event.shiftKey &&
+          !event.altKey &&
+          event.button === 0);
+      if (
+        pathname === "/" &&
+        hashId &&
+        isPlainClick &&
+        scrollToHashTarget(hashId, { waitForUnlock: true })
+      ) {
+        event?.preventDefault();
+        return true;
+      }
+      return false;
+    },
+    [onNavigate, pathname]
+  );
 
   const markFeedLoaded = useCallback((src: string) => {
     setLoadedFeeds((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
@@ -246,14 +273,15 @@ export function NavMenuContent({
         const activeTag = document.activeElement?.tagName;
         if (activeTag === "A" || activeTag === "BUTTON") return;
         e.preventDefault();
-        onNavigate();
-        router.push(lockedSector.href);
+        if (!navigateToSectorHref(lockedSector.href)) {
+          router.push(lockedSector.href);
+        }
       }
     };
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [isOpen, lockTarget, lockedId, lockedSector.href, onNavigate, router]);
+  }, [isOpen, lockTarget, lockedId, lockedSector.href, navigateToSectorHref, router]);
 
   return (
     <div className="bg-surface-deep text-foreground relative flex h-full w-full flex-col pt-16">
@@ -297,7 +325,7 @@ export function NavMenuContent({
               lockedSector={lockedSector}
               currentSectionId={currentSectionSector.id}
               onLock={lockTarget}
-              onNavigate={onNavigate}
+              onNavigateHref={navigateToSectorHref}
             />
 
             <TacticalReconCard
@@ -305,7 +333,7 @@ export function NavMenuContent({
               isCurrentSection={lockedSector.id === currentSectionSector.id}
               feedLoaded={Boolean(loadedFeeds[lockedSector.image])}
               onFeedLoad={() => markFeedLoaded(lockedSector.image)}
-              onNavigate={onNavigate}
+              onNavigateHref={navigateToSectorHref}
             />
           </div>
 
@@ -342,7 +370,9 @@ export function NavMenuContent({
               <div className="flex items-center gap-3.5">
                 <Link
                   href={lockedSector.href}
-                  onClick={onNavigate}
+                  onClick={(e) => {
+                    navigateToSectorHref(lockedSector.href, e);
+                  }}
                   className="border-border-strong bg-surface-deep relative aspect-[4/3] w-20 shrink-0 overflow-hidden border"
                 >
                   <RetroMediaLoader visible={!loadedFeeds[lockedSector.image]} variant="compact" />
@@ -403,7 +433,9 @@ export function NavMenuContent({
                           className="focus-visible:ring-accent-orange group relative flex w-full items-center justify-between gap-4 py-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:py-3.5"
                           onMouseEnter={() => lockTarget(sector.id)}
                           onFocus={() => lockTarget(sector.id)}
-                          onClick={onNavigate}
+                          onClick={(e) => {
+                            navigateToSectorHref(sector.href, e);
+                          }}
                         >
                           {/* Subtle left active amber signal rail */}
                           <span
@@ -558,14 +590,14 @@ function TacticalSatcomMap({
   lockedSector,
   currentSectionId,
   onLock,
-  onNavigate,
+  onNavigateHref,
 }: {
   isOpen: boolean;
   sectors: readonly TacticalSector[];
   lockedSector: TacticalSector;
   currentSectionId: number;
   onLock: (id: number) => void;
-  onNavigate: () => void;
+  onNavigateHref: (href: string, event?: MouseEvent<HTMLAnchorElement>) => boolean;
 }): React.JSX.Element {
   const sectorById = (id: number): TacticalSector | undefined =>
     sectors.find((sector) => sector.id === id);
@@ -727,7 +759,7 @@ function TacticalSatcomMap({
                   onLock(sector.id);
                   return;
                 }
-                onNavigate();
+                onNavigateHref(sector.href, e);
               }}
               className="group/wp focus-visible:ring-accent-orange relative flex size-7 cursor-pointer items-center justify-center outline-none focus-visible:ring-2"
             >
@@ -797,13 +829,13 @@ function TacticalReconCard({
   isCurrentSection,
   feedLoaded,
   onFeedLoad,
-  onNavigate,
+  onNavigateHref,
 }: {
   sector: TacticalSector;
   isCurrentSection: boolean;
   feedLoaded: boolean;
   onFeedLoad: () => void;
-  onNavigate: () => void;
+  onNavigateHref: (href: string, event?: MouseEvent<HTMLAnchorElement>) => boolean;
 }): React.JSX.Element {
   return (
     <div
@@ -816,7 +848,9 @@ function TacticalReconCard({
             {/* Left: 4:3 CRT Recon Image Feed with Signal Lock-In & Scan Sweep */}
             <Link
               href={sector.href}
-              onClick={onNavigate}
+              onClick={(e) => {
+                onNavigateHref(sector.href, e);
+              }}
               aria-label={`Open ${sector.label} sector`}
               className="border-border-strong bg-surface-deep group/feed relative aspect-[4/3] w-full overflow-hidden border"
             >
@@ -916,7 +950,9 @@ function TacticalReconCard({
 
                 <Link
                   href={sector.href}
-                  onClick={onNavigate}
+                  onClick={(e) => {
+                    onNavigateHref(sector.href, e);
+                  }}
                   data-recon-deploy=""
                   className="border-accent-orange/70 bg-accent-orange/12 text-accent-orange hover:bg-accent-orange hover:text-accent-orange-foreground focus-visible:ring-accent-orange inline-flex shrink-0 items-center gap-1 border px-2 py-1 font-mono text-[9.5px] font-medium tracking-[0.07em] uppercase transition-colors duration-150 outline-none focus-visible:ring-2"
                 >
