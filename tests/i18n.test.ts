@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { normalizeAnalyticsPath } from "../lib/analytics/paths.ts";
 import { isAppLocale, pickLocaleText } from "../lib/i18n/locale-text.ts";
+import { buildLocaleAlternates, localizePath } from "../lib/seo.ts";
 
 const MESSAGES_DIR = path.join(process.cwd(), "messages");
 const NAMESPACES = ["common", "portfolio", "notes", "admin"] as const;
@@ -73,4 +75,25 @@ test("pickLocaleText returns Indonesian when locale=id and ID text is non-empty,
   assert.equal(isAppLocale("en"), true);
   assert.equal(isAppLocale("id"), true);
   assert.equal(isAppLocale("fr"), false);
+});
+
+test("localizePath and buildLocaleAlternates generate canonical and hreflang links for as-needed routing", () => {
+  assert.equal(localizePath("en", "/"), "/");
+  assert.equal(localizePath("id", "/"), "/id");
+  assert.equal(localizePath("en", "/notes/odoo"), "/notes/odoo");
+  assert.equal(localizePath("id", "/notes/odoo"), "/id/notes/odoo");
+
+  assert.deepEqual(buildLocaleAlternates("en", "/"), {
+    canonical: "/",
+    languages: { en: "/", id: "/id", "x-default": "/" },
+  });
+  assert.deepEqual(buildLocaleAlternates("id", "/notes/odoo"), {
+    canonical: "/id/notes/odoo",
+    languages: { en: "/notes/odoo", id: "/id/notes/odoo", "x-default": "/notes/odoo" },
+  });
+
+  assert.equal(normalizeAnalyticsPath("/id"), "/");
+  assert.equal(normalizeAnalyticsPath("/id/notes/odoo-19-erp"), "/notes/odoo-19-erp");
+  assert.equal(normalizeAnalyticsPath("/id/admin"), null);
+  assert.equal(normalizeAnalyticsPath("/en/admin/projects"), null);
 });

@@ -366,14 +366,19 @@ export function revalidatePortfolioContent(
   if (scope === "all" || scope === "notes") {
     revalidateTag(CONTENT_CACHE_TAGS.notes, "max");
   }
+  for (const locale of ["en", "id"] as const) {
+    revalidatePath(`/${locale}`);
+    revalidatePath(`/${locale}/resume`);
+    revalidatePath(`/${locale}/notes`);
+    revalidatePath(`/${locale}/uses`);
+    revalidatePath(`/${locale}/status`);
+    if (slug) {
+      revalidatePath(`/${locale}/projects/${slug}`);
+      revalidatePath(`/${locale}/notes/${slug}`);
+    }
+  }
   revalidatePath("/");
-  revalidatePath("/resume");
-  revalidatePath("/notes");
   revalidatePath("/rss.xml");
   revalidatePath("/llms.txt");
   revalidatePath("/sitemap.xml");
-  if (slug) {
-    revalidatePath(`/projects/${slug}`);
-    revalidatePath(`/notes/${slug}`);
-  }
 }

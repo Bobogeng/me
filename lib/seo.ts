@@ -1,4 +1,5 @@
 import type { PortfolioProject, SiteProfile } from "@/lib/content/schema";
+import type { AppLocale } from "@/lib/i18n/locale-text";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://bobogeng.com").replace(
   /\/+$/,
@@ -10,6 +11,8 @@ export const SITE_TITLE_DEFAULT =
   "Bobogeng — Irsal Fathi Farhat | Fullstack, Flutter & Odoo 19 Engineer";
 export const SITE_DESCRIPTION =
   "Portfolio of Irsal Fathi Farhat, S. Kom. (Bobogeng) — Fullstack, Flutter & Odoo 19 Engineer with 5+ years shipping 24+ production web, HRIS, 26+ Odoo 19 ERP modules, Unity games, and Tauri desktop tools.";
+export const SITE_DESCRIPTION_ID =
+  "Portofolio Irsal Fathi Farhat, S. Kom. (Bobogeng) — Fullstack, Flutter & Odoo 19 Engineer dengan 5+ tahun pengalaman merilis 24+ sistem produksi web, HRIS, 26+ modul ERP Odoo 19, game Unity, dan alat desktop Tauri.";
 
 export const SITE_KEYWORDS: string[] = [
   "Bobogeng",
@@ -27,6 +30,38 @@ export const SITE_KEYWORDS: string[] = [
 ];
 
 /**
+ * Resolves a route path under `as-needed` locale prefix routing:
+ * `en` stays unprefixed (`/` or `/notes`), while `id` prefixes with `/id`.
+ */
+export function localizePath(locale: AppLocale, path: string): string {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (locale === "en") return normalized;
+  return normalized === "/" ? "/id" : `/id${normalized}`;
+}
+
+/**
+ * Builds Next.js Metadata `alternates` (`canonical` + `hreflang` map) for a route.
+ */
+export function buildLocaleAlternates(
+  locale: AppLocale,
+  path: string
+): {
+  canonical: string;
+  languages: Record<"en" | "id" | "x-default", string>;
+} {
+  const enPath = localizePath("en", path);
+  const idPath = localizePath("id", path);
+  return {
+    canonical: locale === "id" ? idPath : enPath,
+    languages: {
+      en: enPath,
+      id: idPath,
+      "x-default": enPath,
+    },
+  };
+}
+
+/**
  * Safely serializes JSON-LD payloads for inline <script type="application/ld+json">
  * by escaping `<` so user/CMS strings can never close the script tag.
  */
@@ -40,16 +75,22 @@ function absoluteUrl(pathOrUrl: string): string {
   return `${SITE_URL}${normalized}`;
 }
 
+function pickLocalized(locale: AppLocale, en: string, id?: string): string {
+  return locale === "id" && id && id.trim().length > 0 ? id : en;
+}
+
 export function buildHomeJsonLd(
   profile: SiteProfile,
-  projects: readonly PortfolioProject[]
+  projects: readonly PortfolioProject[],
+  locale: AppLocale = "en"
 ): Record<string, unknown> {
   const sameAs = profile.socials
     .filter((item) => item.href.startsWith("http"))
     .map((item) => item.href);
 
+  const homeUrl = absoluteUrl(localizePath(locale, "/"));
   const personId = `${SITE_URL}/#person`;
-  const websiteId = `${SITE_URL}/#website`;
+  const websiteId = `${homeUrl}#website`;
 
   return {
     "@context": "https://schema.org",
@@ -57,11 +98,11 @@ export function buildHomeJsonLd(
       {
         "@type": "WebSite",
         "@id": websiteId,
-        url: SITE_URL,
+        url: homeUrl,
         name: SITE_NAME,
         alternateName: `${profile.fullName} Portfolio`,
-        description: SITE_DESCRIPTION,
-        inLanguage: "en",
+        description: locale === "id" ? SITE_DESCRIPTION_ID : SITE_DESCRIPTION,
+        inLanguage: locale,
         publisher: { "@id": personId },
       },
       {
@@ -69,11 +110,11 @@ export function buildHomeJsonLd(
         "@id": personId,
         name: `${profile.fullName}, ${profile.degreeSuffix}`,
         alternateName: profile.brandName,
-        url: SITE_URL,
+        url: homeUrl,
         image: absoluteUrl(profile.portraitSrc),
         email: `mailto:${profile.email}`,
         jobTitle: profile.role,
-        description: profile.tagline,
+        description: pickLocalized(locale, profile.tagline, profile.taglineId),
         address: {
           "@type": "PostalAddress",
           addressLocality: "Depok",
@@ -112,14 +153,14 @@ export function buildHomeJsonLd(
       },
       {
         "@type": "ItemList",
-        "@id": `${SITE_URL}/#projects-list`,
-        name: "Selected Engineering Projects",
+        "@id": `${homeUrl}#projects-list`,
+        name: locale === "id" ? "Proyek Rekayasa Pilihan" : "Selected Engineering Projects",
         numberOfItems: projects.length,
         itemListElement: projects.map((project, index) => ({
           "@type": "ListItem",
           position: index + 1,
           name: project.title,
-          url: `${SITE_URL}/projects/${project.slug}`,
+          url: absoluteUrl(localizePath(locale, `/projects/${project.slug}`)),
         })),
       },
     ],
@@ -128,9 +169,11 @@ export function buildHomeJsonLd(
 
 export function buildProjectJsonLd(
   project: PortfolioProject,
-  profile: SiteProfile
+  profile: SiteProfile,
+  locale: AppLocale = "en"
 ): Record<string, unknown> {
-  const projectUrl = `${SITE_URL}/projects/${project.slug}`;
+  const homeUrl = absoluteUrl(localizePath(locale, "/"));
+  const projectUrl = absoluteUrl(localizePath(locale, `/projects/${project.slug}`));
   const personId = `${SITE_URL}/#person`;
   const imageUrl = project.previewImage
     ? absoluteUrl(project.previewImage)
@@ -145,14 +188,14 @@ export function buildProjectJsonLd(
           {
             "@type": "ListItem",
             position: 1,
-            name: "Home",
-            item: SITE_URL,
+            name: locale === "id" ? "Beranda" : "Home",
+            item: homeUrl,
           },
           {
             "@type": "ListItem",
             position: 2,
-            name: "Projects",
-            item: `${SITE_URL}/#projects`,
+            name: locale === "id" ? "Proyek" : "Projects",
+            item: `${homeUrl}#projects`,
           },
           {
             "@type": "ListItem",
@@ -165,8 +208,9 @@ export function buildProjectJsonLd(
       {
         "@type": "SoftwareApplication",
         "@id": `${projectUrl}#project`,
+        inLanguage: locale,
         name: project.title,
-        description: project.summary,
+        description: pickLocalized(locale, project.summary, project.summaryId),
         url: projectUrl,
         image: imageUrl,
         applicationCategory:

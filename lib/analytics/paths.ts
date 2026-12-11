@@ -19,7 +19,8 @@ export function normalizeAnalyticsPath(raw: string): string | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim().split("?")[0]?.split("#")[0] ?? "";
   if (!trimmed || trimmed.length > 120 || !trimmed.startsWith("/")) return null;
-  const normalized = trimmed.length > 1 ? trimmed.replace(/\/+$/, "") : "/";
+  const strippedLocale = trimmed.replace(/^\/(?:en|id)(?=\/|$)/, "") || "/";
+  const normalized = strippedLocale.length > 1 ? strippedLocale.replace(/\/+$/, "") : "/";
   if (ALLOWED_EXACT_PATHS.has(normalized)) return normalized;
   if (ALLOWED_DYNAMIC_RE.test(normalized)) return normalized;
   return null;
