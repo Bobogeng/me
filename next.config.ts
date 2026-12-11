@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -36,18 +39,18 @@ const nextConfig: NextConfig = {
     ],
   },
   outputFileTracingIncludes: {
-    "/opengraph-image": ["./lib/og-fonts/**/*"],
-    "/twitter-image": ["./lib/og-fonts/**/*"],
-    "/resume/opengraph-image": ["./lib/og-fonts/**/*"],
-    "/resume/twitter-image": ["./lib/og-fonts/**/*"],
-    "/projects/[slug]/opengraph-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
-    "/projects/[slug]/twitter-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
-    "/notes/[slug]/opengraph-image": ["./lib/og-fonts/**/*"],
-    "/notes/[slug]/twitter-image": ["./lib/og-fonts/**/*"],
-    "/uses/opengraph-image": ["./lib/og-fonts/**/*"],
-    "/uses/twitter-image": ["./lib/og-fonts/**/*"],
-    "/status/opengraph-image": ["./lib/og-fonts/**/*"],
-    "/status/twitter-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/twitter-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/resume/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/resume/twitter-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/projects/[slug]/opengraph-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
+    "/[locale]/projects/[slug]/twitter-image": ["./lib/og-fonts/**/*", "./public/images/**/*"],
+    "/[locale]/notes/[slug]/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/notes/[slug]/twitter-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/uses/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/uses/twitter-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/status/opengraph-image": ["./lib/og-fonts/**/*"],
+    "/[locale]/status/twitter-image": ["./lib/og-fonts/**/*"],
   },
   async headers() {
     return [
@@ -81,7 +84,15 @@ const nextConfig: NextConfig = {
         headers: OG_CACHE_HEADERS,
       },
       {
+        source: "/:locale(en|id)/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
         source: "/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/:locale(en|id)/twitter-image",
         headers: OG_CACHE_HEADERS,
       },
       {
@@ -89,7 +100,15 @@ const nextConfig: NextConfig = {
         headers: OG_CACHE_HEADERS,
       },
       {
+        source: "/:locale(en|id)/resume/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
         source: "/resume/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/:locale(en|id)/resume/twitter-image",
         headers: OG_CACHE_HEADERS,
       },
       {
@@ -97,7 +116,15 @@ const nextConfig: NextConfig = {
         headers: OG_CACHE_HEADERS,
       },
       {
+        source: "/:locale(en|id)/projects/:slug/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
         source: "/projects/:slug/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/:locale(en|id)/projects/:slug/twitter-image",
         headers: OG_CACHE_HEADERS,
       },
       {
@@ -105,7 +132,15 @@ const nextConfig: NextConfig = {
         headers: OG_CACHE_HEADERS,
       },
       {
+        source: "/:locale(en|id)/notes/:slug/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
         source: "/notes/:slug/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/:locale(en|id)/notes/:slug/twitter-image",
         headers: OG_CACHE_HEADERS,
       },
       {
@@ -113,7 +148,15 @@ const nextConfig: NextConfig = {
         headers: OG_CACHE_HEADERS,
       },
       {
+        source: "/:locale(en|id)/uses/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
         source: "/uses/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/:locale(en|id)/uses/twitter-image",
         headers: OG_CACHE_HEADERS,
       },
       {
@@ -121,7 +164,15 @@ const nextConfig: NextConfig = {
         headers: OG_CACHE_HEADERS,
       },
       {
+        source: "/:locale(en|id)/status/opengraph-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
         source: "/status/twitter-image",
+        headers: OG_CACHE_HEADERS,
+      },
+      {
+        source: "/:locale(en|id)/status/twitter-image",
         headers: OG_CACHE_HEADERS,
       },
       {
@@ -165,6 +216,19 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/:locale(en|id)/admin/:path*",
+        headers: [
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          {
+            key: "Cache-Control",
+            value: "no-store, max-age=0",
+          },
+        ],
+      },
+      {
         source: "/api/admin/:path*",
         headers: [
           {
@@ -181,7 +245,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig(withNextIntl(nextConfig), {
   org: "personal-fhm",
   project: "me",
 
