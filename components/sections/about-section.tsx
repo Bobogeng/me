@@ -1,5 +1,5 @@
+import { getLocale, getTranslations } from "next-intl/server";
 import { RetroArrowUpRight, RetroDocumentIcon } from "@/components/icons/retro-ui-icons";
-import { BiText, T } from "@/components/i18n/locale-provider";
 import { CvDownloadButton } from "@/components/retro/cv-download-button";
 import { DitheredPortrait } from "@/components/retro/dithered-portrait";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -9,12 +9,14 @@ import { RetroSpecTable } from "@/components/retro/retro-table";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import type { SiteProfile } from "@/lib/content/schema";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 
 interface AboutSectionProps {
   profile: SiteProfile;
 }
 
-export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element {
+export async function AboutSection({ profile }: AboutSectionProps): Promise<React.JSX.Element> {
+  const [locale, t] = await Promise.all([getLocale(), getTranslations("portfolio.about")]);
   return (
     <SectionFrame
       id="about"
@@ -29,10 +31,10 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
-              <span className="text-accent-orange">01</span> / <T k="about.eyebrow" />
+              <span className="text-accent-orange">01</span> / {t("eyebrow")}
             </p>
             <h2 className="font-display text-foreground mt-2 text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">
-              <T k="about.heading" />
+              {t("heading")}
             </h2>
           </div>
           <span className="text-muted-foreground font-mono text-xs tabular-nums">
@@ -50,7 +52,7 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
         <div className="flex flex-col gap-8 lg:col-span-7">
           <ScrollReveal variant="blueprint-unfold" delay={240}>
             <p className="text-foreground text-xl leading-snug font-medium tracking-[-0.015em] sm:text-2xl sm:leading-8">
-              <BiText en={profile.aboutLead} id={profile.aboutLeadId} />
+              {pickLocaleText(locale, profile.aboutLead, profile.aboutLeadId)}
             </p>
           </ScrollReveal>
 
@@ -58,7 +60,7 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
             {profile.aboutParagraphs.map((paragraph, index) => (
               <ScrollReveal key={index} variant="blueprint-unfold" delay={310 + index * 75}>
                 <p className="text-text-secondary text-[15px] leading-7">
-                  <BiText en={paragraph} id={profile.aboutParagraphsId?.[index]} />
+                  {pickLocaleText(locale, paragraph, profile.aboutParagraphsId?.[index])}
                 </p>
               </ScrollReveal>
             ))}
@@ -82,7 +84,7 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
                   <span>DOSSIER {"// CURRICULUM VITAE"}</span>
                 </p>
                 <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
-                  <T k="about.dossierMeta" />
+                  {t("dossierMeta")}
                 </p>
               </div>
 
@@ -91,9 +93,7 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
 
                 <RetroButton href="/resume" variant="secondary" size="md">
                   <RetroDocumentIcon className="size-4" />
-                  <span>
-                    <T k="about.viewResume" />
-                  </span>
+                  <span>{t("viewResume")}</span>
                   <RetroArrowUpRight className="size-3.5" />
                 </RetroButton>
               </div>
@@ -122,9 +122,7 @@ export function AboutSection({ profile }: AboutSectionProps): React.JSX.Element 
             <div className="flex items-center justify-between gap-4">
               <h3 className="text-foreground inline-flex items-center gap-2 font-mono text-xs">
                 <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                <span>
-                  <T k="about.achievements" />
-                </span>
+                <span>{t("achievements")}</span>
               </h3>
               <span className="text-muted-foreground font-mono text-xs tabular-nums">
                 [<RetroRollingNumber value={profile.credentials.length} padZero={2} delayMs={120} />{" "}

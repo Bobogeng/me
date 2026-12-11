@@ -1,16 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
-import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { RetroTabList, type RetroTabItem } from "@/components/retro/retro-tabs";
+import { Link } from "@/i18n/navigation";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +50,8 @@ export function NotesListClient({
 }: {
   notes: readonly EngineeringNote[];
 }): React.JSX.Element {
-  const { locale, t } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("notes");
   const table = useUrlTableState(NOTES_URL_DEFAULTS);
 
   const rawTopic = table.state.filters.topic ?? "";
@@ -65,7 +67,7 @@ export function NotesListClient({
     const ordered: NoteFilter[] = ["All", ...CATEGORY_ORDER.filter((cat) => present.has(cat))];
     return ordered.map((tab) => ({
       id: tab,
-      label: tab === "All" ? t("notes.allTopics") : tab,
+      label: tab === "All" ? t("allTopics") : tab,
       count: tab === "All" ? notes.length : notes.filter((n) => n.category === tab).length,
     }));
   }, [notes, t]);
@@ -214,7 +216,7 @@ export function NotesListClient({
       {queryResult.pageRows.length === 0 ? (
         <RetroPanel chamfer="sm">
           <div className="flex flex-col items-start justify-between gap-4 p-8 sm:flex-row sm:items-center">
-            <p className="text-text-secondary font-mono text-xs">{t("notes.empty")}</p>
+            <p className="text-text-secondary font-mono text-xs">{t("empty")}</p>
             {hasActiveFilters ? (
               <button
                 type="button"
@@ -247,7 +249,7 @@ export function NotesListClient({
               }
               headerRight={
                 <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
-                  {note.readingMinutes} {t("notes.minRead")}
+                  {note.readingMinutes} {t("minRead")}
                 </span>
               }
             >
@@ -294,7 +296,7 @@ export function NotesListClient({
                       href={`/notes/${note.slug}`}
                       className="text-accent-orange hover:text-accent-orange-hover inline-flex items-center gap-1.5 font-mono text-xs transition-colors"
                     >
-                      <span>{t("notes.readArticle")}</span>
+                      <span>{t("readArticle")}</span>
                       <RetroArrowUpRight className="size-3.5" />
                     </Link>
                     <span className="text-muted-foreground font-mono text-[10.5px] uppercase">

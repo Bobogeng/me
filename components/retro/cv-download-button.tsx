@@ -1,21 +1,21 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { RetroDownloadIcon } from "@/components/icons/retro-ui-icons";
-import { useLocale } from "@/components/i18n/locale-provider";
 import { RetroButton } from "@/components/retro/retro-button";
 import { getCvDownloadProps } from "@/lib/cv";
-import type { TranslationKey } from "@/lib/i18n/translations";
 
 export function CvDownloadButton({
   labelKey,
   variant = "secondary",
   size = "md",
 }: {
-  labelKey: TranslationKey;
+  labelKey: "hero.downloadCv" | "about.downloadCv";
   variant?: "primary" | "secondary";
   size?: "md" | "lg";
 }): React.JSX.Element {
-  const { locale, t } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("portfolio");
   const { href, download } = getCvDownloadProps(locale);
 
   return (

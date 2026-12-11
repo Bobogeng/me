@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Eye, EyeOff, Lock, Monitor, Smartphone } from "lucide-react";
-import { pickLocaleText } from "@/components/i18n/locale-provider";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { extractMarkdownHeadings, MarkdownArticle } from "@/components/retro/markdown-article";
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroPanel } from "@/components/retro/retro-panel";

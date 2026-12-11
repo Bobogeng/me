@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
+import { useLocale, useTranslations } from "next-intl";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
@@ -9,6 +9,7 @@ import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CareerEntry } from "@/lib/content/schema";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { cn } from "@/lib/utils";
 
 interface CareersSectionProps {
@@ -32,7 +33,8 @@ function CareerDetailBody({
   entry: CareerEntry;
   index: number;
 }): React.JSX.Element {
-  const { locale, t } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("portfolio");
   const indexLabel = String(index).padStart(2, "0");
 
   return (
@@ -155,7 +157,8 @@ function CareerDetailBody({
 }
 
 export function CareersSection({ careers }: CareersSectionProps): React.JSX.Element {
-  const { locale, t } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("portfolio");
   const defaultSlug = careers[0]?.slug ?? "";
   const [mobileOpenSlug, setMobileOpenSlug] = useState<string>(defaultSlug);
   const maxMonths = Math.max(...careers.map((entry) => entry.durationMonths), 1);

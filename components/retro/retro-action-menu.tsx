@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Menu } from "@base-ui/react/menu";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";

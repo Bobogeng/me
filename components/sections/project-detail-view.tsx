@@ -1,11 +1,10 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
 import {
   RetroArrowDownRight,
   RetroArrowUpRight,
   RetroCodeIcon,
 } from "@/components/icons/retro-ui-icons";
-import { BiText, T } from "@/components/i18n/locale-provider";
 import { AdjacentProjectsNav } from "@/components/retro/adjacent-projects-nav";
 import { ArchitectureDiagram } from "@/components/retro/architecture-diagram";
 import { DitherBackdrop } from "@/components/retro/dither-backdrop";
@@ -18,8 +17,10 @@ import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
 import { FooterSection } from "@/components/sections/footer-section";
+import { Link } from "@/i18n/navigation";
 import { hasArchitectureBlueprint } from "@/lib/content/architecture-blueprints";
 import type { PortfolioProject, SiteProfile } from "@/lib/content/schema";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { cn } from "@/lib/utils";
 
 interface ProjectDetailViewProps {
@@ -61,14 +62,15 @@ function DossierRow({
   );
 }
 
-export function ProjectDetailView({
+export async function ProjectDetailView({
   project,
   previous,
   next,
   index,
   total,
   profile,
-}: ProjectDetailViewProps): React.JSX.Element {
+}: ProjectDetailViewProps): Promise<React.JSX.Element> {
+  const [locale, t] = await Promise.all([getLocale(), getTranslations("portfolio.projectDetail")]);
   const moduleCode = `MOD-${String(index).padStart(2, "0")}`;
   const overviewParagraphs =
     project.overview && project.overview.length > 0 ? project.overview : [project.summary];
@@ -103,9 +105,7 @@ export function ProjectDetailView({
             <span aria-hidden="true" className="text-accent-orange">
               ←
             </span>
-            <span>
-              <T k="projectDetail.backProjects" />
-            </span>
+            <span>{t("backProjects")}</span>
           </Link>
 
           <span className="text-muted-foreground hidden text-[11px] tracking-[0.06em] uppercase tabular-nums md:inline">
@@ -159,7 +159,7 @@ export function ProjectDetailView({
                 style={{ "--he-delay": "225ms", "--he-dur": "500ms" } as CSSProperties}
                 className="hero-enter-drop text-text-secondary mt-4 max-w-xl text-[15px] leading-7 sm:text-base"
               >
-                <BiText en={project.summary} id={project.summaryId} />
+                {pickLocaleText(locale, project.summary, project.summaryId)}
               </p>
 
               <div
@@ -167,13 +167,7 @@ export function ProjectDetailView({
                 className="hero-enter-drop mt-7 flex flex-wrap items-center gap-3.5"
               >
                 <RetroButton href="#screens" variant="primary" size="md">
-                  <span>
-                    {hasRealScreens ? (
-                      <T k="projectDetail.inspectScreens" />
-                    ) : (
-                      <T k="projectDetail.viewScreenSlots" />
-                    )}
-                  </span>
+                  <span>{hasRealScreens ? t("inspectScreens") : t("viewScreenSlots")}</span>
                   <RetroArrowDownRight className="size-4" />
                 </RetroButton>
 
@@ -193,9 +187,7 @@ export function ProjectDetailView({
                 ))}
 
                 <RetroButton href="#contact" variant="secondary" size="md">
-                  <span>
-                    <T k="projectDetail.discussProject" />
-                  </span>
+                  <span>{t("discussProject")}</span>
                 </RetroButton>
               </div>
             </div>
@@ -238,9 +230,7 @@ export function ProjectDetailView({
           >
             <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
               <dt className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.06em] uppercase">
-                <span>
-                  <T k="projectDetail.factCategory" />
-                </span>
+                <span>{t("factCategory")}</span>
                 <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
               </dt>
               <dd className="text-foreground font-mono text-sm font-medium">{project.category}</dd>
@@ -248,9 +238,7 @@ export function ProjectDetailView({
 
             <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
               <dt className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.06em] uppercase">
-                <span>
-                  <T k="projectDetail.factRole" />
-                </span>
+                <span>{t("factRole")}</span>
                 <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
               </dt>
               <dd className="text-foreground font-mono text-xs leading-5 font-medium sm:text-[13px]">
@@ -260,9 +248,7 @@ export function ProjectDetailView({
 
             <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
               <dt className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.06em] uppercase">
-                <span>
-                  <T k="projectDetail.factScope" />
-                </span>
+                <span>{t("factScope")}</span>
                 <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
               </dt>
               <dd className="text-foreground font-mono text-xs leading-5 font-medium sm:text-[13px]">
@@ -272,9 +258,7 @@ export function ProjectDetailView({
 
             <div className="flex flex-col justify-between gap-2 px-5 py-4 sm:px-6">
               <dt className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.06em] uppercase">
-                <span>
-                  <T k="projectDetail.factRelease" />
-                </span>
+                <span>{t("factRelease")}</span>
                 <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
               </dt>
               <dd className="text-foreground font-mono text-sm font-medium tabular-nums">
@@ -304,11 +288,11 @@ export function ProjectDetailView({
         >
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
-              <span className="text-accent-orange">01</span> / <T k="projectDetail.visualDeck" /> ·{" "}
+              <span className="text-accent-orange">01</span> / {t("visualDeck")} ·{" "}
               {hasRealScreens ? "SCREEN CAPTURE" : "SCREEN PLACEHOLDERS (16:9)"}
             </p>
             <h2 className="font-display text-foreground mt-2 text-2xl font-semibold tracking-[-0.015em] sm:text-3xl">
-              <T k="projectDetail.screensHeading" />
+              {t("screensHeading")}
             </h2>
           </div>
 
@@ -345,10 +329,10 @@ export function ProjectDetailView({
         >
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
-              <span className="text-accent-orange">02</span> / <T k="projectDetail.caseBrief" />
+              <span className="text-accent-orange">02</span> / {t("caseBrief")}
             </p>
             <h2 className="font-display text-foreground mt-2 text-2xl font-semibold tracking-[-0.015em] sm:text-3xl">
-              <T k="projectDetail.overviewHeading" />
+              {t("overviewHeading")}
             </h2>
           </div>
           <span className="text-muted-foreground font-mono text-[11px] uppercase tabular-nums">
@@ -366,7 +350,7 @@ export function ProjectDetailView({
             <div className="space-y-4">
               <ScrollReveal variant="signal-drop" delay={210}>
                 <h3 className="text-muted-foreground font-mono text-xs tracking-[0.08em] uppercase">
-                  <T k="projectDetail.aboutBuild" />
+                  {t("aboutBuild")}
                 </h3>
               </ScrollReveal>
               {overviewParagraphs.map((paragraph, idx) => (
@@ -379,7 +363,7 @@ export function ProjectDetailView({
                         : "text-text-secondary text-[15px]"
                     )}
                   >
-                    {idx === 0 ? <BiText en={paragraph} id={project.summaryId} /> : paragraph}
+                    {idx === 0 ? pickLocaleText(locale, paragraph, project.summaryId) : paragraph}
                   </p>
                 </ScrollReveal>
               ))}
@@ -392,9 +376,7 @@ export function ProjectDetailView({
                   headerLeft={
                     <>
                       <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                      <span>
-                        <T k="projectDetail.deliveryOutcomes" />
-                      </span>
+                      <span>{t("deliveryOutcomes")}</span>
                     </>
                   }
                   headerRight={
@@ -444,9 +426,7 @@ export function ProjectDetailView({
               headerLeft={
                 <>
                   <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                  <span>
-                    <T k="projectDetail.systemDossier" />
-                  </span>
+                  <span>{t("systemDossier")}</span>
                 </>
               }
               headerRight={
@@ -456,11 +436,11 @@ export function ProjectDetailView({
               }
             >
               <dl className="divide-border divide-y">
-                <DossierRow label={<T k="projectDetail.rowRole" />}>{roleLabel}</DossierRow>
-                <DossierRow label={<T k="projectDetail.rowScope" />}>{scopeLabel}</DossierRow>
+                <DossierRow label={t("rowRole")}>{roleLabel}</DossierRow>
+                <DossierRow label={t("rowScope")}>{scopeLabel}</DossierRow>
 
                 {project.credits.length > 0 && (
-                  <DossierRow label={<T k="projectDetail.rowCredits" />}>
+                  <DossierRow label={t("rowCredits")}>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       {project.credits.map((credit) => (
                         <div
@@ -478,7 +458,7 @@ export function ProjectDetailView({
                 )}
 
                 {project.highlights && project.highlights.length > 0 && (
-                  <DossierRow label={<T k="projectDetail.rowDeliverables" />}>
+                  <DossierRow label={t("rowDeliverables")}>
                     <ul className="space-y-4">
                       {project.highlights.map((item, idx) => (
                         <li key={item.title} className="flex items-start gap-3">
@@ -498,7 +478,7 @@ export function ProjectDetailView({
                 )}
 
                 {project.architectureStack && project.architectureStack.length > 0 && (
-                  <DossierRow label={<T k="projectDetail.rowArchitecture" />}>
+                  <DossierRow label={t("rowArchitecture")}>
                     <div className="border-border divide-border bg-surface-deep/60 divide-y border">
                       {project.architectureStack.map((item) => (
                         <div
@@ -547,17 +527,15 @@ export function ProjectDetailView({
         >
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
-              <span className="text-accent-orange">03</span> / <T k="projectDetail.archiveNav" />
+              <span className="text-accent-orange">03</span> / {t("archiveNav")}
             </p>
             <h2 className="font-display text-foreground mt-2 text-2xl font-semibold tracking-[-0.015em] sm:text-3xl">
-              <T k="projectDetail.nextPrevHeading" />
+              {t("nextPrevHeading")}
             </h2>
           </div>
 
           <RetroButton href="/#projects" variant="secondary" size="md">
-            <span>
-              <T k="projectDetail.allProjects" />
-            </span>
+            <span>{t("allProjects")}</span>
             <RetroArrowUpRight className="size-4" />
           </RetroButton>
           <span

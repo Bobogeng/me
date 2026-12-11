@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
+import { getLocale, getTranslations } from "next-intl/server";
 import GhostIcon from "@/components/icons/ghost";
 import { RetroArrowDownRight } from "@/components/icons/retro-ui-icons";
 import { TechIcon } from "@/components/icons/tech-icons";
-import { BiText, T } from "@/components/i18n/locale-provider";
 import { CvDownloadButton } from "@/components/retro/cv-download-button";
 import { DitherBackdrop } from "@/components/retro/dither-backdrop";
 import {
@@ -18,6 +18,7 @@ import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { HeroSocials } from "@/components/sections/hero-socials";
 import type { SiteProfile } from "@/lib/content/schema";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 
 interface HeroSectionProps {
   profile: SiteProfile;
@@ -25,7 +26,8 @@ interface HeroSectionProps {
 
 const CORE_PILLARS = ["NEXT.JS", "LARAVEL", "FLUTTER", "ODOO 19", "TAURI"] as const;
 
-export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
+export async function HeroSection({ profile }: HeroSectionProps): Promise<React.JSX.Element> {
+  const [locale, t] = await Promise.all([getLocale(), getTranslations("portfolio.hero")]);
   return (
     <SectionFrame
       id="top"
@@ -43,7 +45,7 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
         <div className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0 rounded-full" />
           <span className="text-foreground font-mono text-xs">
-            <BiText en={profile.availabilityLabel} id={profile.availabilityLabelId} />
+            {pickLocaleText(locale, profile.availabilityLabel, profile.availabilityLabelId)}
           </span>
         </div>
 
@@ -107,15 +109,14 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
               style={{ "--he-delay": "220ms", "--he-dur": "520ms" } as CSSProperties}
               className="hero-enter-drop text-foreground mt-4 max-w-2xl text-lg leading-snug font-medium tracking-[-0.015em] sm:text-[1.35rem]"
             >
-              <T k="hero.valueLeft" /> <span className="text-accent-orange">{"//"}</span>{" "}
-              <T k="hero.valueRight" />
+              {t("valueLeft")} <span className="text-accent-orange">{"//"}</span> {t("valueRight")}
             </p>
 
             <p
               style={{ "--he-delay": "285ms", "--he-dur": "520ms" } as CSSProperties}
               className="hero-enter-drop text-text-secondary mt-2.5 max-w-xl text-sm leading-relaxed sm:text-[15px] sm:leading-6"
             >
-              <BiText en={profile.tagline} id={profile.taglineId} />
+              {pickLocaleText(locale, profile.tagline, profile.taglineId)}
             </p>
 
             {/* Primary CTA Cluster + Core Stack Spec Readout */}
@@ -124,18 +125,14 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
               className="hero-enter-drop mt-7 flex flex-wrap items-center gap-3.5"
             >
               <RetroButton href="#projects" variant="primary" size="lg">
-                <span>
-                  <T k="hero.viewProjects" />
-                </span>
+                <span>{t("viewProjects")}</span>
                 <RetroArrowDownRight className="size-4" />
               </RetroButton>
 
               <CvDownloadButton labelKey="hero.downloadCv" variant="secondary" size="lg" />
 
               <RetroButton href="#contact" variant="secondary" size="lg">
-                <span>
-                  <T k="hero.getInTouch" />
-                </span>
+                <span>{t("getInTouch")}</span>
               </RetroButton>
             </div>
 
@@ -240,10 +237,10 @@ export function HeroSection({ profile }: HeroSectionProps): React.JSX.Element {
                   ) : null}
                 </p>
                 <p className="text-foreground mt-2 text-xs font-medium sm:text-sm">
-                  <BiText en={stat.label} id={stat.labelId} />
+                  {pickLocaleText(locale, stat.label, stat.labelId)}
                 </p>
                 <p className="text-text-secondary mt-0.5 font-mono text-[11px]">
-                  <BiText en={stat.detail} id={stat.detailId} />
+                  {pickLocaleText(locale, stat.detail, stat.detailId)}
                 </p>
               </div>
             </li>

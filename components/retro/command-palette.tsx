@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import {
   RetroArrowUpRight,
   RetroCheckIcon,
@@ -13,7 +13,7 @@ import {
   RetroSendIcon,
   RetroShieldIcon,
 } from "@/components/icons/retro-ui-icons";
-import { useLocale } from "@/components/i18n/locale-provider";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { getCvDownloadProps } from "@/lib/cv";
 import {
   OPEN_COMMAND_PALETTE_EVENT,
@@ -83,7 +83,8 @@ export function CommandPalette({
 }: CommandPaletteProps): React.JSX.Element | null {
   const router = useRouter();
   const pathname = usePathname();
-  const { locale, t } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("common");
   const [open, setOpen] = useState(initialOpen);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);

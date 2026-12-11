@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { RotateCcw, Search, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight, RetroCodeIcon } from "@/components/icons/retro-ui-icons";
-import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
@@ -15,6 +13,7 @@ import { RetroTabList, type RetroTabItem } from "@/components/retro/retro-tabs";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import {
   PROJECT_CATEGORIES,
   type ConfidentialProject,
@@ -22,6 +21,7 @@ import {
   type ProjectCategory,
 } from "@/lib/content/schema";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import type { TableQueryDefaults } from "@/lib/table/query-state";
 import { cn } from "@/lib/utils";
 
@@ -496,7 +496,8 @@ export function ProjectsSection({
 }: ProjectsSectionProps): React.JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
-  const { locale, t } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("portfolio");
   const table = useUrlTableState(PROJECTS_URL_DEFAULTS, { preserveHash: true });
   const [showAll, setShowAll] = useState(false);
   const [clickedState, setClickedState] = useState<{ fromPath: string; slug: string } | null>(null);

@@ -2,16 +2,15 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import GhostIcon from "@/components/icons/ghost";
 import { RetroMenuWarpIcon } from "@/components/icons/retro-menu-warp-icon";
 import { RetroSearchIcon } from "@/components/icons/retro-ui-icons";
-import { LocaleToggle, useLocale } from "@/components/i18n/locale-provider";
+import { LocaleToggle } from "@/components/i18n/locale-toggle";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Link, usePathname } from "@/i18n/navigation";
 import { dispatchOpenCommandPalette } from "@/lib/events";
-import type { TranslationKey } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
 
 const LazyNavMenuContent = dynamic(
@@ -19,23 +18,25 @@ const LazyNavMenuContent = dynamic(
   { ssr: false }
 );
 
+type NavSectionKey = "about" | "projects" | "careers" | "contact" | "notes";
+
 const SECTION_LINKS: ReadonlyArray<{
   index: string;
-  labelKey: TranslationKey;
+  labelKey: NavSectionKey;
   href: string;
   id: string;
   scrollSpy?: boolean;
 }> = [
-  { index: "01", labelKey: "nav.about", href: "/#about", id: "about", scrollSpy: true },
-  { index: "02", labelKey: "nav.projects", href: "/#projects", id: "projects", scrollSpy: true },
-  { index: "03", labelKey: "nav.careers", href: "/#careers", id: "careers", scrollSpy: true },
-  { index: "04", labelKey: "nav.contact", href: "/#contact", id: "contact", scrollSpy: true },
-  { index: "05", labelKey: "nav.notes", href: "/notes", id: "notes" },
+  { index: "01", labelKey: "about", href: "/#about", id: "about", scrollSpy: true },
+  { index: "02", labelKey: "projects", href: "/#projects", id: "projects", scrollSpy: true },
+  { index: "03", labelKey: "careers", href: "/#careers", id: "careers", scrollSpy: true },
+  { index: "04", labelKey: "contact", href: "/#contact", id: "contact", scrollSpy: true },
+  { index: "05", labelKey: "notes", href: "/notes", id: "notes" },
 ];
 
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
-  const { t } = useLocale();
+  const t = useTranslations("common.nav");
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [openSession, setOpenSession] = useState(0);
@@ -172,7 +173,7 @@ export function Navbar(): React.JSX.Element {
             className="border-border-strong bg-card text-text-secondary hover:border-accent-orange/65 hover:text-foreground focus-visible:ring-accent-orange inline-flex h-9 cursor-pointer items-center gap-2 border px-2.5 font-mono text-[11px] transition-colors duration-150 outline-none focus-visible:ring-2"
           >
             <RetroSearchIcon className="size-3.5 shrink-0" />
-            <span className="hidden xl:inline">{t("nav.search")}</span>
+            <span className="hidden xl:inline">{t("search")}</span>
             <kbd
               aria-hidden="true"
               className="border-border bg-surface-deep text-muted-foreground hidden border px-1 py-0.5 text-[10px] leading-none sm:inline"
@@ -183,7 +184,7 @@ export function Navbar(): React.JSX.Element {
 
           <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetTrigger
-              aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
+              aria-label={open ? t("closeMenu") : t("openMenu")}
               render={
                 <LiquidButton
                   icon
@@ -192,7 +193,7 @@ export function Navbar(): React.JSX.Element {
                 />
               }
             >
-              <span className="sr-only">{open ? t("nav.closeMenu") : t("nav.openMenu")}</span>
+              <span className="sr-only">{open ? t("closeMenu") : t("openMenu")}</span>
               <RetroMenuWarpIcon open={open} className="size-4.5" />
             </SheetTrigger>
 

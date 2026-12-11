@@ -321,39 +321,33 @@ export default async function ResumePage({
             </div>
 
             <ol className="divide-border divide-y print:space-y-3 print:divide-y-0">
-              {careers.map((entry) => {
-                const highlights =
-                  locale === "id" && entry.highlightsId && entry.highlightsId.length > 0
-                    ? entry.highlightsId
-                    : entry.highlights;
-                return (
-                  <li key={entry.id} className="resume-entry py-6 first:pt-0 last:pb-0 print:py-0">
-                    <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
-                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                        <h3 className="text-foreground text-base font-semibold tracking-[-0.01em] print:text-[9.4pt]">
-                          {entry.role}
-                        </h3>
-                        <span className="text-text-secondary text-sm print:text-[8.5pt]">
-                          {entry.company} · {entry.location}
-                        </span>
-                        <span className="border-border bg-surface-deep text-muted-foreground border px-1.5 py-0.5 font-mono text-[10px] uppercase print:border-0 print:bg-transparent print:p-0 print:text-[8pt] print:normal-case">
-                          ({entry.employmentType})
-                        </span>
-                      </div>
-
-                      <span className="text-accent-orange shrink-0 font-mono text-xs tabular-nums print:text-[8pt]">
-                        {entry.period}
+              {careers.map((entry) => (
+                <li key={entry.id} className="resume-entry py-6 first:pt-0 last:pb-0 print:py-0">
+                  <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                      <h3 className="text-foreground text-base font-semibold tracking-[-0.01em] print:text-[9.4pt]">
+                        {entry.role}
+                      </h3>
+                      <span className="text-text-secondary text-sm print:text-[8.5pt]">
+                        {entry.company} · {entry.location}
+                      </span>
+                      <span className="border-border bg-surface-deep text-muted-foreground border px-1.5 py-0.5 font-mono text-[10px] uppercase print:border-0 print:bg-transparent print:p-0 print:text-[8pt] print:normal-case">
+                        ({entry.employmentType})
                       </span>
                     </div>
 
-                    <ul className="text-text-secondary marker:text-accent-orange mt-3 list-disc space-y-1.5 pl-4 text-sm leading-6 print:mt-1 print:space-y-0.5 print:text-[8.4pt] print:leading-snug">
-                      {highlights.map((item, idx) => (
-                        <li key={idx}>{renderHighlightText(item)}</li>
-                      ))}
-                    </ul>
-                  </li>
-                );
-              })}
+                    <span className="text-accent-orange shrink-0 font-mono text-xs tabular-nums print:text-[8pt]">
+                      {entry.period}
+                    </span>
+                  </div>
+
+                  <ul className="text-text-secondary marker:text-accent-orange mt-3 list-disc space-y-1.5 pl-4 text-sm leading-6 print:mt-1 print:space-y-0.5 print:text-[8.4pt] print:leading-snug">
+                    {entry.highlights.map((item, idx) => (
+                      <li key={idx}>{renderHighlightText(item)}</li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
             </ol>
           </section>
 

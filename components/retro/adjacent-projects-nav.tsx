@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link, { useLinkStatus } from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useLinkStatus } from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
-import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { PortfolioProject } from "@/lib/content/schema";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { cn } from "@/lib/utils";
 
 interface AdjacentProjectsNavProps {
@@ -27,7 +28,8 @@ function AdjacentCardInner({
   otherPending: boolean;
 }): React.JSX.Element {
   const { pending } = useLinkStatus();
-  const { locale, t } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("portfolio");
   const isLoading = pending || optimisticPending;
 
   return (
@@ -119,7 +121,7 @@ export function AdjacentProjectsNav({
 }: AdjacentProjectsNavProps): React.JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
-  const { t } = useLocale();
+  const t = useTranslations("portfolio");
   const [clickedState, setClickedState] = useState<{ fromPath: string; slug: string } | null>(null);
 
   const activeClickedSlug =

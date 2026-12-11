@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
+import { useLocale } from "next-intl";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { getArchitectureBlueprint } from "@/lib/content/architecture-blueprints";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { cn } from "@/lib/utils";
 
 const TIERS = ["EDGE / CLIENT", "CORE ENGINE", "DATA / INFRA"] as const;
 
 export function ArchitectureDiagram({ slug }: { slug: string }): React.JSX.Element | null {
-  const { locale } = useLocale();
+  const locale = useLocale();
   const blueprint = getArchitectureBlueprint(slug);
   const [selectedId, setSelectedId] = useState<string>(blueprint?.nodes[0]?.id ?? "");
 

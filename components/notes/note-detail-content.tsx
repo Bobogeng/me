@@ -1,16 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
-import { pickLocaleText, T, useLocale } from "@/components/i18n/locale-provider";
 import { NoteCtaButton } from "@/components/notes/note-cta-button";
 import { NoteShareBar, NoteTableOfContents } from "@/components/notes/note-reading-chrome";
 import { ArchitectureDiagram } from "@/components/retro/architecture-diagram";
 import { extractMarkdownHeadings, MarkdownArticle } from "@/components/retro/markdown-article";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
+import { Link } from "@/i18n/navigation";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 
 export function NoteDetailContent({
   note,
@@ -27,7 +28,8 @@ export function NoteDetailContent({
   location: string;
   hasDiagram: boolean;
 }): React.JSX.Element {
-  const { locale } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("notes");
 
   const activeTitle = pickLocaleText(locale, note.title, note.titleId);
   const activeExcerpt = pickLocaleText(locale, note.excerpt, note.excerptId);
@@ -61,7 +63,7 @@ export function NoteDetailContent({
             <span aria-hidden="true" className="text-accent-orange">
               ←
             </span>
-            <T k="notes.backNotes" />
+            <span>{t("backNotes")}</span>
           </Link>
           <span className="text-muted-foreground text-[11px] uppercase tabular-nums">
             {note.category} · {note.readingMinutes} {locale === "id" ? "MENIT BACA" : "MIN READ"}
@@ -78,7 +80,7 @@ export function NoteDetailContent({
               |
             </span>
             <span className="text-text-secondary">
-              {note.readingMinutes} <T k="notes.minRead" />
+              {note.readingMinutes} {t("minRead")}
             </span>
           </div>
 
@@ -136,12 +138,8 @@ export function NoteDetailContent({
             >
               <div className="flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
                 <div className="space-y-1.5">
-                  <h2 className="text-foreground text-base font-semibold">
-                    <T k="notes.ctaTitle" />
-                  </h2>
-                  <p className="text-text-secondary text-sm leading-6">
-                    <T k="notes.ctaBody" />
-                  </p>
+                  <h2 className="text-foreground text-base font-semibold">{t("ctaTitle")}</h2>
+                  <p className="text-text-secondary text-sm leading-6">{t("ctaBody")}</p>
                 </div>
                 <div className="shrink-0">
                   <NoteCtaButton subject={activeTitle} />
@@ -160,7 +158,7 @@ export function NoteDetailContent({
         >
           <p className="text-foreground inline-flex items-center gap-2 font-mono text-xs uppercase">
             <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-            <T k="notes.moreNotes" />
+            <span>{t("moreNotes")}</span>
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -179,7 +177,7 @@ export function NoteDetailContent({
                   </h3>
                 </div>
                 <span className="text-muted-foreground inline-flex items-center gap-1.5 font-mono text-xs">
-                  <T k="notes.readArticle" />
+                  <span>{t("readArticle")}</span>
                   <RetroArrowUpRight className="text-accent-orange size-3.5" />
                 </span>
               </Link>

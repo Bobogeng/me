@@ -2,8 +2,7 @@
 
 import { useState, useCallback, useEffect, useId, type ReactNode } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import {
   RetroArrowUpRight,
   RetroGitHubIcon,

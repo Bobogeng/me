@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import GhostIcon from "@/components/icons/ghost";
 import {
   RetroArrowUpRight,
@@ -14,15 +14,16 @@ import {
   RetroSendIcon,
   RetroYouTubeIcon,
 } from "@/components/icons/retro-ui-icons";
-import { pickLocaleText, useLocale } from "@/components/i18n/locale-provider";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { RollingText } from "@/components/ui/rolling-text";
+import { Link } from "@/i18n/navigation";
 import type { SiteProfile, SocialPlatform } from "@/lib/content/schema";
 import { getCvDownloadProps } from "@/lib/cv";
 import { dispatchOpenInquiry } from "@/lib/events";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { cn } from "@/lib/utils";
 
 interface FooterSectionProps {
@@ -45,7 +46,8 @@ function ContactIcon({ platform }: { platform: SocialPlatform }): React.JSX.Elem
 }
 
 export function FooterSection({ profile }: FooterSectionProps): React.JSX.Element {
-  const { locale, t } = useLocale();
+  const locale = useLocale();
+  const t = useTranslations("common");
   const cvDownload = getCvDownloadProps(locale);
   const [copied, setCopied] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);

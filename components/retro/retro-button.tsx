@@ -8,7 +8,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 type RetroButtonVariant = "primary" | "secondary";
@@ -355,6 +355,8 @@ export function RetroButton(props: RetroButtonProps): React.JSX.Element {
       href.startsWith("/") &&
       !href.startsWith("/api/") &&
       !href.endsWith(".pdf") &&
+      !href.endsWith(".xml") &&
+      !href.endsWith(".txt") &&
       anchorRest.download === undefined;
 
     if (isInternalRoute) {

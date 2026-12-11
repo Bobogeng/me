@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useLocale } from "@/components/i18n/locale-provider";
+import { useTranslations } from "next-intl";
 import type { MarkdownHeading } from "@/components/retro/markdown-article";
 import { cn } from "@/lib/utils";
 
@@ -64,7 +64,7 @@ export function NoteTableOfContents({
 }: {
   headings: MarkdownHeading[];
 }): React.JSX.Element | null {
-  const { t } = useLocale();
+  const t = useTranslations("notes");
   const [activeId, setActiveId] = useState<string>(headings[0]?.id ?? "");
 
   useEffect(() => {
@@ -95,7 +95,7 @@ export function NoteTableOfContents({
 
   return (
     <nav
-      aria-label={t("notes.toc")}
+      aria-label={t("toc")}
       data-testid="note-toc"
       className="border-border-strong bg-surface-deep mb-10 border"
     >
@@ -103,7 +103,7 @@ export function NoteTableOfContents({
         <span className="text-foreground inline-flex items-center gap-2">
           <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
           <span>
-            INDEX {"//"} {t("notes.toc")}
+            INDEX {"//"} {t("toc")}
           </span>
         </span>
         <span className="text-muted-foreground tabular-nums">
@@ -142,7 +142,7 @@ export function NoteTableOfContents({
  * Share & RSS action row rendered in the article header.
  */
 export function NoteShareBar({ canonicalUrl }: { canonicalUrl: string }): React.JSX.Element {
-  const { t } = useLocale();
+  const t = useTranslations("notes");
   const [copied, setCopied] = useState(false);
 
   const handleCopyLink = async (): Promise<void> => {
@@ -187,7 +187,7 @@ export function NoteShareBar({ canonicalUrl }: { canonicalUrl: string }): React.
           aria-hidden="true"
           className={cn("size-1.5 shrink-0", copied ? "bg-accent-green" : "bg-accent-orange")}
         />
-        <span>{copied ? t("notes.linkCopied") : t("notes.copyLink")}</span>
+        <span>{copied ? t("linkCopied") : t("copyLink")}</span>
       </button>
 
       <a
@@ -197,7 +197,7 @@ export function NoteShareBar({ canonicalUrl }: { canonicalUrl: string }): React.
         <span aria-hidden="true" className="text-accent-orange">
           ◈
         </span>
-        <span>{t("notes.rssFeed")}</span>
+        <span>{t("rssFeed")}</span>
       </a>
     </div>
   );
