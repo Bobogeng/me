@@ -149,6 +149,16 @@ class CdpClient {
     await sleep(600);
   }
 
+  async waitForCondition(expression, timeoutMs = 6000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const ok = await this.eval(`Boolean(${expression})`);
+      if (ok) return;
+      await sleep(100);
+    }
+    throw new Error(`Timed out waiting for condition: ${expression}`);
+  }
+
   async waitForSelector(selector, timeoutMs = 5000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
@@ -215,21 +225,67 @@ class CdpClient {
 async function runHttpChecks() {
   console.log(`==> [HTTP] Verifying core endpoints on ${BASE_URL}`);
 
-  const home = await fetch(`${BASE_URL}/`);
+  const enHeaders = { "Accept-Language": "en-US,en;q=0.9" };
+
+  const home = await fetch(`${BASE_URL}/`, { headers: enHeaders });
   assert.equal(home.status, 200, "GET / must return 200");
   const homeHtml = await home.text();
+  assert.match(homeHtml, /<html[^>]+lang="en"/i, "GET / must SSR <html lang=\"en\">");
   assert.match(homeHtml, /Bobogeng/i);
+  assert.match(homeHtml, /hrefLang="id"|hreflang="id"/i, "GET / must expose hreflang=id alternate");
+  assert.match(
+    homeHtml,
+    /hrefLang="x-default"|hreflang="x-default"/i,
+    "GET / must expose hreflang=x-default alternate"
+  );
 
-  const notes = await fetch(`${BASE_URL}/notes`);
+  // Verify SSR Indonesian route at /id without client hydration flash
+  const homeId = await fetch(`${BASE_URL}/id`, { headers: enHeaders });
+  assert.equal(homeId.status, 200, "GET /id must return 200");
+  const homeIdHtml = await homeId.text();
+  assert.match(homeIdHtml, /<html[^>]+lang="id"/i, "GET /id must SSR <html lang=\"id\">");
+  assert.match(homeIdHtml, /Perangkat Lunak End-to-End/i, "GET /id must SSR Indonesian copy");
+  assert.match(homeIdHtml, /hrefLang="en"|hreflang="en"/i, "GET /id must expose hreflang=en alternate");
+
+  // Verify proxy.ts Accept-Language negotiation for new Indonesian visitors on /
+  const negotiated = await fetch(`${BASE_URL}/`, {
+    headers: { "Accept-Language": "id-ID,id;q=0.9,en;q=0.5" },
+    redirect: "manual",
+  });
+  assert.ok(
+    negotiated.status === 307 || negotiated.status === 302,
+    `GET / with Accept-Language: id must redirect to /id (got ${negotiated.status})`
+  );
+  assert.match(
+    negotiated.headers.get("location") || "",
+    /\/id(?:$|\?)/,
+    "Accept-Language: id redirect must target /id"
+  );
+
+  const notes = await fetch(`${BASE_URL}/notes`, { headers: enHeaders });
   assert.equal(notes.status, 200, "GET /notes must return 200");
   const notesHtml = await notes.text();
   assert.match(notesHtml, /\/rss\.xml/, "/notes should link to /rss.xml");
 
-  const noteDetail = await fetch(`${BASE_URL}/notes/odoo-19-multi-branch-automotive-erp`);
+  const noteDetail = await fetch(`${BASE_URL}/notes/odoo-19-multi-branch-automotive-erp`, {
+    headers: enHeaders,
+  });
   assert.equal(noteDetail.status, 200, "GET /notes/[slug] must return 200");
 
-  const resume = await fetch(`${BASE_URL}/resume`);
+  const noteDetailId = await fetch(`${BASE_URL}/id/notes/odoo-19-multi-branch-automotive-erp`, {
+    headers: enHeaders,
+  });
+  assert.equal(noteDetailId.status, 200, "GET /id/notes/[slug] must return 200");
+  const noteDetailIdHtml = await noteDetailId.text();
+  assert.match(noteDetailIdHtml, /<html[^>]+lang="id"/i);
+  assert.match(noteDetailIdHtml, /Merancang 26\+ Modul Kustom Odoo 19/i);
+
+  const resume = await fetch(`${BASE_URL}/resume`, { headers: enHeaders });
   assert.equal(resume.status, 200, "GET /resume must return 200");
+
+  const resumeId = await fetch(`${BASE_URL}/id/resume`, { headers: enHeaders });
+  assert.equal(resumeId.status, 200, "GET /id/resume must return 200");
+  assert.match(await resumeId.text(), /Ringkasan Profesional/);
 
   const rss = await fetch(`${BASE_URL}/rss.xml`);
   assert.equal(rss.status, 200, "GET /rss.xml must return 200");
@@ -241,12 +297,18 @@ async function runHttpChecks() {
   assert.match(rssXml, /tauri-2-rust-multi-account-desktop-switcher/);
   assert.match(rssXml, /unity-6-urp-webgl-action-roguelike-optimization/);
 
-  const uses = await fetch(`${BASE_URL}/uses`);
+  const sitemapRes = await fetch(`${BASE_URL}/sitemap.xml`);
+  assert.equal(sitemapRes.status, 200, "GET /sitemap.xml must return 200");
+  const sitemapXml = await sitemapRes.text();
+  assert.match(sitemapXml, /hreflang="id"/i, "sitemap.xml must emit hreflang=id alternates");
+  assert.match(sitemapXml, /\/id\/notes\//, "sitemap.xml must include /id/notes/ alternates");
+
+  const uses = await fetch(`${BASE_URL}/uses`, { headers: enHeaders });
   assert.equal(uses.status, 200, "GET /uses must return 200");
   const usesHtml = await uses.text();
   assert.match(usesHtml, /Claude Switcher/);
 
-  const statusPage = await fetch(`${BASE_URL}/status`);
+  const statusPage = await fetch(`${BASE_URL}/status`, { headers: enHeaders });
   assert.equal(statusPage.status, 200, "GET /status must return 200");
 
   const statusApi = await fetch(`${BASE_URL}/api/status`);
@@ -274,9 +336,17 @@ async function runHttpChecks() {
     "/api/cv?lang=id must return valid PDF magic bytes"
   );
 
-  for (const ogPath of ["/uses/opengraph-image", "/status/opengraph-image"]) {
-    const ogRes = await fetch(`${BASE_URL}${ogPath}`);
-    assert.equal(ogRes.status, 200, `GET ${ogPath} must return 200`);
+  for (const ogPath of [
+    "/opengraph-image",
+    "/id/opengraph-image",
+    "/uses/opengraph-image",
+    "/status/opengraph-image",
+  ]) {
+    const ogRes = await fetch(`${BASE_URL}${ogPath}`, {
+      headers: { "Accept-Language": "id-ID,id;q=0.9" },
+      redirect: "manual",
+    });
+    assert.equal(ogRes.status, 200, `GET ${ogPath} must return 200 without locale redirect`);
     assert.match(ogRes.headers.get("content-type") || "", /image\/png/i);
     const ogBuf = new Uint8Array(await ogRes.arrayBuffer());
     assert.ok(ogBuf.length > 10000, `${ogPath} PNG size unexpectedly small: ${ogBuf.length}`);
@@ -308,7 +378,10 @@ async function runHttpChecks() {
     "/admin/revisions",
     "/admin/security",
   ]) {
-    const adminRes = await fetch(`${BASE_URL}${adminPath}`, { redirect: "manual" });
+    const adminRes = await fetch(`${BASE_URL}${adminPath}`, {
+      headers: enHeaders,
+      redirect: "manual",
+    });
     assert.ok(
       adminRes.status === 307 || adminRes.status === 302 || adminRes.status === 303,
       `Unauthenticated GET ${adminPath} must redirect to /admin/login (got ${adminRes.status})`
@@ -320,7 +393,41 @@ async function runHttpChecks() {
     );
   }
 
-  console.log("    ✓ All HTTP routes, EN/ID CV PDF, OG PNG, status API & multi-route /admin auth guards passed.");
+  for (const idAdminPath of ["/id/admin", "/id/admin/projects", "/id/admin/revisions"]) {
+    const idAdminRes = await fetch(`${BASE_URL}${idAdminPath}`, {
+      headers: enHeaders,
+      redirect: "manual",
+    });
+    assert.ok(
+      idAdminRes.status === 307 || idAdminRes.status === 302 || idAdminRes.status === 303,
+      `Unauthenticated GET ${idAdminPath} must redirect to /id/admin/login (got ${idAdminRes.status})`
+    );
+    assert.match(
+      idAdminRes.headers.get("location") || "",
+      /\/id\/admin\/login/,
+      `Unauthenticated ${idAdminPath} redirect location must target /id/admin/login`
+    );
+  }
+
+  const adminLoginId = await fetch(`${BASE_URL}/id/admin/login`, { headers: enHeaders });
+  assert.equal(adminLoginId.status, 200, "GET /id/admin/login must return 200");
+  assert.equal(
+    (adminLoginId.headers.get("x-frame-options") || "").toUpperCase(),
+    "DENY",
+    "/id/admin/login must set X-Frame-Options: DENY"
+  );
+  assert.match(
+    adminLoginId.headers.get("cache-control") || "",
+    /no-store/i,
+    "/id/admin/login must set Cache-Control: no-store"
+  );
+  const adminLoginIdHtml = await adminLoginId.text();
+  assert.match(adminLoginIdHtml, /<html[^>]+lang="id"/i);
+  assert.match(adminLoginIdHtml, /Akses Konsol Admin/i);
+
+  console.log(
+    "    ✓ All HTTP routes, SSR EN/ID, Accept-Language negotiation, hreflang, sitemap, OG PNG & /admin + /id/admin guards passed."
+  );
 }
 
 async function runBrowserChecks() {
@@ -343,6 +450,7 @@ async function runBrowserChecks() {
       "--disable-extensions",
       "--no-first-run",
       "--no-default-browser-check",
+      "--lang=en-US",
       "about:blank",
     ],
     { stdio: "ignore" }
@@ -388,34 +496,50 @@ async function runBrowserChecks() {
     assert.equal(desktopState.nativeCheckboxes, 0, "Zero native checkboxes allowed");
     assert.match(desktopState.bodyText, /End-to-End Software/);
 
-    // Switch to Bahasa Indonesia
+    // Switch to Bahasa Indonesia via LocaleToggle -> URL navigates to /id
     await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
+    await cdp.waitForCondition(
+      `document.documentElement.lang === "id" && window.location.pathname === "/id"`,
+      6000
+    );
     const idState = await cdp.eval(`(() => {
       const proj = document.getElementById("projects");
       if (proj) proj.scrollIntoView({ behavior: "instant" });
       return {
         lang: document.documentElement.lang,
+        pathname: window.location.pathname,
         bodyText: document.body.textContent || ""
       };
     })()`);
     assert.equal(idState.lang, "id", "Document lang must switch to 'id'");
+    assert.equal(idState.pathname, "/id", "URL pathname must update to /id");
     assert.match(idState.bodyText, /Perangkat Lunak End-to-End/);
     assert.match(idState.bodyText, /Saya membangun sistem web produksi/i);
     assert.match(idState.bodyText, /Lima tahun merilis aplikasi HRIS/i);
     assert.match(idState.bodyText, /Aplikasi employee self-service Flutter/i);
     assert.match(idState.bodyText, /Mendirikan dan memimpin studio rekayasa/i);
     console.log(
-      "    ✓ Bilingual EN <-> ID switch verified across Hero, About, Projects & Careers."
+      "    ✓ Bilingual EN <-> ID URL routing (/ <-> /id) verified across Hero, About, Projects & Careers."
     );
 
-    // Switch back to EN
+    // Switch back to EN -> URL returns to /
     await cdp.eval(`window.scrollTo(0, 0)`);
     await cdp.clickCenter('button[aria-label="Switch language to English"]');
+    await cdp.waitForCondition(
+      `document.documentElement.lang === "en" && window.location.pathname === "/"`,
+      6000
+    );
     const backLang = await cdp.eval(`document.documentElement.lang`);
     assert.equal(backLang, "en");
 
     // Verify Hero rolling numbers settled cleanly without staying stuck at 0
-    await sleep(600);
+    await cdp.waitForCondition(
+      `(() => {
+        const nodes = Array.from(document.querySelectorAll('#top [data-rolling-number="true"]'));
+        return nodes.length >= 4 && nodes.every((el) => el.getAttribute("data-rolling-state") === "settled");
+      })()`,
+      4000
+    );
     const rollingStats = await cdp.eval(`Array.from(
       document.querySelectorAll('#top [data-rolling-number="true"]')
     ).map((el) => ({
@@ -526,19 +650,31 @@ async function runBrowserChecks() {
       "Interactive architecture diagram must render on flagship note"
     );
 
-    // Switch Engineering Note to Bahasa Indonesia and verify translated heading & body
+    // Switch Engineering Note to Bahasa Indonesia -> navigates to /id/notes/[slug]
     await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
+    await cdp.waitForCondition(
+      `document.documentElement.lang === "id" && window.location.pathname.startsWith("/id/notes/")`,
+      6000
+    );
     const noteIdText = await cdp.eval(`document.body.textContent || ""`);
     assert.match(noteIdText, /Merancang 26\+ Modul Kustom Odoo 19/i);
     assert.match(noteIdText, /Mengapa Kustomisasi ERP Monolitik Rapuh/i);
     await cdp.clickCenter('button[aria-label="Switch language to English"]');
+    await cdp.waitForCondition(
+      `document.documentElement.lang === "en" && window.location.pathname.startsWith("/notes/")`,
+      6000
+    );
     console.log(
-      "    ✓ Engineering Notes TOC, bilingual EN/ID article switch, progress, copy buttons & diagram verified."
+      "    ✓ Engineering Notes TOC, bilingual /notes <-> /id/notes routing, progress, copy buttons & diagram verified."
     );
 
     // 4b. Project Detail Bilingual + Interactive Architecture Diagram + Resume Bilingual
     await cdp.navigate(`${BASE_URL}/projects/mflash-odoo-19-erp`);
     await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
+    await cdp.waitForCondition(
+      `document.documentElement.lang === "id" && window.location.pathname.startsWith("/id/projects/")`,
+      6000
+    );
     const projIdState = await cdp.eval(`({
       text: document.body.textContent || "",
       hasArch: Boolean(document.querySelector('[data-testid="architecture-diagram"]')),
@@ -550,7 +686,7 @@ async function runBrowserChecks() {
     assert.equal(
       projIdState.hasArch,
       true,
-      "Architecture diagram must render on /projects/mflash-odoo-19-erp"
+      "Architecture diagram must render on /id/projects/mflash-odoo-19-erp"
     );
     assert.ok(
       projIdState.archButtons >= 4,
@@ -558,24 +694,37 @@ async function runBrowserChecks() {
     );
     await cdp.clickCenter('[data-testid="architecture-diagram"] button[aria-pressed="false"]');
 
-    await cdp.navigate(`${BASE_URL}/resume`);
+    await cdp.navigate(`${BASE_URL}/id/resume`);
     const resumeIdText = await cdp.eval(`document.body.textContent || ""`);
     assert.match(resumeIdText, /Ringkasan Profesional/);
     assert.match(resumeIdText, /Pengalaman Profesional/);
     assert.match(resumeIdText, /Pendidikan/);
     await cdp.clickCenter('button[aria-label="Switch language to English"]');
+    await cdp.waitForCondition(
+      `document.documentElement.lang === "en" && window.location.pathname === "/resume"`,
+      6000
+    );
     console.log(
-      "    ✓ Bilingual /projects/[slug], interactive architecture diagram & /resume verified."
+      "    ✓ Bilingual /id/projects/[slug], interactive architecture diagram & /id/resume verified."
     );
 
-    // 4c. /uses and /status Desktop render + URL-param filtering on /notes & /#projects
+    // 4c. /uses, /status, /id/admin/login + URL-param preservation across locale switch
     await cdp.navigate(`${BASE_URL}/uses`);
     const usesText = await cdp.eval(`document.body.textContent || ""`);
-    assert.match(usesText, /What I Use Daily/);
+    assert.match(usesText, /Workstation & Tooling/);
     await cdp.navigate(`${BASE_URL}/status`);
     const statusText = await cdp.eval(`document.body.textContent || ""`);
-    assert.match(statusText, /System Status/);
-    console.log("    ✓ /uses and /status verified.");
+    assert.match(statusText, /Live System Status/);
+    await cdp.navigate(`${BASE_URL}/id/admin/login`);
+    const adminIdLoginText = await cdp.eval(`document.body.textContent || ""`);
+    assert.match(adminIdLoginText, /Akses Konsol Admin/);
+    assert.match(adminIdLoginText, /Email Operator/);
+    await cdp.clickCenter('button[aria-label="Switch language to English"]');
+    await cdp.waitForCondition(
+      `document.documentElement.lang === "en" && window.location.pathname === "/admin/login"`,
+      6000
+    );
+    console.log("    ✓ /uses, /status & localized /admin/login <-> /id/admin/login verified.");
 
     await cdp.navigate(`${BASE_URL}/notes?topic=ERP&sort=oldest`);
     const notesUrlState = await cdp.eval(`({
@@ -586,6 +735,18 @@ async function runBrowserChecks() {
     assert.equal(notesUrlState.nativeSelects, 0, "/notes must have zero native <select>");
     assert.equal(notesUrlState.articles, 1, "/notes?topic=ERP must filter to 1 ERP note");
     assert.match(notesUrlState.text, /Odoo 19/);
+
+    // Switching locale on /notes?topic=ERP&sort=oldest must preserve query params on /id/notes
+    await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
+    await cdp.waitForCondition(
+      `window.location.pathname === "/id/notes" && window.location.search.includes("topic=ERP")`,
+      6000
+    );
+    await cdp.clickCenter('button[aria-label="Switch language to English"]');
+    await cdp.waitForCondition(
+      `window.location.pathname === "/notes" && window.location.search.includes("topic=ERP")`,
+      6000
+    );
 
     await cdp.navigate(`${BASE_URL}/?cat=ERP&q=Odoo`);
     const projUrlState = await cdp.eval(`({
