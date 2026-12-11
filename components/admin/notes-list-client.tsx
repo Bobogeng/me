@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
   buildUniqueOptions,
@@ -20,6 +19,7 @@ import {
   type RetroTableColumn,
 } from "@/components/retro/retro-data-table";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
 import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
@@ -48,6 +48,7 @@ export function NotesListClient({
   initialNotes: readonly EngineeringNote[];
 }): React.JSX.Element {
   const router = useRouter();
+  const t = useTranslations("admin.notes");
   const { showToast } = useAdminShell();
   const [notes, setNotes] = useState<EngineeringNote[]>([...initialNotes]);
   const [pendingDelete, setPendingDelete] = useState<EngineeringNote | null>(null);
@@ -283,12 +284,12 @@ export function NotesListClient({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Engineering Notes" }]}
-        title="Engineering Notes"
-        subtitle={`${notes.length} Markdown articles published to /notes & /rss.xml`}
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
         actions={
           <RetroButton href="/admin/notes/new" variant="primary" size="md">
-            <span>+ New Engineering Note</span>
+            <span>+ {t("newButton")}</span>
           </RetroButton>
         }
       />
@@ -413,12 +414,12 @@ export function NotesListClient({
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete Engineering Note?"
-        description="This permanently removes the article from PostgreSQL and revalidates /notes and /rss.xml. This cannot be undone."
+        title={t("deleteTitle")}
+        description={t("deleteDesc", { title: pendingDelete?.title ?? "" })}
         itemLabel={pendingDelete?.title}
         itemSublabel={pendingDelete ? `/notes/${pendingDelete.slug}` : undefined}
         requirePhrase="DELETE"
-        confirmLabel="Delete Permanently"
+        confirmLabel={t("deleteConfirm")}
         busy={deleting}
         onConfirm={handleConfirmDeleteNote}
       />

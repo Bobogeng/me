@@ -855,12 +855,14 @@ export function SecurityAuditTab({
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase">
             <a
               href="/api/admin/export?entity=audit&format=csv"
+              download
               className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-8 items-center border px-2.5 transition-colors"
             >
               EXPORT CSV
             </a>
             <a
               href="/api/admin/export?entity=audit&format=json"
+              download
               className="border-border bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-8 items-center border px-2.5 transition-colors"
             >
               EXPORT JSON

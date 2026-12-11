@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Archive, CheckCircle2, Copy, Mail, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import type { AdminInquiryItem } from "@/components/admin/admin-types";
 import { RetroCheckIcon } from "@/components/icons/retro-ui-icons";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 export function InquiryDetailClient({
@@ -16,6 +17,7 @@ export function InquiryDetailClient({
   initialInquiry: AdminInquiryItem;
 }): React.JSX.Element {
   const router = useRouter();
+  const t = useTranslations("admin.inquiries");
   const { showToast } = useAdminShell();
   const [inquiry, setInquiry] = useState<AdminInquiryItem>(initialInquiry);
   const [copied, setCopied] = useState(false);
@@ -35,7 +37,7 @@ export function InquiryDetailClient({
         return;
       }
       setInquiry((prev) => ({ ...prev, status }));
-      showToast("ok", `Inquiry ${inquiry.ticketId} marked as ${status.toUpperCase()}.`);
+      showToast("ok", t("statusUpdated"));
       router.refresh();
     } finally {
       setBusy(false);
@@ -52,7 +54,7 @@ export function InquiryDetailClient({
         showToast("err", "Could not delete inquiry.");
         return;
       }
-      showToast("ok", `Deleted inquiry ${inquiry.ticketId}.`);
+      showToast("ok", t("deletedToast"));
       setConfirmOpen(false);
       router.push("/admin/inquiries");
       router.refresh();

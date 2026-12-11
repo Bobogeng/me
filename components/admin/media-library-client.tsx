@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Copy, FileCode2, Maximize2, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import { uploadAdminMedia } from "@/components/admin/admin-types";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
@@ -30,6 +31,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function MediaLibraryClient(): React.JSX.Element {
+  const t = useTranslations("admin.media");
   const { showToast, r2Configured } = useAdminShell();
   const [items, setItems] = useState<MediaLibraryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,7 +121,7 @@ export function MediaLibraryClient(): React.JSX.Element {
         return;
       }
       setItems((prev) => prev.filter((i) => i.key !== pendingDelete.key));
-      showToast("ok", `Deleted ${pendingDelete.key} from ${pendingDelete.storage.toUpperCase()}.`);
+      showToast("ok", t("deletedToast"));
       setPendingDelete(null);
     } finally {
       setDeleting(false);
@@ -129,13 +131,9 @@ export function MediaLibraryClient(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Media Library" }]}
-        title="R2 Media Library"
-        subtitle={
-          r2Configured
-            ? "Browse, reuse, and audit live assets stored on Cloudflare R2 (media.bobogeng.com)"
-            : "Local persistent uploads fallback (/api/media/*)"
-        }
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
         actions={
           <button
             type="button"

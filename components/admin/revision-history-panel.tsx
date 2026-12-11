@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import { Eye, History, RotateCcw, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useAdminShell } from "@/components/admin/admin-shell";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import { RetroPanel } from "@/components/retro/retro-panel";
+import { useRouter } from "@/i18n/navigation";
 import type { ContentRevisionItem, RevisionEntityType } from "@/lib/admin/revisions";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,8 @@ export function RevisionHistoryPanel({
   refreshKey?: number;
 }): React.JSX.Element {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("admin.revisions");
   const { showToast } = useAdminShell();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -76,10 +79,7 @@ export function RevisionHistoryPanel({
         showToast("err", data.error ?? "Failed to restore revision.");
         return;
       }
-      showToast(
-        "ok",
-        `Restored snapshot #${pendingRestore.id} for "${data.entityTitle ?? entityId}".`
-      );
+      showToast("ok", t("restoredToast"));
       setPendingRestore(null);
       router.refresh();
       window.location.reload();
@@ -95,7 +95,9 @@ export function RevisionHistoryPanel({
       headerLeft={
         <>
           <History className="text-accent-orange size-3.5" aria-hidden="true" />
-          <span>REVISION HISTORY // AUTO-SNAPSHOTS</span>
+          <span>
+            {t("panelHeading")} {"// AUTO-SNAPSHOTS"}
+          </span>
         </>
       }
       headerRight={
@@ -124,10 +126,7 @@ export function RevisionHistoryPanel({
       ) : loading ? (
         <p className="text-muted-foreground p-4 font-mono text-xs">Loading snapshot history...</p>
       ) : revisions.length === 0 ? (
-        <p className="text-muted-foreground p-4 font-mono text-xs">
-          No previous snapshots recorded for this record yet. Save an edit to create the first
-          snapshot.
-        </p>
+        <p className="text-muted-foreground p-4 font-mono text-xs">{t("empty")}</p>
       ) : (
         <ul className="divide-border divide-y">
           {revisions.map((rev) => (
@@ -149,7 +148,7 @@ export function RevisionHistoryPanel({
                     {REASON_LABELS[rev.reason]}
                   </span>
                   <span className="text-muted-foreground text-[11px] tabular-nums">
-                    {new Date(rev.createdAt).toLocaleString()}
+                    {new Date(rev.createdAt).toLocaleString(locale === "id" ? "id-ID" : "en-US")}
                   </span>
                 </div>
                 <p className="text-muted-foreground truncate text-[11px]">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
@@ -21,6 +20,7 @@ import {
   RetroSelect,
   RetroTextarea,
 } from "@/components/retro/retro-form-controls";
+import { useRouter } from "@/i18n/navigation";
 import type { CareerEntry } from "@/lib/content/schema";
 
 export function CareerEditorClient({

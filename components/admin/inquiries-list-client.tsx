@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Archive, CheckCircle2, Copy, Download, Eye, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import type { AdminInquiryItem } from "@/components/admin/admin-types";
 import { RetroActionMenu, type RetroActionMenuItem } from "@/components/retro/retro-action-menu";
@@ -14,6 +13,7 @@ import {
   type RetroTableColumn,
 } from "@/components/retro/retro-data-table";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
 import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
 import { cn } from "@/lib/utils";
@@ -39,6 +39,7 @@ export function InquiriesListClient({
   initialInquiries: readonly AdminInquiryItem[];
 }): React.JSX.Element {
   const router = useRouter();
+  const t = useTranslations("admin.inquiries");
   const { showToast } = useAdminShell();
   const [inquiries, setInquiries] = useState<AdminInquiryItem[]>([...initialInquiries]);
   const [pendingDelete, setPendingDelete] = useState<AdminInquiryItem | null>(null);
@@ -299,24 +300,26 @@ export function InquiriesListClient({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Inquiries" }]}
-        title="Project Inquiries"
-        subtitle={`${inquiries.length} total submission(s) from bobogeng.com/#contact`}
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
         actions={
           <div className="flex items-center gap-2 font-mono text-xs uppercase">
             <a
               href="/api/admin/export?entity=inquiries&format=csv"
+              download
               className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-10 items-center gap-1.5 border px-3 transition-colors"
             >
               <Download className="text-accent-orange size-3.5" aria-hidden="true" />
-              <span>CSV</span>
+              <span>{t("exportCsv")}</span>
             </a>
             <a
               href="/api/admin/export?entity=inquiries&format=json"
+              download
               className="border-border bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-10 items-center gap-1.5 border px-3 transition-colors"
             >
               <Download className="size-3.5" aria-hidden="true" />
-              <span>JSON</span>
+              <span>{t("exportJson")}</span>
             </a>
           </div>
         }
@@ -399,11 +402,11 @@ export function InquiriesListClient({
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete Project Inquiry?"
-        description="This permanently removes this client inquiry from PostgreSQL. Archive it instead if you want to keep a record."
+        title={t("deleteTitle")}
+        description={t("deleteDesc", { ticket: pendingDelete?.ticketId ?? "" })}
         itemLabel={pendingDelete ? `${pendingDelete.ticketId} — ${pendingDelete.name}` : undefined}
         itemSublabel={pendingDelete?.email}
-        confirmLabel="Delete Inquiry"
+        confirmLabel={t("deleteConfirm")}
         busy={deleting}
         onConfirm={handleConfirmDelete}
       />

@@ -1,15 +1,15 @@
 "use client";
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ChevronRight, Search } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { AdminCommandPalette } from "@/components/admin/admin-command-palette";
 import type { ShowToastFn } from "@/components/admin/admin-types";
 import { RetroDownloadIcon } from "@/components/icons/retro-ui-icons";
 import { RetroButton } from "@/components/retro/retro-button";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { AdminShellStats } from "@/lib/admin/queries";
-import { CV_PDF_FILENAME, CV_PDF_PATH } from "@/lib/cv";
+import { getCvDownloadProps } from "@/lib/cv";
 import { cn } from "@/lib/utils";
 
 interface AdminShellContextValue {
@@ -104,6 +104,9 @@ export function AdminShell({
 }): React.JSX.Element {
   const pathname = usePathname();
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("admin.shell");
+  const cvDownload = getCvDownloadProps(locale);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [revalidating, setRevalidating] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -131,60 +134,75 @@ export function AdminShell({
     try {
       const res = await fetch("/api/admin/revalidate", { method: "POST" });
       if (!res.ok) throw new Error();
-      showToast(
-        "ok",
-        "Portfolio cache invalidated across /, /resume, /notes, /llms.txt, and sitemap."
-      );
+      showToast("ok", t("cachePurged"));
     } catch {
-      showToast("err", "Failed to revalidate cache.");
+      showToast("err", t("cachePurgeFailed"));
     } finally {
       setRevalidating(false);
     }
   };
 
   const navItems = [
-    { href: "/admin", label: "Overview", exact: true, count: null as number | null, accent: false },
+    {
+      href: "/admin",
+      label: t("navOverview"),
+      exact: true,
+      count: null as number | null,
+      accent: false,
+    },
     {
       href: "/admin/inquiries",
-      label: "Inquiries",
+      label: t("navInquiries"),
       exact: false,
       count: stats.newInquiries,
       accent: stats.newInquiries > 0,
     },
     {
       href: "/admin/projects",
-      label: "Projects",
+      label: t("navProjects"),
       exact: false,
       count: stats.projects,
       accent: false,
     },
-    { href: "/admin/notes", label: "Notes", exact: false, count: stats.notes, accent: false },
-    { href: "/admin/nda", label: "NDA", exact: false, count: stats.nda, accent: false },
-    { href: "/admin/careers", label: "Careers", exact: false, count: stats.careers, accent: false },
+    {
+      href: "/admin/notes",
+      label: t("navNotes"),
+      exact: false,
+      count: stats.notes,
+      accent: false,
+    },
+    { href: "/admin/nda", label: t("navNda"), exact: false, count: stats.nda, accent: false },
+    {
+      href: "/admin/careers",
+      label: t("navCareers"),
+      exact: false,
+      count: stats.careers,
+      accent: false,
+    },
     {
       href: "/admin/media",
-      label: "Media",
+      label: t("navMedia"),
       exact: false,
       count: null as number | null,
       accent: false,
     },
     {
       href: "/admin/revisions",
-      label: "Revisions",
+      label: t("navRevisions"),
       exact: false,
       count: stats.deletedRevisions > 0 ? stats.deletedRevisions : null,
       accent: stats.deletedRevisions > 0,
     },
     {
       href: "/admin/profile",
-      label: "Profile",
+      label: t("navProfile"),
       exact: false,
       count: null as number | null,
       accent: false,
     },
     {
       href: "/admin/security",
-      label: "Security & Ops",
+      label: t("navSecurity"),
       exact: false,
       count: null as number | null,
       accent: !stats.totpEnabled,
@@ -214,7 +232,7 @@ export function AdminShell({
               </Link>
             </h1>
             <p className="text-muted-foreground mt-1 font-mono text-xs">
-              Signed in as <span className="text-foreground">{actorEmail}</span>
+              {t("operatorPrefix")} <span className="text-foreground">{actorEmail}</span>
             </p>
           </div>
 
@@ -225,20 +243,17 @@ export function AdminShell({
               className="border-border bg-card text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-10 cursor-pointer items-center gap-2 border px-3 font-mono text-xs uppercase transition-colors"
             >
               <Search className="text-accent-orange size-3.5" aria-hidden="true" />
-              <span>Jump</span>
-              <kbd className="border-border bg-surface-deep text-muted-foreground border px-1.5 py-0.5 text-[10px]">
-                ⌘K
-              </kbd>
+              <span>{t("jumpShortcut")}</span>
             </button>
 
             <RetroButton
-              href={CV_PDF_PATH}
-              download={CV_PDF_FILENAME}
+              href={cvDownload.href}
+              download={cvDownload.download}
               variant="secondary"
               size="md"
             >
               <RetroDownloadIcon className="size-4" />
-              <span>Live CV PDF</span>
+              <span>{locale === "id" ? "CV PDF Live" : "Live CV PDF"}</span>
             </RetroButton>
 
             <RetroButton
@@ -248,11 +263,11 @@ export function AdminShell({
               disabled={revalidating}
               onClick={handleRevalidateAll}
             >
-              <span>{revalidating ? "Revalidating..." : "Revalidate Cache"}</span>
+              <span>{revalidating ? t("purgingCache") : t("purgeCache")}</span>
             </RetroButton>
 
             <RetroButton type="button" variant="primary" size="md" onClick={handleSignOut}>
-              <span>Sign out</span>
+              <span>{t("signOut")}</span>
             </RetroButton>
           </div>
         </div>

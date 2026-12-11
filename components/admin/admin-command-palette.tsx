@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   FileText,
   FolderKanban,
@@ -16,6 +15,8 @@ import {
   Briefcase,
   X,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 interface SearchIndex {
@@ -51,6 +52,7 @@ export function AdminCommandPalette({
   onOpenChange: (open: boolean) => void;
 }): React.JSX.Element | null {
   const router = useRouter();
+  const tPal = useTranslations("admin.palette");
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
@@ -415,7 +417,7 @@ export function AdminCommandPalette({
                 }
               }
             }}
-            placeholder="Jump to project, note, inquiry, media, revision, or + New..."
+            placeholder={tPal("placeholder")}
             aria-label="Search admin workstation"
             className="text-foreground placeholder:text-muted-foreground w-full bg-transparent font-mono text-sm outline-none"
           />
@@ -441,7 +443,7 @@ export function AdminCommandPalette({
         <div ref={listRef} className="min-h-[160px] flex-1 overflow-y-auto py-2">
           {filtered.length === 0 ? (
             <p className="text-muted-foreground px-6 py-10 text-center font-mono text-xs">
-              No admin records match &ldquo;{query}&rdquo;.
+              {tPal("empty")}
             </p>
           ) : (
             groups.map((group) => {
@@ -518,7 +520,7 @@ export function AdminCommandPalette({
         </div>
 
         <div className="border-border bg-surface-deep text-muted-foreground flex items-center justify-between gap-3 border-t px-4 py-2 font-mono text-[10px] uppercase">
-          <span>[↑↓] SELECT · [ENTER] OPEN · [ESC] CLOSE</span>
+          <span>{tPal("hint")}</span>
           <span className="text-text-secondary hidden sm:inline">CMS WORKSTATION // ⌘K</span>
         </div>
       </div>

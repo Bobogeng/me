@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
@@ -26,6 +25,7 @@ import {
   RetroTextarea,
 } from "@/components/retro/retro-form-controls";
 import { RetroMediaDropzone } from "@/components/retro/retro-media-dropzone";
+import { useRouter } from "@/i18n/navigation";
 import type {
   PortfolioProject,
   ProjectCategory,

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { AlertTriangle, Trash2, X } from "lucide-react";
+import { useLocale } from "next-intl";
 import { RetroInput } from "@/components/retro/retro-form-controls";
 import { cn } from "@/lib/utils";
 
@@ -34,13 +35,17 @@ export function RetroConfirmDialog({
   description,
   itemLabel,
   itemSublabel,
-  confirmLabel = "Delete Permanently",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   tone = "danger",
   requirePhrase,
   busy = false,
   onConfirm,
 }: RetroConfirmDialogProps): React.JSX.Element {
+  const locale = useLocale();
+  const isId = locale === "id";
+  const resolvedConfirmLabel = confirmLabel ?? (isId ? "Hapus Permanen" : "Delete Permanently");
+  const resolvedCancelLabel = cancelLabel ?? (isId ? "Batal" : "Cancel");
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [typedPhrase, setTypedPhrase] = useState("");
 
@@ -79,7 +84,15 @@ export function RetroConfirmDialog({
               )}
             >
               <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{isDanger ? "GUARD // DESTRUCTIVE ACTION" : "GUARD // CONFIRM ACTION"}</span>
+              <span>
+                {isDanger
+                  ? isId
+                    ? "PENJAGA // AKSI DESTRUKTIF"
+                    : "GUARD // DESTRUCTIVE ACTION"
+                  : isId
+                    ? "PENJAGA // KONFIRMASI AKSI"
+                    : "GUARD // CONFIRM ACTION"}
+              </span>
             </span>
             <AlertDialog.Close
               disabled={busy}
@@ -125,8 +138,9 @@ export function RetroConfirmDialog({
             {requirePhrase ? (
               <div className="space-y-1.5">
                 <label className="text-muted-foreground block font-mono text-[11px] uppercase">
-                  Type <span className="text-foreground font-semibold">{requirePhrase}</span> to
-                  confirm
+                  {isId ? "Ketik " : "Type "}
+                  <span className="text-foreground font-semibold">{requirePhrase}</span>
+                  {isId ? " untuk konfirmasi" : " to confirm"}
                 </label>
                 <RetroInput
                   value={typedPhrase}
@@ -145,7 +159,7 @@ export function RetroConfirmDialog({
                 disabled={busy}
                 className="border-border-strong bg-card text-foreground hover:border-accent-orange focus-visible:ring-accent-orange cursor-pointer border px-4 py-2 transition-colors outline-none focus-visible:ring-2 disabled:opacity-40"
               >
-                {cancelLabel}
+                {resolvedCancelLabel}
               </AlertDialog.Close>
 
               <button
@@ -160,7 +174,9 @@ export function RetroConfirmDialog({
                 )}
               >
                 {isDanger ? <Trash2 className="size-3.5" aria-hidden="true" /> : null}
-                <span>{busy ? "Processing..." : confirmLabel}</span>
+                <span>
+                  {busy ? (isId ? "Memproses..." : "Processing...") : resolvedConfirmLabel}
+                </span>
               </button>
             </div>
           </div>

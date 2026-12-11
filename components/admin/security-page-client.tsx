@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import type { AdminAuditLogItem } from "@/components/admin/admin-types";
 import { SecurityAuditTab } from "@/components/admin/security-audit-tab";
+import { useRouter } from "@/i18n/navigation";
 
 export function SecurityPageClient({
   actorEmail,
@@ -20,15 +21,16 @@ export function SecurityPageClient({
   initialRecoveryRemaining: number;
 }): React.JSX.Element {
   const router = useRouter();
+  const t = useTranslations("admin.security");
   const { showToast, telegramConfigured, r2Configured } = useAdminShell();
   const [totpEnabled, setTotpEnabled] = useState(initialTotpEnabled);
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Security & Ops" }]}
-        title="Security, Alerts & Audit Trail"
-        subtitle="Manage TOTP 2FA, rotate operator passphrases, test Telegram alerts, and audit every CMS mutation"
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
 
       <SecurityAuditTab

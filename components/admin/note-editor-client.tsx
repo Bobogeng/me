@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { ExternalLink, ImagePlus, Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
@@ -17,6 +16,7 @@ import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import { RetroInput, RetroSelect, RetroTextarea } from "@/components/retro/retro-form-controls";
 import { RetroMediaDropzone } from "@/components/retro/retro-media-dropzone";
+import { useRouter } from "@/i18n/navigation";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 
 function insertAtCursor(

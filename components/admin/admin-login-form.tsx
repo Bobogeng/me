@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Fingerprint } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RetroShieldIcon } from "@/components/icons/retro-ui-icons";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroInput, RetroOtpInput } from "@/components/retro/retro-form-controls";
+import { useRouter } from "@/i18n/navigation";
 import { authenticateWithPasskey, isWebAuthnSupported } from "@/lib/auth/webauthn-browser";
 
 export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): React.JSX.Element {
   const router = useRouter();
+  const t = useTranslations("admin.auth");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -36,13 +38,13 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
     try {
       const result = await authenticateWithPasskey(email);
       if (!result.ok) {
-        setError(result.error ?? "Passkey sign-in failed.");
+        setError(result.error ?? t("errPasskeyFailed"));
         return;
       }
       router.replace("/admin");
       router.refresh();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Passkey authentication cancelled.";
+      const msg = err instanceof Error ? err.message : t("errPasskeyFailed");
       setError(msg);
     } finally {
       setPasskeyBusy(false);
@@ -66,7 +68,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
         error?: string;
       };
       if (!res.ok) {
-        setError(data.error ?? "Authentication failed.");
+        setError(data.error ?? t("errInvalidCreds"));
         return;
       }
       if (data.requiresTotp && data.challengeToken) {
@@ -78,7 +80,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
       router.replace("/admin");
       router.refresh();
     } catch {
-      setError("Network error while reaching auth service.");
+      setError(t("errNetwork"));
     } finally {
       setSubmitting(false);
     }
@@ -101,13 +103,13 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Verification failed.");
+        setError(data.error ?? t("errInvalidCode"));
         return;
       }
       router.replace("/admin");
       router.refresh();
     } catch {
-      setError("Network error while verifying 2FA.");
+      setError(t("errNetwork"));
     } finally {
       setSubmitting(false);
     }
@@ -117,12 +119,8 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
     return (
       <form onSubmit={handleTwoFactorSubmit} className="space-y-5">
         <div className="border-accent-orange/45 bg-accent-orange/10 border px-3.5 py-2.5 font-mono text-xs">
-          <p className="text-accent-orange uppercase">AAL2 // TWO-FACTOR VERIFICATION REQUIRED</p>
-          <p className="text-text-secondary mt-1">
-            {useRecovery
-              ? "Enter one of your single-use 8-character recovery codes (XXXX-XXXX)."
-              : "Enter the 6-digit code from your authenticator app."}
-          </p>
+          <p className="text-accent-orange uppercase">AAL2 // {t("totpHeading")}</p>
+          <p className="text-text-secondary mt-1">{t("totpIntro", { email })}</p>
         </div>
 
         {useRecovery ? (
@@ -131,7 +129,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
               htmlFor="admin-recovery"
               className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
             >
-              Recovery Code
+              {t("totpLabel")}
             </label>
             <RetroInput
               id="admin-recovery"
@@ -140,14 +138,14 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
               autoComplete="off"
               value={recoveryCode}
               onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
-              placeholder="XXXX-XXXX"
+              placeholder={t("totpPlaceholder")}
               className="font-mono tracking-[0.14em] uppercase"
             />
           </div>
         ) : (
           <div>
             <p className="text-muted-foreground mb-2 font-mono text-[11px] uppercase">
-              6-Digit Authenticator Code
+              {t("totpLabel")}
             </p>
             <RetroOtpInput value={otpCode} onChange={setOtpCode} disabled={submitting} />
           </div>
@@ -183,7 +181,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
               }}
               className="text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              Back
+              {t("backToPassword")}
             </button>
           </div>
 
@@ -194,7 +192,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
             disabled={submitting || (useRecovery ? recoveryCode.length < 8 : otpCode.length < 6)}
           >
             <RetroShieldIcon className="size-4" />
-            <span>{submitting ? "Verifying..." : "Verify & Enter"}</span>
+            <span>{submitting ? t("verifying2fa") : t("verify2fa")}</span>
           </RetroButton>
         </div>
       </form>
@@ -208,8 +206,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
           role="alert"
           className="border-accent-orange/50 bg-accent-orange/10 text-foreground border px-4 py-3 font-mono text-xs leading-relaxed"
         >
-          PostgreSQL (`DATABASE_URL`) is not configured in this environment. Set `DATABASE_URL`,
-          `ADMIN_BOOTSTRAP_EMAIL`, and `ADMIN_BOOTSTRAP_PASSWORD` to activate the Admin CMS.
+          {t("dbNotConfigured")}
         </div>
       ) : null}
 
@@ -218,7 +215,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
           htmlFor="admin-email"
           className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
         >
-          Operator Email
+          {t("emailLabel")}
         </label>
         <RetroInput
           id="admin-email"
@@ -227,7 +224,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
           autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="admin@bobogeng.com"
+          placeholder={t("emailPlaceholder")}
           className="py-2.5 font-mono"
         />
       </div>
@@ -237,7 +234,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
           htmlFor="admin-password"
           className="text-muted-foreground mb-1.5 block font-mono text-[11px] uppercase"
         >
-          Passphrase
+          {t("passwordLabel")}
         </label>
         <div className="relative flex items-center">
           <RetroInput
@@ -247,7 +244,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter operator passphrase"
+            placeholder={t("passwordPlaceholder")}
             className="py-2.5 pr-16 font-mono"
           />
           <button
@@ -279,14 +276,14 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
           disabled={submitting || passkeyBusy || !dbConfigured}
         >
           <RetroShieldIcon className="size-4" />
-          <span>{submitting ? "Verifying..." : "Authenticate"}</span>
+          <span>{submitting ? t("authenticating") : t("authenticate")}</span>
         </RetroButton>
 
         {passkeySupported ? (
           <>
             <div className="flex items-center gap-3 py-0.5 font-mono text-[10px] uppercase">
               <span aria-hidden="true" className="bg-border h-px flex-1" />
-              <span className="text-muted-foreground">OR HARDWARE PASSKEY</span>
+              <span className="text-muted-foreground">{t("passkeyDivider")}</span>
               <span aria-hidden="true" className="bg-border h-px flex-1" />
             </div>
 
@@ -299,7 +296,7 @@ export function AdminLoginForm({ dbConfigured }: { dbConfigured: boolean }): Rea
               onClick={() => void handlePasskeyLogin()}
             >
               <Fingerprint className="text-accent-orange size-4" aria-hidden="true" />
-              <span>{passkeyBusy ? "Prompting..." : "Sign in with Passkey"}</span>
+              <span>{passkeyBusy ? t("verifyingPasskey") : t("signInPasskey")}</span>
             </RetroButton>
           </>
         ) : null}

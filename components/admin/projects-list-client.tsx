@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Copy, ExternalLink, Link2, Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
   buildUniqueOptions,
@@ -22,6 +21,7 @@ import {
   type RetroTableColumn,
 } from "@/components/retro/retro-data-table";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { PortfolioProject } from "@/lib/content/schema";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
 import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
@@ -56,6 +56,7 @@ export function ProjectsListClient({
   projects: readonly PortfolioProject[];
 }): React.JSX.Element {
   const router = useRouter();
+  const t = useTranslations("admin.projects");
   const { showToast } = useAdminShell();
   const [projects, setProjects] = useState<PortfolioProject[]>([...initialProjects]);
   const [pendingDelete, setPendingDelete] = useState<PortfolioProject | null>(null);
@@ -74,7 +75,7 @@ export function ProjectsListClient({
         return;
       }
       setProjects((prev) => prev.filter((item) => item.id !== pendingDelete.id));
-      showToast("ok", `Deleted "${pendingDelete.title}" (recoverable via Revisions & Trash).`);
+      showToast("ok", t("deletedToast"));
       setPendingDelete(null);
       router.refresh();
     } finally {
@@ -327,12 +328,12 @@ export function ProjectsListClient({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Projects" }]}
-        title="Portfolio Projects"
-        subtitle={`${projects.length} project case studies indexed in PostgreSQL`}
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
         actions={
           <RetroButton href="/admin/projects/new" variant="primary" size="md">
-            <span>+ New Project</span>
+            <span>+ {t("newButton")}</span>
           </RetroButton>
         }
       />
@@ -465,12 +466,12 @@ export function ProjectsListClient({
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete Portfolio Project?"
-        description="A snapshot will be stored automatically in Revisions & Trash before removing this project from PostgreSQL."
+        title={t("deleteTitle")}
+        description={t("deleteDesc", { title: pendingDelete?.title ?? "" })}
         itemLabel={pendingDelete?.title}
         itemSublabel={pendingDelete ? `/projects/${pendingDelete.slug}` : undefined}
         requirePhrase="DELETE"
-        confirmLabel="Delete Project"
+        confirmLabel={t("deleteConfirm")}
         busy={deleting}
         onConfirm={handleConfirmDelete}
       />

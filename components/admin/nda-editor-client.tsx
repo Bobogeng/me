@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
@@ -15,6 +14,7 @@ import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import { RetroInput, RetroSelect, RetroTextarea } from "@/components/retro/retro-form-controls";
+import { useRouter } from "@/i18n/navigation";
 import type { ConfidentialProject } from "@/lib/content/schema";
 
 export function NdaEditorClient({

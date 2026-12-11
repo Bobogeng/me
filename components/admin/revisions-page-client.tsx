@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import { Eye, RotateCcw, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/components/retro/retro-data-table";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
+import { useRouter } from "@/i18n/navigation";
 import type { ContentRevisionItem } from "@/lib/admin/revisions";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
 import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
@@ -48,6 +49,8 @@ export function RevisionsPageClient({
   initialRevisions: readonly ContentRevisionItem[];
 }): React.JSX.Element {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("admin.revisions");
   const { showToast } = useAdminShell();
   const [revisions] = useState<ContentRevisionItem[]>([...initialRevisions]);
   const [inspectRev, setInspectRev] = useState<ContentRevisionItem | null>(null);
@@ -113,10 +116,7 @@ export function RevisionsPageClient({
         showToast("err", data.error ?? "Failed to restore revision.");
         return;
       }
-      showToast(
-        "ok",
-        `Restored "${data.entityTitle ?? pendingRestore.entityTitle}" & revalidated live portfolio.`
-      );
+      showToast("ok", t("restoredToast"));
       setPendingRestore(null);
       router.refresh();
     } finally {
@@ -134,7 +134,7 @@ export function RevisionsPageClient({
         <div className="font-mono text-[11px] tabular-nums">
           <p className="text-accent-orange font-semibold">REV-{rev.id}</p>
           <p className="text-muted-foreground whitespace-nowrap">
-            {new Date(rev.createdAt).toLocaleString()}
+            {new Date(rev.createdAt).toLocaleString(locale === "id" ? "id-ID" : "en-US")}
           </p>
         </div>
       ),
@@ -222,9 +222,9 @@ export function RevisionsPageClient({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Revisions & Trash" }]}
-        title="Revision History & Trash Recovery"
-        subtitle="Automatic PostgreSQL snapshots captured before every CMS edit and delete"
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
       />
 
       {/* Quick Telemetry Strip */}

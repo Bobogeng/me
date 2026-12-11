@@ -13,6 +13,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { useLocale } from "next-intl";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import type { SortDirection } from "@/lib/table/query-state";
@@ -92,7 +93,7 @@ export function RetroDataTable<T>({
   getRowId,
   searchValue,
   onSearchChange,
-  searchPlaceholder = "Search records...",
+  searchPlaceholder,
   filters,
   toolbarActions,
   activeFilters = [],
@@ -110,9 +111,20 @@ export function RetroDataTable<T>({
   expandedRowId,
   renderExpandedRow,
   renderMobileCard,
-  emptyTitle = "No matching records",
-  emptyDescription = "Try clearing one or more active filters or widening your search query.",
+  emptyTitle,
+  emptyDescription,
 }: RetroDataTableProps<T>): React.JSX.Element {
+  const locale = useLocale();
+  const isId = locale === "id";
+  const resolvedSearchPlaceholder =
+    searchPlaceholder ?? (isId ? "Cari data..." : "Search records...");
+  const resolvedEmptyTitle =
+    emptyTitle ?? (isId ? "Tidak ada data yang cocok" : "No matching records");
+  const resolvedEmptyDescription =
+    emptyDescription ??
+    (isId
+      ? "Coba hapus salah satu filter aktif atau perluas kata kunci pencarian."
+      : "Try clearing one or more active filters or widening your search query.");
   const totalPages = Math.max(1, Math.ceil(totalFiltered / Math.max(1, pageSize)));
   const safePage = Math.min(Math.max(1, page), totalPages);
   const startIndex = totalFiltered === 0 ? 0 : (safePage - 1) * pageSize + 1;
@@ -121,7 +133,7 @@ export function RetroDataTable<T>({
 
   const sizeOptions: RetroSelectOption[] = pageSizeOptions.map((n) => ({
     value: String(n),
-    label: `${n} / page`,
+    label: isId ? `${n} / hal` : `${n} / page`,
   }));
 
   const hasActiveFilters = Boolean(searchValue.trim()) || activeFilters.length > 0;
@@ -139,8 +151,8 @@ export function RetroDataTable<T>({
                 type="search"
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
+                placeholder={resolvedSearchPlaceholder}
+                aria-label={resolvedSearchPlaceholder}
                 className="text-foreground placeholder:text-muted-foreground w-full bg-transparent font-mono text-xs outline-none [&::-webkit-search-cancel-button]:hidden"
               />
               {searchValue ? (
@@ -167,7 +179,9 @@ export function RetroDataTable<T>({
         {/* Active Filter Chips + Reset */}
         {hasActiveFilters ? (
           <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono text-[11px]">
-            <span className="text-muted-foreground text-[10px] uppercase">ACTIVE FILTERS:</span>
+            <span className="text-muted-foreground text-[10px] uppercase">
+              {isId ? "FILTER AKTIF:" : "ACTIVE FILTERS:"}
+            </span>
             {searchValue.trim() ? (
               <span className="border-accent-orange/50 bg-accent-orange/10 text-foreground inline-flex items-center gap-1.5 border px-2 py-0.5">
                 <span>Q: &ldquo;{searchValue.trim()}&rdquo;</span>
@@ -204,7 +218,7 @@ export function RetroDataTable<T>({
                 className="border-border text-text-secondary hover:border-accent-orange hover:text-foreground ml-auto inline-flex cursor-pointer items-center gap-1 border px-2 py-0.5 text-[10.5px] uppercase transition-colors"
               >
                 <RotateCcw className="size-3" aria-hidden="true" />
-                <span>RESET ALL</span>
+                <span>{isId ? "RESET SEMUA" : "RESET ALL"}</span>
               </button>
             ) : null}
           </div>
@@ -214,8 +228,8 @@ export function RetroDataTable<T>({
       {/* Empty State */}
       {rows.length === 0 ? (
         <div className="bg-surface-deep/40 flex flex-col items-center justify-center gap-2.5 px-6 py-12 text-center">
-          <p className="text-foreground font-mono text-xs uppercase">{emptyTitle}</p>
-          <p className="text-muted-foreground max-w-md text-xs">{emptyDescription}</p>
+          <p className="text-foreground font-mono text-xs uppercase">{resolvedEmptyTitle}</p>
+          <p className="text-muted-foreground max-w-md text-xs">{resolvedEmptyDescription}</p>
           {hasActiveFilters && onResetAll ? (
             <button
               type="button"
@@ -223,7 +237,7 @@ export function RetroDataTable<T>({
               className="border-accent-orange bg-accent-orange/15 text-accent-orange hover:bg-accent-orange/25 mt-2 inline-flex cursor-pointer items-center gap-1.5 border px-3 py-1.5 font-mono text-xs uppercase transition-colors"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
-              <span>RESET FILTERS</span>
+              <span>{isId ? "RESET FILTER" : "RESET FILTERS"}</span>
             </button>
           ) : null}
         </div>
@@ -358,23 +372,28 @@ export function RetroDataTable<T>({
       {/* Footer: Telemetry Count + Page Size + Pagination Controls */}
       <div className="border-border bg-surface-deep/70 flex flex-col gap-3 border-t px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
-          SHOWING{" "}
+          {isId ? "MENAMPILKAN " : "SHOWING "}
           <span className="text-foreground">
             <RetroRollingNumber value={startIndex} padZero={2} delayMs={40} durationMs={520} />–
             <RetroRollingNumber value={endIndex} padZero={2} delayMs={70} durationMs={520} />
           </span>{" "}
-          OF{" "}
+          {isId ? "DARI " : "OF "}
           <span className="text-foreground">
             <RetroRollingNumber value={totalFiltered} padZero={2} delayMs={100} durationMs={580} />
           </span>
           {totalFiltered !== totalAll ? (
-            <span className="text-muted-foreground/80"> (FILTERED FROM {totalAll})</span>
+            <span className="text-muted-foreground/80">
+              {" "}
+              ({isId ? `DISARING DARI ${totalAll}` : `FILTERED FROM ${totalAll}`})
+            </span>
           ) : null}
         </p>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground font-mono text-[10.5px] uppercase">ROWS</span>
+            <span className="text-muted-foreground font-mono text-[10.5px] uppercase">
+              {isId ? "BARIS" : "ROWS"}
+            </span>
             <RetroSelect
               value={String(pageSize)}
               onValueChange={(next) => onPageSizeChange(Number.parseInt(next, 10))}

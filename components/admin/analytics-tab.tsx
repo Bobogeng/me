@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
+import { Link } from "@/i18n/navigation";
 import type { AnalyticsSummary } from "@/lib/analytics/telemetry";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ export function AnalyticsTab({
 }: {
   analytics: AnalyticsSummary;
 }): React.JSX.Element {
+  const t = useTranslations("admin.analytics");
   const [analytics, setAnalytics] = useState<AnalyticsSummary>(initialAnalytics);
   const [loadingWindow, setLoadingWindow] = useState<number | null>(null);
   const [barsReady, setBarsReady] = useState(false);
@@ -44,7 +46,7 @@ export function AnalyticsTab({
       {/* Window Selector + KPI Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground font-mono text-xs uppercase">
-          COOKIE-FREE TELEMETRY WINDOW{" "}
+          {t("title")} · {t("windowLabel")}{" "}
           <span className="text-accent-orange">[{analytics.windowDays}D]</span>
         </p>
         <div
@@ -79,19 +81,19 @@ export function AnalyticsTab({
         {[
           {
             code: "AN-01",
-            label: `Pageviews (${analytics.windowDays}d)`,
+            label: `${t("totalViews")} (${analytics.windowDays}d)`,
             val: analytics.totals.pageviews,
             suffix: undefined as string | undefined,
           },
           {
             code: "AN-02",
-            label: `CV Downloads (${analytics.windowDays}d)`,
+            label: `${t("cvDownloads")} (${analytics.windowDays}d)`,
             val: analytics.totals.cvDownloads,
             suffix: undefined as string | undefined,
           },
           {
             code: "AN-03",
-            label: `Brief Submissions (${analytics.windowDays}d)`,
+            label: `${t("briefClicks")} (${analytics.windowDays}d)`,
             val: analytics.totals.inquiries,
             suffix: undefined as string | undefined,
           },
@@ -194,9 +196,7 @@ export function AnalyticsTab({
           showVents={false}
         >
           {analytics.topProjects.length === 0 ? (
-            <p className="text-muted-foreground p-5 font-mono text-xs">
-              No project pageviews logged in this window yet.
-            </p>
+            <p className="text-muted-foreground p-5 font-mono text-xs">{t("noData")}</p>
           ) : (
             <ul className="divide-border divide-y font-mono text-xs">
               {analytics.topProjects.map((row, idx) => (
@@ -227,9 +227,7 @@ export function AnalyticsTab({
           showVents={false}
         >
           {analytics.topNotes.length === 0 ? (
-            <p className="text-muted-foreground p-5 font-mono text-xs">
-              No note pageviews logged in this window yet.
-            </p>
+            <p className="text-muted-foreground p-5 font-mono text-xs">{t("noData")}</p>
           ) : (
             <ul className="divide-border divide-y font-mono text-xs">
               {analytics.topNotes.map((row, idx) => (
@@ -254,7 +252,9 @@ export function AnalyticsTab({
           headerLeft={
             <>
               <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-              <span>TOP EXTERNAL REFERRERS ({analytics.windowDays}D)</span>
+              <span>
+                {t("topReferrers")} ({analytics.windowDays}D)
+              </span>
             </>
           }
           showVents={false}
@@ -288,7 +288,9 @@ export function AnalyticsTab({
           headerLeft={
             <>
               <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-              <span>COUNTRIES // CF-IPCOUNTRY ({analytics.windowDays}D)</span>
+              <span>
+                {t("topCountries")} ({analytics.windowDays}D)
+              </span>
             </>
           }
           showVents={false}

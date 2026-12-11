@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Copy, Link2, Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import { PUBLISH_STATUS_OPTIONS } from "@/components/admin/admin-types";
 import { RetroActionMenu } from "@/components/retro/retro-action-menu";
@@ -15,6 +14,7 @@ import {
   type RetroTableColumn,
 } from "@/components/retro/retro-data-table";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { CareerEntry } from "@/lib/content/schema";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
 import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
@@ -38,6 +38,7 @@ export function CareersListClient({
   careers: readonly CareerEntry[];
 }): React.JSX.Element {
   const router = useRouter();
+  const t = useTranslations("admin.careers");
   const { showToast } = useAdminShell();
   const [careers, setCareers] = useState<CareerEntry[]>([...initialCareers]);
   const [pendingDelete, setPendingDelete] = useState<CareerEntry | null>(null);
@@ -56,7 +57,7 @@ export function CareersListClient({
         return;
       }
       setCareers((prev) => prev.filter((item) => item.id !== pendingDelete.id));
-      showToast("ok", `Deleted "${pendingDelete.role}" (recoverable via Revisions & Trash).`);
+      showToast("ok", t("deletedToast"));
       setPendingDelete(null);
       router.refresh();
     } finally {
@@ -253,12 +254,12 @@ export function CareersListClient({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Careers" }]}
-        title="Career Timeline"
-        subtitle={`${careers.length} roles synced with /#careers, /resume, and Live ATS CV PDF`}
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
         actions={
           <RetroButton href="/admin/careers/new" variant="primary" size="md">
-            <span>+ New Career Role</span>
+            <span>+ {t("newButton")}</span>
           </RetroButton>
         }
       />
@@ -333,12 +334,12 @@ export function CareersListClient({
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete Career Entry?"
-        description="A recovery snapshot will be stored automatically in Revisions & Trash before removing this career entry."
+        title={t("deleteTitle")}
+        description={t("deleteDesc", { title: pendingDelete?.role ?? "" })}
         itemLabel={pendingDelete ? `${pendingDelete.role} — ${pendingDelete.company}` : undefined}
         itemSublabel={pendingDelete?.period}
         requirePhrase="DELETE"
-        confirmLabel="Delete Role"
+        confirmLabel={t("deleteConfirm")}
         busy={deleting}
         onConfirm={handleConfirmDelete}
       />

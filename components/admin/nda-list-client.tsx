@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Copy, Link2, Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import { PUBLISH_STATUS_OPTIONS } from "@/components/admin/admin-types";
 import { RetroActionMenu } from "@/components/retro/retro-action-menu";
@@ -15,6 +14,7 @@ import {
   type RetroTableColumn,
 } from "@/components/retro/retro-data-table";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { ConfidentialProject } from "@/lib/content/schema";
 import { useUrlTableState } from "@/lib/hooks/use-url-table-state";
 import { applyTableQuery, type TableQueryDefaults } from "@/lib/table/query-state";
@@ -38,6 +38,7 @@ export function NdaListClient({
   ndaList: readonly ConfidentialProject[];
 }): React.JSX.Element {
   const router = useRouter();
+  const t = useTranslations("admin.nda");
   const { showToast } = useAdminShell();
   const [ndaList, setNdaList] = useState<ConfidentialProject[]>([...initialNdaList]);
   const [pendingDelete, setPendingDelete] = useState<ConfidentialProject | null>(null);
@@ -59,7 +60,7 @@ export function NdaListClient({
         return;
       }
       setNdaList((prev) => prev.filter((item) => item.id !== pendingDelete.id));
-      showToast("ok", `Deleted "${pendingDelete.title}" (recoverable via Revisions & Trash).`);
+      showToast("ok", t("deletedToast"));
       setPendingDelete(null);
       router.refresh();
     } finally {
@@ -248,7 +249,7 @@ export function NdaListClient({
         subtitle={`${ndaList.length} redacted enterprise engagements`}
         actions={
           <RetroButton href="/admin/nda/new" variant="primary" size="md">
-            <span>+ Add NDA Dossier</span>
+            <span>+ {t("newButton")}</span>
           </RetroButton>
         }
       />
@@ -320,12 +321,12 @@ export function NdaListClient({
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete NDA Dossier?"
-        description="A recovery snapshot will be stored automatically in Revisions & Trash before removing this NDA dossier."
+        title={t("deleteTitle")}
+        description={t("deleteDesc", { title: pendingDelete?.title ?? "" })}
         itemLabel={pendingDelete?.title}
         itemSublabel={pendingDelete ? `${pendingDelete.sector} · ${pendingDelete.year}` : undefined}
         requirePhrase="DELETE"
-        confirmLabel="Delete Dossier"
+        confirmLabel={t("deleteConfirm")}
         busy={deleting}
         onConfirm={handleConfirmDelete}
       />

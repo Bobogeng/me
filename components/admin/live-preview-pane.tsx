@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Eye, EyeOff, Lock, Monitor, Smartphone } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { extractMarkdownHeadings, MarkdownArticle } from "@/components/retro/markdown-article";
 import { ProjectMediaBay } from "@/components/retro/project-media-bay";
@@ -49,12 +50,14 @@ export function LiveEditSplitLayout({
   editor,
   renderPreview,
 }: LiveEditSplitLayoutProps): React.JSX.Element {
+  const tPreview = useTranslations("admin.preview");
+  const tUnsaved = useTranslations("admin.unsaved");
   const [desktopPreviewOpen, setDesktopPreviewOpen] = useState(true);
   const [mobilePane, setMobilePane] = useState<"edit" | "preview">("edit");
   const [previewLocale, setPreviewLocale] = useState<"en" | "id">("en");
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
 
-  useUnsavedChangesGuard(isDirty);
+  useUnsavedChangesGuard(isDirty, tUnsaved("confirmLeave"));
 
   return (
     <div
@@ -69,7 +72,7 @@ export function LiveEditSplitLayout({
             <p className="text-accent-orange font-mono text-xs uppercase">{title}</p>
             {isDirty ? (
               <span className="border-accent-orange/50 bg-accent-orange/15 text-accent-orange border px-1.5 py-0.5 font-mono text-[9.5px] uppercase">
-                UNSAVED DRAFT
+                {tPreview("unsavedDraft")}
               </span>
             ) : null}
           </div>
