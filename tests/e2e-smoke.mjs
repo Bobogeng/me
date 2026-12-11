@@ -724,6 +724,21 @@ async function runBrowserChecks() {
       `document.documentElement.lang === "en" && window.location.pathname === "/admin/login"`,
       6000
     );
+    await sleep(200);
+    const loginBtnGeometry = await cdp.eval(`(() => {
+      const btn = document.querySelector('form button[type="submit"]');
+      const svg = btn?.querySelector(":scope > svg[viewBox]");
+      if (!btn || !svg) return null;
+      return {
+        btnWidth: Math.round(btn.getBoundingClientRect().width),
+        svgWidth: Math.round(svg.getBoundingClientRect().width)
+      };
+    })()`);
+    assert.ok(loginBtnGeometry, "Admin login submit RetroButton must render hydrated SVG chrome");
+    assert.ok(
+      Math.abs(loginBtnGeometry.btnWidth - loginBtnGeometry.svgWidth) <= 2,
+      `Full-width RetroButton SVG chrome (${loginBtnGeometry.svgWidth}px) must match button width (${loginBtnGeometry.btnWidth}px)`
+    );
     console.log("    ✓ /uses, /status & localized /admin/login <-> /id/admin/login verified.");
 
     await cdp.navigate(`${BASE_URL}/notes?topic=ERP&sort=oldest`);

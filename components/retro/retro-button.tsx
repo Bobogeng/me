@@ -286,7 +286,7 @@ export function RetroButton(props: RetroButtonProps): React.JSX.Element {
         ref={faceRef}
         style={translateStyle}
         className={cn(
-          "text-foreground relative z-10 inline-flex items-center justify-center gap-2.5 font-mono font-normal tracking-[0.01em] whitespace-nowrap transition-transform duration-100 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "text-foreground relative z-10 inline-flex w-full items-center justify-center gap-2.5 font-mono font-normal tracking-[0.01em] whitespace-nowrap transition-transform duration-100 ease-[cubic-bezier(0.22,1,0.36,1)]",
           sizeClass
         )}
       >
