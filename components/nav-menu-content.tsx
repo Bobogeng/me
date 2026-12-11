@@ -12,7 +12,7 @@ import {
 import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import { TopographyCanvas } from "@/components/retro/topography-canvas";
 import { RollingText } from "@/components/ui/rolling-text";
-import { extractHomeHash, scrollToHashTarget } from "@/lib/scroll-anchor";
+import { extractHomeHash, scrollToHashTarget, setPendingHomeHash } from "@/lib/scroll-anchor";
 import { cn } from "@/lib/utils";
 
 interface TacticalSector {
@@ -201,18 +201,22 @@ export function NavMenuContent({
           !event.shiftKey &&
           !event.altKey &&
           event.button === 0);
-      if (
-        pathname === "/" &&
-        hashId &&
-        isPlainClick &&
-        scrollToHashTarget(hashId, { waitForUnlock: true })
-      ) {
-        event?.preventDefault();
-        return true;
+      if (!hashId || !isPlainClick) return false;
+
+      if (pathname === "/") {
+        if (scrollToHashTarget(hashId, { waitForUnlock: true })) {
+          event?.preventDefault();
+          return true;
+        }
+        return false;
       }
-      return false;
+
+      event?.preventDefault();
+      setPendingHomeHash(hashId);
+      router.push("/", { scroll: false });
+      return true;
     },
-    [onNavigate, pathname]
+    [onNavigate, pathname, router]
   );
 
   const markFeedLoaded = useCallback((src: string) => {

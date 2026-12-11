@@ -145,6 +145,53 @@ export function RetroShieldIcon(props: IconProps): React.JSX.Element {
   );
 }
 
+export function RetroLinkIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <path d="M6.75 10.25L4.75 12.25C3.65 13.35 1.9 12.1 3 11L5.25 8.75" />
+      <path d="M9.25 5.75L11.25 3.75C12.35 2.65 14.1 3.9 13 5L10.75 7.25" />
+      <path d="M6 10L10 6" stroke="var(--accent-orange)" />
+    </svg>
+  );
+}
+
+export function RetroRssIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <path d="M3 3.5C8.25 3.5 12.5 7.75 12.5 13" />
+      <path d="M3 7.75C5.9 7.75 8.25 10.1 8.25 13" />
+      <rect
+        x="2.75"
+        y="11.25"
+        width="2.25"
+        height="2.25"
+        fill="var(--accent-orange)"
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
+export function RetroListTocIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg {...BASE_STROKE_PROPS} {...props}>
+      <path d="M6 4H13.5" />
+      <path d="M6 8H13.5" />
+      <path d="M6 12H11.5" />
+      <rect
+        x="2.25"
+        y="3.25"
+        width="1.75"
+        height="1.75"
+        fill="var(--accent-orange)"
+        stroke="none"
+      />
+      <rect x="2.25" y="7.25" width="1.75" height="1.75" fill="currentColor" stroke="none" />
+      <rect x="2.25" y="11.25" width="1.75" height="1.75" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 /** Official GitHub Invertocat mark (canonical 24x24 silhouette, themed via currentColor) */
 export function RetroGitHubIcon(props: IconProps): React.JSX.Element {
   return (

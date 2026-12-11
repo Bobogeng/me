@@ -140,11 +140,74 @@ export function TechIcon({ name, className, ...props }: TechIconProps): React.JS
     );
   }
 
-  if (key.includes("otp") || key.includes("auth") || key.includes("validation")) {
+  if (
+    key.includes("otp") ||
+    key.includes("auth") ||
+    key.includes("validation") ||
+    key.includes("rbac") ||
+    key.includes("security")
+  ) {
     return (
       <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
         <path d="M8 2L13 4V8.5L8 14L3 8.5V4L8 2Z" />
         <path d="M6 8L7.5 9.5L10.25 6.5" stroke="var(--accent-orange)" />
+      </svg>
+    );
+  }
+
+  if (key.includes("perf")) {
+    return (
+      <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
+        <path d="M9 1.75L3.5 9H8L7 14.25L12.5 7H8L9 1.75Z" />
+        <path d="M8 7H12.5" stroke="var(--accent-orange)" />
+      </svg>
+    );
+  }
+
+  if (key.includes("architect") || key === "bloc") {
+    return (
+      <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
+        <path d="M8 2L14 5L8 8L2 5L8 2Z" stroke="var(--accent-orange)" />
+        <path d="M2 8.25L8 11.25L14 8.25" />
+        <path d="M2 11.25L8 14.25L14 11.25" />
+      </svg>
+    );
+  }
+
+  if (key.includes("windows") || key.includes("desktop")) {
+    return (
+      <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
+        <rect x="2" y="2.5" width="12" height="8.5" />
+        <path d="M5.5 13.5H10.5M8 11V13.5" stroke="var(--accent-orange)" />
+      </svg>
+    );
+  }
+
+  if (key.includes("isolat") || key.includes("process")) {
+    return (
+      <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
+        <rect x="2" y="2.5" width="12" height="11" />
+        <rect x="5.25" y="5.75" width="5.5" height="4.5" stroke="var(--accent-orange)" />
+      </svg>
+    );
+  }
+
+  if (key.includes("open source") || key === "oss") {
+    return (
+      <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
+        <circle cx="4.5" cy="3.75" r="1.5" />
+        <circle cx="4.5" cy="12.25" r="1.5" />
+        <circle cx="11.5" cy="6.25" r="1.5" stroke="var(--accent-orange)" />
+        <path d="M4.5 5.25V10.75M4.5 10.5C4.5 8 11.5 8.5 11.5 7.75" />
+      </svg>
+    );
+  }
+
+  if (key === "urp" || key.includes("shader")) {
+    return (
+      <svg {...TECHNICAL_STROKE_BASE} className={className} {...props}>
+        <path d="M8 2.25L13.75 12.75H2.25L8 2.25Z" />
+        <path d="M8 6.5L10.75 11.25H5.25L8 6.5Z" stroke="var(--accent-orange)" />
       </svg>
     );
   }

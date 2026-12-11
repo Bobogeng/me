@@ -21,7 +21,7 @@ import {
   dispatchOpenCommandPalette,
   dispatchOpenInquiry,
 } from "@/lib/events";
-import { scrollToHashTarget } from "@/lib/scroll-anchor";
+import { scrollToHashTarget, setPendingHomeHash } from "@/lib/scroll-anchor";
 import { cn } from "@/lib/utils";
 
 export {
@@ -231,7 +231,8 @@ export function CommandPalette({
       if (pathname === "/" && scrollToHashTarget(hashId, { waitForUnlock: true })) {
         return;
       }
-      router.push(`/#${hashId}`);
+      setPendingHomeHash(hashId);
+      router.push("/", { scroll: false });
     };
 
     const sections: PaletteItem[] = [

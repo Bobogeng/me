@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
+import { TechIcon } from "@/components/icons/tech-icons";
 import { RetroSelect, type RetroSelectOption } from "@/components/retro/retro-form-controls";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
@@ -279,13 +280,22 @@ export function NotesListClient({
                           type="button"
                           onClick={() => table.setFilter("tag", selectedTag === tag ? "" : tag)}
                           className={cn(
-                            "cursor-pointer border px-2 py-0.5 font-mono text-[10.5px] transition-colors",
+                            "group/tag inline-flex cursor-pointer items-center gap-1.5 border px-2 py-0.5 font-mono text-[10.5px] transition-colors",
                             selectedTag === tag
                               ? "border-accent-orange bg-accent-orange/15 text-accent-orange"
                               : "border-border bg-surface-deep text-text-secondary hover:border-accent-orange/60 hover:text-foreground"
                           )}
                         >
-                          {tag}
+                          <TechIcon
+                            name={tag}
+                            className={cn(
+                              "h-3 w-3 shrink-0 transition-colors duration-150",
+                              selectedTag === tag
+                                ? "text-accent-orange"
+                                : "text-foreground/80 group-hover/tag:text-accent-orange"
+                            )}
+                          />
+                          <span>{tag}</span>
                         </button>
                       </li>
                     ))}

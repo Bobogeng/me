@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { CodeCopyButton } from "@/components/notes/code-copy-button";
+import { RetroLinkIcon } from "@/components/icons/retro-ui-icons";
+import { RetroCodeBlock } from "@/components/retro/retro-code-block";
 import {
   extractMarkdownHeadings,
   parseMarkdownBlocks,
@@ -89,12 +90,25 @@ export function MarkdownArticle({ content }: { content: string }): React.JSX.Ele
               <h2
                 key={idx}
                 id={block.id}
-                className="border-border text-foreground font-display mt-10 scroll-mt-24 border-b pb-2.5 text-2xl font-semibold tracking-[-0.015em] first:mt-0"
+                className="border-border text-foreground font-display group/h2 mt-10 flex scroll-mt-24 items-baseline justify-between gap-3 border-b pb-2.5 text-2xl font-semibold tracking-[-0.015em] first:mt-0"
               >
-                <span aria-hidden="true" className="text-accent-orange mr-2 font-mono text-base">
-                  {"//"}
+                <span className="min-w-0">
+                  <span aria-hidden="true" className="text-accent-orange mr-2 font-mono text-base">
+                    {"//"}
+                  </span>
+                  {block.content}
                 </span>
-                {block.content}
+                {block.id ? (
+                  <a
+                    href={`#${block.id}`}
+                    data-testid="heading-link-handle"
+                    aria-label={`Direct link to ${block.content ?? "section"}`}
+                    title={`#${block.id}`}
+                    className="border-border bg-surface-deep text-muted-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex size-7 shrink-0 items-center justify-center border opacity-75 transition-colors outline-none group-hover/h2:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
+                  >
+                    <RetroLinkIcon className="size-3.5" />
+                  </a>
+                ) : null}
               </h2>
             );
 
@@ -145,25 +159,7 @@ export function MarkdownArticle({ content }: { content: string }): React.JSX.Ele
             );
 
           case "code":
-            return (
-              <div
-                key={idx}
-                className="border-border-strong bg-surface-deep overflow-hidden border"
-              >
-                <div className="border-border retro-hatch-header flex items-center justify-between border-b px-3.5 py-1.5 font-mono text-[10.5px] uppercase">
-                  <span className="text-foreground inline-flex items-center gap-2">
-                    <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                    <span>
-                      CODE {"//"} {block.lang}
-                    </span>
-                  </span>
-                  <CodeCopyButton code={block.content ?? ""} />
-                </div>
-                <pre className="text-foreground overflow-x-auto p-4 font-mono text-[13px] leading-6">
-                  <code>{block.content}</code>
-                </pre>
-              </div>
-            );
+            return <RetroCodeBlock key={idx} code={block.content ?? ""} lang={block.lang} />;
 
           case "quote":
             return (

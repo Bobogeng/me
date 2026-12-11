@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { RetroCheckIcon, RetroCopyIcon } from "@/components/icons/retro-ui-icons";
+import { cn } from "@/lib/utils";
 
 export function CodeCopyButton({ code }: { code: string }): React.JSX.Element {
   const t = useTranslations("notes");
@@ -37,14 +39,18 @@ export function CodeCopyButton({ code }: { code: string }): React.JSX.Element {
       }}
       data-testid="code-copy-button"
       aria-label={copied ? t("codeCopied") : t("copyCode")}
-      className="border-border-strong bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex cursor-pointer items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] uppercase transition-colors outline-none focus-visible:ring-2"
+      className={cn(
+        "focus-visible:ring-accent-orange inline-flex cursor-pointer items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] uppercase transition-colors outline-none focus-visible:ring-2",
+        copied
+          ? "border-accent-green/60 bg-accent-green/12 text-accent-green"
+          : "border-border-strong bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-accent-orange"
+      )}
     >
-      <span
-        aria-hidden="true"
-        className={
-          copied ? "bg-accent-green size-1.5 shrink-0" : "bg-muted-foreground size-1.5 shrink-0"
-        }
-      />
+      {copied ? (
+        <RetroCheckIcon className="text-accent-green size-3 shrink-0" />
+      ) : (
+        <RetroCopyIcon className="size-3 shrink-0" />
+      )}
       <span>{copied ? t("codeCopied") : t("copyCode")}</span>
     </button>
   );

@@ -4,11 +4,16 @@ import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { NoteCtaButton } from "@/components/notes/note-cta-button";
-import { NoteShareBar, NoteTableOfContents } from "@/components/notes/note-reading-chrome";
+import {
+  NoteFloatingQuickToc,
+  NoteShareBar,
+  NoteTableOfContents,
+} from "@/components/notes/note-reading-chrome";
 import { ArchitectureDiagram } from "@/components/retro/architecture-diagram";
 import { extractMarkdownHeadings, MarkdownArticle } from "@/components/retro/markdown-article";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
+import { TechTag } from "@/components/retro/tech-tag";
 import { Link } from "@/i18n/navigation";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
@@ -92,13 +97,10 @@ export function NoteDetailContent({
             {activeExcerpt}
           </p>
 
-          <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Article tags">
+          <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Tech stack and topics">
             {note.tags.map((tag) => (
-              <li
-                key={tag}
-                className="border-border bg-surface-deep text-text-secondary border px-2.5 py-0.5 font-mono text-[11px]"
-              >
-                {tag}
+              <li key={tag}>
+                <TechTag label={tag} size="sm" />
               </li>
             ))}
           </ul>
@@ -112,43 +114,71 @@ export function NoteDetailContent({
         borderBottom
         innerClassName="px-6 py-12 sm:px-10 sm:py-14"
       >
-        <article className="mx-auto max-w-3xl">
-          <NoteTableOfContents headings={headings} />
-          <MarkdownArticle content={activeMd} />
-
-          {hasDiagram ? (
-            <div className="mt-12">
-              <ArchitectureDiagram slug={note.slug} />
+        <div
+          className={
+            headings.length > 0
+              ? "grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_296px] xl:gap-12"
+              : "mx-auto max-w-3xl"
+          }
+        >
+          <article className="max-w-3xl min-w-0">
+            <div className="lg:hidden">
+              <NoteTableOfContents
+                headings={headings}
+                canonicalUrl={canonicalUrl}
+                variant="inline"
+              />
             </div>
-          ) : null}
+            <MarkdownArticle content={activeMd} />
 
-          <div className="mt-12">
-            <RetroPanel
-              chamfer="sm"
-              headerLeft={
-                <>
-                  <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                  <span className="text-foreground">
-                    COMMS {"//"} {brandName}
-                  </span>
-                </>
-              }
-              headerRight={<span className="text-muted-foreground">{location.toUpperCase()}</span>}
-              showVents={false}
-            >
-              <div className="flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-                <div className="space-y-1.5">
-                  <h2 className="text-foreground text-base font-semibold">{t("ctaTitle")}</h2>
-                  <p className="text-text-secondary text-sm leading-6">{t("ctaBody")}</p>
-                </div>
-                <div className="shrink-0">
-                  <NoteCtaButton subject={activeTitle} />
-                </div>
+            {hasDiagram ? (
+              <div className="mt-12">
+                <ArchitectureDiagram slug={note.slug} />
               </div>
-            </RetroPanel>
-          </div>
-        </article>
+            ) : null}
+
+            <div className="mt-12">
+              <RetroPanel
+                chamfer="sm"
+                headerLeft={
+                  <>
+                    <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                    <span className="text-foreground">
+                      COMMS {"//"} {brandName}
+                    </span>
+                  </>
+                }
+                headerRight={
+                  <span className="text-muted-foreground">{location.toUpperCase()}</span>
+                }
+                showVents={false}
+              >
+                <div className="flex flex-col items-start justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+                  <div className="space-y-1.5">
+                    <h2 className="text-foreground text-base font-semibold">{t("ctaTitle")}</h2>
+                    <p className="text-text-secondary text-sm leading-6">{t("ctaBody")}</p>
+                  </div>
+                  <div className="shrink-0">
+                    <NoteCtaButton subject={activeTitle} />
+                  </div>
+                </div>
+              </RetroPanel>
+            </div>
+          </article>
+
+          {headings.length > 0 ? (
+            <aside className="hidden lg:sticky lg:top-24 lg:block">
+              <NoteTableOfContents
+                headings={headings}
+                canonicalUrl={canonicalUrl}
+                variant="sticky"
+              />
+            </aside>
+          ) : null}
+        </div>
       </SectionFrame>
+
+      <NoteFloatingQuickToc headings={headings} canonicalUrl={canonicalUrl} />
 
       {related.length > 0 && (
         <SectionFrame

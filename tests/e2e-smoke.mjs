@@ -639,29 +639,76 @@ async function runBrowserChecks() {
     await sleep(150);
     console.log("    ✓ Command Palette (Ctrl+K) verified.");
 
-    // 4. Engineering Note Reader UX (Progress Bar + TOC + Code Copy + Clean Markdown)
+    // 4. Engineering Note Reader UX (Progress Bar + Sticky TOC + Handles + Icons + Code Copy + Clean Markdown)
     await cdp.navigate(`${BASE_URL}/notes/odoo-19-multi-branch-automotive-erp`);
     const noteState = await cdp.eval(`(() => {
-      const tocLinks = Array.from(document.querySelectorAll('[data-testid="note-toc"] a[href^="#"]'));
+      const stickyToc = document.querySelector('[data-testid="note-toc-sticky"]');
+      const tocLinks = Array.from(
+        (stickyToc || document.querySelector('[data-testid="note-toc"]')).querySelectorAll('a[href^="#"]')
+      );
       const validTargets = tocLinks.filter((a) => {
         const id = a.getAttribute("href").slice(1);
         return Boolean(document.getElementById(id));
       }).length;
+      const tocHandles = stickyToc
+        ? stickyToc.querySelectorAll('[data-testid="toc-link-handle"]').length
+        : 0;
+      const headingHandles = document.querySelectorAll('[data-testid="heading-link-handle"]').length;
       return {
         hasProgress: Boolean(document.querySelector('[data-testid="note-reading-progress"]')),
+        hasStickyToc: Boolean(stickyToc),
         tocCount: tocLinks.length,
         validTargets,
+        tocHandles,
+        headingHandles,
+        tagIconCount: document.querySelectorAll('[aria-label="Tech stack and topics"] svg').length,
+        hasCopyLinkIcon: Boolean(document.querySelector('[data-testid="note-copy-link"] svg')),
+        hasRssIcon: Boolean(document.querySelector('[data-testid="note-rss-link"] svg')),
+        codeBlocks: document.querySelectorAll('[data-testid="retro-code-block"]').length,
+        codeFormatter: document
+          .querySelector('[data-testid="code-formatter-badge"]')
+          ?.textContent?.trim(),
+        highlightedTokens: document.querySelectorAll(
+          '[data-testid="retro-code-block"] [data-token="comment"], [data-testid="retro-code-block"] [data-token="string"], [data-testid="retro-code-block"] [data-token="keyword"], [data-testid="retro-code-block"] [data-token="number"]'
+        ).length,
         copyCodeButtons: document.querySelectorAll('[data-testid="code-copy-button"]').length,
         hasCopyLink: Boolean(document.querySelector('[data-testid="note-copy-link"]')),
         hasRawAsteriskBug: document.body.innerText.includes("*26+ focused")
       };
     })()`);
     assert.equal(noteState.hasProgress, true, "Reading progress bar must render");
+    assert.equal(noteState.hasStickyToc, true, "Desktop sticky TOC rail must render");
     assert.ok(noteState.tocCount >= 4, `Expected >= 4 TOC entries, found ${noteState.tocCount}`);
     assert.equal(
       noteState.validTargets,
       noteState.tocCount,
       "Every TOC link must resolve to an existing heading ID"
+    );
+    assert.equal(
+      noteState.tocHandles,
+      noteState.tocCount,
+      "Every TOC entry must expose a direct anchor link handle button"
+    );
+    assert.equal(
+      noteState.headingHandles,
+      noteState.tocCount,
+      "Every H2 heading must expose an inline link handle"
+    );
+    assert.ok(
+      noteState.tagIconCount >= 4,
+      `Expected tech stack icons on note tags (got ${noteState.tagIconCount})`
+    );
+    assert.equal(noteState.hasCopyLinkIcon, true, "Copy link button must render a vector icon");
+    assert.equal(noteState.hasRssIcon, true, "RSS feed button must render a vector icon");
+    assert.ok(noteState.codeBlocks >= 1, "RetroCodeBlock must render for fenced code blocks");
+    assert.match(
+      noteState.codeFormatter || "",
+      /PEP 8/i,
+      `Python code block must show PEP 8 formatter badge (got ${noteState.codeFormatter})`
+    );
+    assert.ok(
+      noteState.highlightedTokens >= 3,
+      `Expected syntax-highlighted code tokens (got ${noteState.highlightedTokens})`
     );
     assert.ok(noteState.copyCodeButtons >= 1, "Code block copy button must render");
     assert.equal(noteState.hasCopyLink, true, "Copy link button must render");
@@ -670,6 +717,21 @@ async function runBrowserChecks() {
       false,
       "Inline markdown bold+backtick must render cleanly"
     );
+
+    // Verify sticky TOC stays pinned in viewport after scrolling down the article
+    await cdp.eval(`window.scrollTo({ top: 1100, behavior: "instant" })`);
+    await sleep(180);
+    const stickyTop = await cdp.eval(`(() => {
+      const el = document.querySelector('[data-testid="note-toc-sticky"]');
+      return el ? Math.round(el.getBoundingClientRect().top) : -1;
+    })()`);
+    assert.ok(
+      stickyTop >= 70 && stickyTop <= 130,
+      `Sticky TOC must remain pinned near top-24 while scrolled (got top=${stickyTop}px)`
+    );
+    await cdp.eval(`window.scrollTo({ top: 0, behavior: "instant" })`);
+    await sleep(120);
+
     const noteArchExists = await cdp.eval(
       `Boolean(document.querySelector('[data-testid="architecture-diagram"]'))`
     );
@@ -693,8 +755,21 @@ async function runBrowserChecks() {
       `document.documentElement.lang === "en" && window.location.pathname.startsWith("/notes/")`,
       6000
     );
+
+    // Verify cross-page /notes -> 04 Contact produces clean #contact (never #contact#contact) and lands on #contact
+    await cdp.clickCenter('header nav a[href*="#contact"]');
+    await cdp.waitForCondition(
+      `window.location.pathname === "/" && window.location.hash === "#contact"`,
+      6000
+    );
+    const crossPageHash = await cdp.eval(`window.location.hash`);
+    assert.equal(
+      crossPageHash,
+      "#contact",
+      `Cross-page /notes -> Contact must produce single #contact hash (got ${crossPageHash})`
+    );
     console.log(
-      "    ✓ Engineering Notes TOC, bilingual /notes <-> /id/notes routing, progress, copy buttons & diagram verified."
+      "    ✓ Engineering Notes sticky TOC, handles, tech/copy/RSS icons, bilingual routing & clean /notes -> /#contact verified."
     );
 
     // 4b. Project Detail Bilingual + Interactive Architecture Diagram + Resume Bilingual

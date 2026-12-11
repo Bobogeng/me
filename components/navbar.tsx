@@ -9,9 +9,15 @@ import { RetroSearchIcon } from "@/components/icons/retro-ui-icons";
 import { LocaleToggle } from "@/components/i18n/locale-toggle";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { dispatchOpenCommandPalette } from "@/lib/events";
-import { extractHomeHash, scrollToHashTarget } from "@/lib/scroll-anchor";
+import {
+  consumePendingHomeHash,
+  extractHomeHash,
+  sanitizeDuplicateHash,
+  scrollToHashTarget,
+  setPendingHomeHash,
+} from "@/lib/scroll-anchor";
 import { cn } from "@/lib/utils";
 
 const LazyNavMenuContent = dynamic(
@@ -37,6 +43,7 @@ const SECTION_LINKS: ReadonlyArray<{
 
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
+  const router = useRouter();
   const t = useTranslations("common.nav");
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
@@ -50,6 +57,19 @@ export function Navbar(): React.JSX.Element {
     }
     setOpen(next);
   };
+
+  useEffect(() => {
+    const sanitized = sanitizeDuplicateHash();
+    if (sanitized) {
+      scrollToHashTarget(sanitized, { waitForTarget: true });
+    }
+    if (pathname === "/") {
+      const pending = consumePendingHomeHash();
+      if (pending) {
+        scrollToHashTarget(pending, { waitForUnlock: true, waitForTarget: true });
+      }
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (pathname !== "/") return;
@@ -158,17 +178,18 @@ export function Navbar(): React.JSX.Element {
                   const wasOpen = open;
                   setOpen(false);
                   const hashId = extractHomeHash(item.href);
-                  if (
-                    pathname === "/" &&
-                    hashId &&
-                    !e.metaKey &&
-                    !e.ctrlKey &&
-                    !e.shiftKey &&
-                    !e.altKey &&
-                    e.button === 0 &&
-                    scrollToHashTarget(hashId, { waitForUnlock: wasOpen })
-                  ) {
+                  const isPlainClick =
+                    !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
+                  if (!hashId || !isPlainClick) return;
+
+                  if (pathname === "/") {
+                    if (scrollToHashTarget(hashId, { waitForUnlock: wasOpen })) {
+                      e.preventDefault();
+                    }
+                  } else {
                     e.preventDefault();
+                    setPendingHomeHash(hashId);
+                    router.push("/", { scroll: false });
                   }
                 }}
                 className={cn(
