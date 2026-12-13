@@ -152,6 +152,15 @@ CREATE INDEX IF NOT EXISTS analytics_events_day_idx ON analytics_events (day DES
 ALTER TABLE notes ADD COLUMN IF NOT EXISTS title_id text;
 ALTER TABLE notes ADD COLUMN IF NOT EXISTS excerpt_id text;
 ALTER TABLE notes ADD COLUMN IF NOT EXISTS content_md_id text;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS scheduled_publish_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS note_reactions (
+  note_slug text NOT NULL,
+  visitor_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (note_slug, visitor_hash)
+);
+CREATE INDEX IF NOT EXISTS note_reactions_slug_idx ON note_reactions (note_slug);
 
 CREATE TABLE IF NOT EXISTS content_revisions (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

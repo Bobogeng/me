@@ -11,6 +11,7 @@ export interface EngineeringNote {
   contentMdId?: string;
   readingMinutes: number;
   status: "published" | "draft";
+  scheduledPublishAt?: string | null;
   publishedAt: string;
   updatedAt: string;
 }

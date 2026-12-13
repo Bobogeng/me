@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Copy, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Link2, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
@@ -51,6 +51,7 @@ export function NotesListClient({
   const t = useTranslations("admin.notes");
   const { showToast } = useAdminShell();
   const [notes, setNotes] = useState<EngineeringNote[]>([...initialNotes]);
+  const [renderNowMs] = useState(() => Date.now());
   const [pendingDelete, setPendingDelete] = useState<EngineeringNote | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -127,6 +128,25 @@ export function NotesListClient({
     });
   }
 
+  const copyDraftPreviewLink = async (note: EngineeringNote): Promise<void> => {
+    try {
+      const res = await fetch("/api/admin/notes/preview-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: note.slug, ttlHours: 72 }),
+      });
+      const data = (await res.json()) as { ok?: boolean; enPath?: string; error?: string };
+      if (!res.ok || !data.enPath) {
+        showToast("err", data.error ?? "Failed to create draft preview link.");
+        return;
+      }
+      await navigator.clipboard?.writeText(`${window.location.origin}${data.enPath}`);
+      showToast("ok", `Copied 72h signed preview link for /notes/${note.slug}.`);
+    } catch {
+      showToast("err", "Failed to copy draft preview link.");
+    }
+  };
+
   const handleConfirmDeleteNote = async (): Promise<void> => {
     if (!pendingDelete) return;
     setDeleting(true);
@@ -198,18 +218,32 @@ export function NotesListClient({
       header: "Status",
       sortable: true,
       hideOnMobile: true,
-      widthClass: "w-24",
-      renderCell: (note) => (
-        <span
-          className={
-            note.status === "published"
-              ? "text-status-positive font-mono text-[11px] whitespace-nowrap uppercase"
-              : "text-muted-foreground font-mono text-[11px] whitespace-nowrap uppercase"
-          }
-        >
-          {note.status}
-        </span>
-      ),
+      widthClass: "w-28",
+      renderCell: (note) => {
+        const isScheduled =
+          note.status === "published" &&
+          Boolean(
+            note.scheduledPublishAt && new Date(note.scheduledPublishAt).getTime() > renderNowMs
+          );
+        return (
+          <span
+            title={
+              isScheduled && note.scheduledPublishAt
+                ? `Scheduled: ${new Date(note.scheduledPublishAt).toLocaleString()}`
+                : undefined
+            }
+            className={
+              isScheduled
+                ? "text-accent-orange font-mono text-[11px] whitespace-nowrap uppercase"
+                : note.status === "published"
+                  ? "text-status-positive font-mono text-[11px] whitespace-nowrap uppercase"
+                  : "text-muted-foreground font-mono text-[11px] whitespace-nowrap uppercase"
+            }
+          >
+            {isScheduled ? "SCHEDULED" : note.status}
+          </span>
+        );
+      },
     },
     {
       id: "publishedAt",
@@ -254,6 +288,14 @@ export function NotesListClient({
                 label: "Edit Markdown",
                 href: `/admin/notes/${encodeURIComponent(note.id)}`,
                 icon: <Pencil className="size-3.5" />,
+              },
+              {
+                id: "copy-preview",
+                label: "Copy Draft Preview (72h)",
+                icon: <Link2 className="size-3.5" />,
+                onSelect: () => {
+                  void copyDraftPreviewLink(note);
+                },
               },
               {
                 id: "copy-url",

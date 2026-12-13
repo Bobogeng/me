@@ -25,6 +25,7 @@ export function NoteDetailContent({
   brandName,
   location,
   hasDiagram,
+  isPreview = false,
 }: {
   note: EngineeringNote;
   related: readonly EngineeringNote[];
@@ -32,6 +33,7 @@ export function NoteDetailContent({
   brandName: string;
   location: string;
   hasDiagram: boolean;
+  isPreview?: boolean;
 }): React.JSX.Element {
   const locale = useLocale();
   const t = useTranslations("notes");
@@ -57,7 +59,7 @@ export function NoteDetailContent({
         surfaceClassName="bg-background"
         marksBottom
         borderBottom
-        outerClassName="pt-16"
+        outerClassName={isPreview ? "pt-0" : "pt-16"}
         innerClassName="relative flex flex-col"
       >
         <div className="border-border bg-surface-deep/95 flex flex-wrap items-center justify-between gap-3 border-b px-6 py-2.5 font-mono text-xs sm:px-10">

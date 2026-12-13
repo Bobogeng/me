@@ -203,7 +203,11 @@
     "fieldExcerptEn": "Ringkasan (EN)",
     "fieldExcerptId": "Ringkasan (ID — Opsional)",
     "fieldBodyEn": "Konten Markdown (EN)",
-    "fieldBodyId": "Konten Markdown (ID — Opsional)"
+    "fieldBodyId": "Konten Markdown (ID — Opsional)",
+    "fieldScheduledAt": "Jadwal Terbit Otomatis (Opsional)",
+    "scheduledBadge": "TERJADWAL",
+    "copyPreviewLink": "Salin Pratinjau Draf",
+    "previewLinkCopied": "Tautan pratinjau draf bertanda tangan (72 jam) tersalin."
   },
   "nda": {
     "title": "Sistem Enterprise & NDA",

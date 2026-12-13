@@ -203,7 +203,11 @@
     "fieldExcerptEn": "Excerpt (EN)",
     "fieldExcerptId": "Excerpt (ID — Optional)",
     "fieldBodyEn": "Markdown Content (EN)",
-    "fieldBodyId": "Markdown Content (ID — Optional)"
+    "fieldBodyId": "Markdown Content (ID — Optional)",
+    "fieldScheduledAt": "Scheduled Auto-Publish (Optional)",
+    "scheduledBadge": "SCHEDULED",
+    "copyPreviewLink": "Copy Draft Preview",
+    "previewLinkCopied": "72h signed draft preview link copied."
   },
   "nda": {
     "title": "Enterprise & Client NDA Systems",

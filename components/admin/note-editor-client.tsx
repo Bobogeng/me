@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { ExternalLink, ImagePlus, Trash2 } from "lucide-react";
+import { CalendarClock, ExternalLink, Link2, Trash2, X } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
   buildUniqueOptions,
@@ -10,6 +10,7 @@ import {
   uploadAdminMedia,
 } from "@/components/admin/admin-types";
 import { LiveEditSplitLayout, NoteLivePreview } from "@/components/admin/live-preview-pane";
+import { MarkdownEditorToolbar } from "@/components/admin/markdown-editor-toolbar";
 import { RevisionHistoryPanel } from "@/components/admin/revision-history-panel";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroMultiCombobox } from "@/components/retro/retro-combobox";
@@ -36,6 +37,20 @@ function insertAtCursor(
   return `${prefix}${leading}${snippet}${trailing}${suffix}`;
 }
 
+function toLocalDateTimeInput(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromLocalDateTimeInput(localVal: string): string | null {
+  if (!localVal.trim()) return null;
+  const d = new Date(localVal);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
 export function NoteEditorClient({
   mode,
   initialNote,
@@ -48,8 +63,11 @@ export function NoteEditorClient({
   const router = useRouter();
   const { showToast, r2Configured } = useAdminShell();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const textareaIdRef = useRef<HTMLTextAreaElement>(null);
 
   const [saving, setSaving] = useState(false);
+  const [renderNowMs] = useState(() => Date.now());
+  const [copyingPreview, setCopyingPreview] = useState(false);
   const [showImageUploader, setShowImageUploader] = useState(false);
   const [inlineImgUrl, setInlineImgUrl] = useState("");
   const [inlineImgAlt, setInlineImgAlt] = useState("");
@@ -63,6 +81,7 @@ export function NoteEditorClient({
     slug: "",
     category: "Infrastructure" as EngineeringNote["category"],
     status: "published" as "published" | "draft",
+    scheduledPublishAt: null as string | null,
     excerpt: "",
     excerptId: "",
     tags: [] as string[],
@@ -145,6 +164,55 @@ export function NoteEditorClient({
     }
   };
 
+  const handleCopyPreviewLink = async (locale: "en" | "id" = "en"): Promise<void> => {
+    if (!note) return;
+    setCopyingPreview(true);
+    try {
+      const res = await fetch("/api/admin/notes/preview-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: note.slug, ttlHours: 72 }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        enPath?: string;
+        idPath?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        showToast("err", data.error ?? "Failed to generate signed draft preview link.");
+        return;
+      }
+      const path = locale === "id" ? (data.idPath ?? data.enPath) : data.enPath;
+      if (!path) return;
+      const fullUrl = `${window.location.origin}${path}`;
+      await navigator.clipboard?.writeText(fullUrl);
+      showToast("ok", `Copied 72h signed ${locale.toUpperCase()} preview link.`);
+    } catch {
+      showToast("err", "Failed to generate draft preview link.");
+    } finally {
+      setCopyingPreview(false);
+    }
+  };
+
+  const handleFormatFeedback = ({
+    blockCount,
+    changedCount,
+  }: {
+    blockCount: number;
+    changedCount: number;
+  }): void => {
+    if (blockCount === 0) {
+      showToast("err", "No fenced ```code``` blocks found to format.");
+      return;
+    }
+    if (changedCount === 0) {
+      showToast("ok", `All ${blockCount} code block(s) already formatted cleanly.`);
+      return;
+    }
+    showToast("ok", `Formatted ${changedCount} of ${blockCount} code block(s).`);
+  };
+
   const handleConfirmDelete = async (): Promise<void> => {
     if (!note) return;
     setDeleting(true);
@@ -221,6 +289,40 @@ export function NoteEditorClient({
                 />
               </div>
 
+              <div className="border-border bg-surface-deep/50 space-y-2 border p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-muted-foreground inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase">
+                    <CalendarClock className="text-accent-orange size-3.5" aria-hidden="true" />
+                    <span>Scheduled Auto-Publish (Optional)</span>
+                  </label>
+                  {newNote.scheduledPublishAt ? (
+                    <button
+                      type="button"
+                      onClick={() => setNewNote({ ...newNote, scheduledPublishAt: null })}
+                      className="text-muted-foreground hover:text-accent-orange inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] uppercase"
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                      <span>Clear</span>
+                    </button>
+                  ) : null}
+                </div>
+                <RetroInput
+                  type="datetime-local"
+                  value={toLocalDateTimeInput(newNote.scheduledPublishAt)}
+                  onChange={(e) =>
+                    setNewNote({
+                      ...newNote,
+                      scheduledPublishAt: fromLocalDateTimeInput(e.target.value),
+                    })
+                  }
+                  className="font-mono text-xs"
+                />
+                <p className="text-muted-foreground font-mono text-[10px]">
+                  Leave blank to publish immediately. Future timestamps stay hidden on /notes &amp;
+                  RSS until due.
+                </p>
+              </div>
+
               <RetroMultiCombobox
                 label="Topic Tags"
                 menuTitle="NOTE // TAGS"
@@ -240,19 +342,20 @@ export function NoteEditorClient({
               />
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-muted-foreground font-mono text-[10.5px] uppercase">
-                    Markdown Body
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowImageUploader((p) => !p)}
-                    className="border-border bg-surface-deep text-accent-orange hover:border-accent-orange inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 font-mono text-[10.5px] uppercase"
-                  >
-                    <ImagePlus className="size-3.5" aria-hidden="true" />
-                    <span>{showImageUploader ? "Hide Image Tool" : "+ Insert Image"}</span>
-                  </button>
-                </div>
+                <label className="text-muted-foreground block font-mono text-[10.5px] uppercase">
+                  Markdown Body (EN)
+                </label>
+
+                <MarkdownEditorToolbar
+                  textareaRef={textareaRef}
+                  value={newNote.contentMd}
+                  onChange={(next) => setNewNote((prev) => ({ ...prev, contentMd: next }))}
+                  onFormatFeedback={handleFormatFeedback}
+                  showImageToggle
+                  imageUploaderOpen={showImageUploader}
+                  onToggleImageUploader={() => setShowImageUploader((p) => !p)}
+                  label="English Markdown"
+                />
 
                 {showImageUploader ? (
                   <RetroMediaDropzone
@@ -308,7 +411,15 @@ export function NoteEditorClient({
                   value={newNote.excerptId}
                   onChange={(e) => setNewNote({ ...newNote, excerptId: e.target.value })}
                 />
+                <MarkdownEditorToolbar
+                  textareaRef={textareaIdRef}
+                  value={newNote.contentMdId}
+                  onChange={(next) => setNewNote((prev) => ({ ...prev, contentMdId: next }))}
+                  onFormatFeedback={handleFormatFeedback}
+                  label="Indonesian Markdown"
+                />
                 <RetroTextarea
+                  ref={textareaIdRef}
                   rows={8}
                   placeholder="Isi Markdown Bahasa Indonesia (opsional)..."
                   value={newNote.contentMdId}
@@ -341,10 +452,30 @@ export function NoteEditorClient({
         backHref="/admin/notes"
         backLabel="All Notes"
         actions={
-          <RetroButton href={`/notes/${note.slug}`} target="_blank" variant="secondary" size="md">
-            <ExternalLink className="size-3.5" />
-            <span>Read Live Note</span>
-          </RetroButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={copyingPreview}
+              onClick={() => void handleCopyPreviewLink("en")}
+              className="border-accent-orange/50 bg-accent-orange/10 text-accent-orange hover:border-accent-orange hover:bg-accent-orange/18 inline-flex h-10 cursor-pointer items-center gap-1.5 border px-3 font-mono text-[11px] uppercase transition-colors disabled:opacity-50"
+            >
+              <Link2 className="size-3.5" aria-hidden="true" />
+              <span>{copyingPreview ? "Signing..." : "Copy Preview (EN)"}</span>
+            </button>
+            <button
+              type="button"
+              disabled={copyingPreview}
+              onClick={() => void handleCopyPreviewLink("id")}
+              className="border-border-strong bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-10 cursor-pointer items-center gap-1.5 border px-3 font-mono text-[11px] uppercase transition-colors disabled:opacity-50"
+            >
+              <Link2 className="size-3.5" aria-hidden="true" />
+              <span>Preview (ID)</span>
+            </button>
+            <RetroButton href={`/notes/${note.slug}`} target="_blank" variant="secondary" size="md">
+              <ExternalLink className="size-3.5" />
+              <span>Read Live Note</span>
+            </RetroButton>
+          </div>
         }
       />
 
@@ -395,6 +526,47 @@ export function NoteEditorClient({
               />
             </div>
 
+            <div className="border-border bg-surface-deep/50 space-y-2 border p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-muted-foreground inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase">
+                  <CalendarClock className="text-accent-orange size-3.5" aria-hidden="true" />
+                  <span>Scheduled Auto-Publish (Optional)</span>
+                </label>
+                {note.scheduledPublishAt ? (
+                  <button
+                    type="button"
+                    onClick={() => setNote({ ...note, scheduledPublishAt: null })}
+                    className="text-muted-foreground hover:text-accent-orange inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] uppercase"
+                  >
+                    <X className="size-3" aria-hidden="true" />
+                    <span>Clear</span>
+                  </button>
+                ) : null}
+              </div>
+              <RetroInput
+                type="datetime-local"
+                value={toLocalDateTimeInput(note.scheduledPublishAt)}
+                onChange={(e) =>
+                  setNote({
+                    ...note,
+                    scheduledPublishAt: fromLocalDateTimeInput(e.target.value),
+                  })
+                }
+                className="font-mono text-xs"
+              />
+              {note.scheduledPublishAt &&
+              new Date(note.scheduledPublishAt).getTime() > renderNowMs ? (
+                <p className="text-accent-orange font-mono text-[10.5px] uppercase">
+                  SCHEDULED // HIDDEN PUBLICLY UNTIL{" "}
+                  {new Date(note.scheduledPublishAt).toLocaleString()}
+                </p>
+              ) : (
+                <p className="text-muted-foreground font-mono text-[10px]">
+                  Leave blank to publish immediately when status is Published.
+                </p>
+              )}
+            </div>
+
             <div>
               <label className="text-muted-foreground mb-1.5 block font-mono text-[10.5px] uppercase">
                 Excerpt
@@ -407,19 +579,20 @@ export function NoteEditorClient({
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-muted-foreground font-mono text-[10.5px] uppercase">
-                  Markdown Body
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowImageUploader((p) => !p)}
-                  className="border-border bg-surface-deep text-accent-orange hover:border-accent-orange inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1 font-mono text-[10.5px] uppercase"
-                >
-                  <ImagePlus className="size-3.5" aria-hidden="true" />
-                  <span>{showImageUploader ? "Hide Image Tool" : "+ Insert Image"}</span>
-                </button>
-              </div>
+              <label className="text-muted-foreground block font-mono text-[10.5px] uppercase">
+                Markdown Body (EN)
+              </label>
+
+              <MarkdownEditorToolbar
+                textareaRef={textareaRef}
+                value={note.contentMd}
+                onChange={(next) => setNote((prev) => (prev ? { ...prev, contentMd: next } : prev))}
+                onFormatFeedback={handleFormatFeedback}
+                showImageToggle
+                imageUploaderOpen={showImageUploader}
+                onToggleImageUploader={() => setShowImageUploader((p) => !p)}
+                label="English Markdown"
+              />
 
               {showImageUploader ? (
                 <RetroMediaDropzone
@@ -487,11 +660,21 @@ export function NoteEditorClient({
                   onChange={(e) => setNote({ ...note, excerptId: e.target.value })}
                 />
               </div>
-              <div>
-                <label className="text-muted-foreground mb-1 block font-mono text-[10px] uppercase">
+              <div className="space-y-2">
+                <label className="text-muted-foreground block font-mono text-[10px] uppercase">
                   Markdown Body (ID)
                 </label>
+                <MarkdownEditorToolbar
+                  textareaRef={textareaIdRef}
+                  value={note.contentMdId ?? ""}
+                  onChange={(next) =>
+                    setNote((prev) => (prev ? { ...prev, contentMdId: next } : prev))
+                  }
+                  onFormatFeedback={handleFormatFeedback}
+                  label="Indonesian Markdown"
+                />
                 <RetroTextarea
+                  ref={textareaIdRef}
                   rows={10}
                   placeholder="Kosongkan untuk isi artikel bahasa Indonesia bawaan..."
                   value={note.contentMdId ?? ""}

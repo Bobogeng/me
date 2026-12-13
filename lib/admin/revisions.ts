@@ -230,6 +230,7 @@ export async function restoreContentRevision(
       content_md_id: string | null;
       reading_minutes: number;
       status: "published" | "draft";
+      scheduled_publish_at: Date | null;
       published_at: Date;
       updated_at: Date;
     }>("SELECT * FROM notes WHERE id = $1 LIMIT 1", [rev.entity_id]);
@@ -255,6 +256,7 @@ export async function restoreContentRevision(
           contentMdId: r.content_md_id ?? undefined,
           readingMinutes: r.reading_minutes,
           status: r.status,
+          scheduledPublishAt: r.scheduled_publish_at ? r.scheduled_publish_at.toISOString() : null,
           publishedAt: r.published_at.toISOString(),
           updatedAt: r.updated_at.toISOString(),
         },
@@ -263,8 +265,8 @@ export async function restoreContentRevision(
     const snap = rev.snapshot as unknown as EngineeringNote;
     await pool.query(
       `INSERT INTO notes
-         (id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, published_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13::timestamptz, $14::timestamptz)
+         (id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, scheduled_publish_at, published_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13::timestamptz, $14::timestamptz, $15::timestamptz)
        ON CONFLICT (id) DO UPDATE
          SET slug = EXCLUDED.slug,
              title = EXCLUDED.title,
@@ -277,6 +279,7 @@ export async function restoreContentRevision(
              content_md_id = EXCLUDED.content_md_id,
              reading_minutes = EXCLUDED.reading_minutes,
              status = EXCLUDED.status,
+             scheduled_publish_at = EXCLUDED.scheduled_publish_at,
              updated_at = EXCLUDED.updated_at`,
       [
         snap.id,
@@ -291,6 +294,7 @@ export async function restoreContentRevision(
         snap.contentMdId ?? null,
         snap.readingMinutes ?? 5,
         snap.status === "draft" ? "draft" : "published",
+        snap.scheduledPublishAt ?? null,
         snap.publishedAt || nowIso,
         nowIso,
       ]

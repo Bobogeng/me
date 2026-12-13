@@ -19,6 +19,16 @@ function estimateReadingMinutes(md: string): number {
   return Math.max(1, Math.round(words / 210));
 }
 
+function parseScheduledPublishAt(raw: unknown): string | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const ms = Date.parse(trimmed);
+  if (Number.isNaN(ms)) return null;
+  return new Date(ms).toISOString();
+}
+
 interface NoteDbRow {
   id: string;
   slug: string;
@@ -32,6 +42,7 @@ interface NoteDbRow {
   content_md_id: string | null;
   reading_minutes: number;
   status: "published" | "draft";
+  scheduled_publish_at: Date | null;
   published_at: Date;
   updated_at: Date;
 }
@@ -50,6 +61,7 @@ function rowToNote(r: NoteDbRow): EngineeringNote {
     contentMdId: r.content_md_id ?? undefined,
     readingMinutes: r.reading_minutes,
     status: r.status,
+    scheduledPublishAt: r.scheduled_publish_at ? r.scheduled_publish_at.toISOString() : null,
     publishedAt: r.published_at.toISOString(),
     updatedAt: r.updated_at.toISOString(),
   };
@@ -61,7 +73,7 @@ export async function GET(): Promise<NextResponse> {
 
   const pool = getDbPool();
   const res = await pool.query<NoteDbRow>(
-    `SELECT id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, published_at, updated_at
+    `SELECT id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, scheduled_publish_at, published_at, updated_at
      FROM notes ORDER BY published_at DESC`
   );
 
@@ -97,6 +109,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       : "Web"
   ) as EngineeringNote["category"];
   const status = body.status === "draft" ? "draft" : "published";
+  const scheduledPublishAt = parseScheduledPublishAt(body.scheduledPublishAt);
   const tags = Array.isArray(body.tags)
     ? body.tags
         .map((t) => String(t).trim())
@@ -125,7 +138,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     contentMdId,
     readingMinutes: estimateReadingMinutes(contentMd),
     status,
-    publishedAt: nowIso,
+    scheduledPublishAt,
+    publishedAt: scheduledPublishAt ?? nowIso,
     updatedAt: nowIso,
   };
 
@@ -133,8 +147,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     await pool.query(
       `INSERT INTO notes
-         (id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, published_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13::timestamptz, $14::timestamptz)`,
+         (id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, scheduled_publish_at, published_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13::timestamptz, $14::timestamptz, $15::timestamptz)`,
       [
         note.id,
         note.slug,
@@ -148,6 +162,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         note.contentMdId ?? null,
         note.readingMinutes,
         note.status,
+        note.scheduledPublishAt ?? null,
         note.publishedAt,
         note.updatedAt,
       ]
@@ -236,6 +251,12 @@ export async function PATCH(request: Request): Promise<NextResponse> {
   ) as EngineeringNote["category"];
   const nextStatus =
     body.status === "published" || body.status === "draft" ? body.status : cur.status;
+  const nextScheduledPublishAt =
+    "scheduledPublishAt" in body
+      ? parseScheduledPublishAt(body.scheduledPublishAt)
+      : cur.scheduled_publish_at
+        ? cur.scheduled_publish_at.toISOString()
+        : null;
   const nextTags = Array.isArray(body.tags)
     ? body.tags
         .map((t) => String(t).trim())
@@ -259,8 +280,8 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     `UPDATE notes
      SET title = $1, title_id = $2, excerpt = $3, excerpt_id = $4, category = $5,
          tags = $6::jsonb, content_md = $7, content_md_id = $8,
-         reading_minutes = $9, status = $10, updated_at = $11::timestamptz
-     WHERE id = $12`,
+         reading_minutes = $9, status = $10, scheduled_publish_at = $11::timestamptz, updated_at = $12::timestamptz
+     WHERE id = $13`,
     [
       nextTitle,
       nextTitleId ?? null,
@@ -272,6 +293,7 @@ export async function PATCH(request: Request): Promise<NextResponse> {
       nextMdId ?? null,
       readingMinutes,
       nextStatus,
+      nextScheduledPublishAt,
       nowIso,
       id,
     ]
@@ -290,6 +312,7 @@ export async function PATCH(request: Request): Promise<NextResponse> {
     contentMdId: nextMdId,
     readingMinutes,
     status: nextStatus,
+    scheduledPublishAt: nextScheduledPublishAt,
     publishedAt: cur.published_at.toISOString(),
     updatedAt: nowIso,
   };

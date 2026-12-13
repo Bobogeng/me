@@ -272,8 +272,13 @@ function withNoteBilingualDefaults(note: EngineeringNote): EngineeringNote {
 }
 
 async function queryPublishedNotes(): Promise<EngineeringNote[]> {
+  const nowMs = Date.now();
+  const isPublicSeedNote = (n: EngineeringNote): boolean =>
+    n.status === "published" &&
+    (!n.scheduledPublishAt || new Date(n.scheduledPublishAt).getTime() <= nowMs);
+
   if (!isDatabaseConfigured()) {
-    return NOTES_SEED.filter((n) => n.status === "published")
+    return NOTES_SEED.filter(isPublicSeedNote)
       .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
       .map(withNoteBilingualDefaults);
   }
@@ -293,16 +298,18 @@ async function queryPublishedNotes(): Promise<EngineeringNote[]> {
       content_md_id: string | null;
       reading_minutes: number;
       status: "published" | "draft";
+      scheduled_publish_at: Date | null;
       published_at: Date;
       updated_at: Date;
     }>(
-      `SELECT id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, published_at, updated_at
+      `SELECT id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, scheduled_publish_at, published_at, updated_at
        FROM notes
        WHERE status = 'published'
+         AND (scheduled_publish_at IS NULL OR scheduled_publish_at <= now())
        ORDER BY published_at DESC`
     );
     if (res.rows.length === 0) {
-      return NOTES_SEED.filter((n) => n.status === "published").map(withNoteBilingualDefaults);
+      return NOTES_SEED.filter(isPublicSeedNote).map(withNoteBilingualDefaults);
     }
     return res.rows.map((r) =>
       withNoteBilingualDefaults({
@@ -318,12 +325,73 @@ async function queryPublishedNotes(): Promise<EngineeringNote[]> {
         contentMdId: r.content_md_id ?? undefined,
         readingMinutes: r.reading_minutes,
         status: r.status,
+        scheduledPublishAt: r.scheduled_publish_at ? r.scheduled_publish_at.toISOString() : null,
         publishedAt: r.published_at.toISOString(),
         updatedAt: r.updated_at.toISOString(),
       })
     );
   } catch {
-    return NOTES_SEED.filter((n) => n.status === "published").map(withNoteBilingualDefaults);
+    return NOTES_SEED.filter(isPublicSeedNote).map(withNoteBilingualDefaults);
+  }
+}
+
+export async function getNoteBySlugIncludingDrafts(slug: string): Promise<EngineeringNote | null> {
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug) return null;
+
+  if (!isDatabaseConfigured()) {
+    const seedNote = NOTES_SEED.find((n) => n.slug === cleanSlug);
+    return seedNote ? withNoteBilingualDefaults(seedNote) : null;
+  }
+
+  try {
+    await ensureDbReady();
+    const pool = getDbPool();
+    const res = await pool.query<{
+      id: string;
+      slug: string;
+      title: string;
+      title_id: string | null;
+      excerpt: string;
+      excerpt_id: string | null;
+      category: EngineeringNote["category"];
+      tags: string[];
+      content_md: string;
+      content_md_id: string | null;
+      reading_minutes: number;
+      status: "published" | "draft";
+      scheduled_publish_at: Date | null;
+      published_at: Date;
+      updated_at: Date;
+    }>(
+      `SELECT id, slug, title, title_id, excerpt, excerpt_id, category, tags, content_md, content_md_id, reading_minutes, status, scheduled_publish_at, published_at, updated_at
+       FROM notes
+       WHERE slug = $1
+       LIMIT 1`,
+      [cleanSlug]
+    );
+    const r = res.rows[0];
+    if (!r) return null;
+    return withNoteBilingualDefaults({
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      titleId: r.title_id ?? undefined,
+      excerpt: r.excerpt,
+      excerptId: r.excerpt_id ?? undefined,
+      category: r.category,
+      tags: Array.isArray(r.tags) ? r.tags : [],
+      contentMd: r.content_md,
+      contentMdId: r.content_md_id ?? undefined,
+      readingMinutes: r.reading_minutes,
+      status: r.status,
+      scheduledPublishAt: r.scheduled_publish_at ? r.scheduled_publish_at.toISOString() : null,
+      publishedAt: r.published_at.toISOString(),
+      updatedAt: r.updated_at.toISOString(),
+    });
+  } catch {
+    const seedNote = NOTES_SEED.find((n) => n.slug === cleanSlug);
+    return seedNote ? withNoteBilingualDefaults(seedNote) : null;
   }
 }
 

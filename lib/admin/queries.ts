@@ -199,6 +199,7 @@ export async function listAdminNotes(): Promise<EngineeringNote[]> {
     content_md_id: string | null;
     reading_minutes: number;
     status: "published" | "draft";
+    scheduled_publish_at: Date | null;
     published_at: Date;
     updated_at: Date;
   }>(`SELECT * FROM notes ORDER BY published_at DESC`);
@@ -216,6 +217,7 @@ export async function listAdminNotes(): Promise<EngineeringNote[]> {
     contentMdId: r.content_md_id ?? undefined,
     readingMinutes: r.reading_minutes,
     status: r.status,
+    scheduledPublishAt: r.scheduled_publish_at ? r.scheduled_publish_at.toISOString() : null,
     publishedAt: r.published_at.toISOString(),
     updatedAt: r.updated_at.toISOString(),
   }));
@@ -236,6 +238,7 @@ export async function getAdminNoteById(idOrSlug: string): Promise<EngineeringNot
     content_md_id: string | null;
     reading_minutes: number;
     status: "published" | "draft";
+    scheduled_publish_at: Date | null;
     published_at: Date;
     updated_at: Date;
   }>(`SELECT * FROM notes WHERE id = $1 OR slug = $1 LIMIT 1`, [idOrSlug]);
@@ -255,6 +258,7 @@ export async function getAdminNoteById(idOrSlug: string): Promise<EngineeringNot
     contentMdId: r.content_md_id ?? undefined,
     readingMinutes: r.reading_minutes,
     status: r.status,
+    scheduledPublishAt: r.scheduled_publish_at ? r.scheduled_publish_at.toISOString() : null,
     publishedAt: r.published_at.toISOString(),
     updatedAt: r.updated_at.toISOString(),
   };
