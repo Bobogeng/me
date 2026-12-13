@@ -787,19 +787,32 @@ async function runBrowserChecks() {
 
     // First-party Reader Telemetry & Helpful Reaction Bar (keeps /notes/[slug] static SSG!)
     await cdp.waitForSelector('[data-testid="note-engagement-bar"]', 5000);
+    await cdp.waitForCondition(
+      `(() => {
+        const el = document.querySelector('[data-testid="note-views-count"]');
+        return Boolean(el && !el.textContent.includes("—"));
+      })()`,
+      6000
+    );
     const beforePressed = await cdp.eval(
       `document.querySelector('[data-testid="note-helpful-button"]')?.getAttribute("aria-pressed")`
     );
     await cdp.clickCenter('[data-testid="note-helpful-button"]');
     await cdp.waitForCondition(
-      `document.querySelector('[data-testid="note-helpful-button"]')?.getAttribute("aria-pressed") !== ${JSON.stringify(beforePressed)}`,
-      5000
+      `(() => {
+        const btn = document.querySelector('[data-testid="note-helpful-button"]');
+        return Boolean(btn && !btn.disabled && btn.getAttribute("aria-pressed") !== ${JSON.stringify(beforePressed)});
+      })()`,
+      6000
     );
     // Toggle back so live DB state remains pristine after test
     await cdp.clickCenter('[data-testid="note-helpful-button"]');
     await cdp.waitForCondition(
-      `document.querySelector('[data-testid="note-helpful-button"]')?.getAttribute("aria-pressed") === ${JSON.stringify(beforePressed)}`,
-      5000
+      `(() => {
+        const btn = document.querySelector('[data-testid="note-helpful-button"]');
+        return Boolean(btn && !btn.disabled && btn.getAttribute("aria-pressed") === ${JSON.stringify(beforePressed)});
+      })()`,
+      6000
     );
 
     // Switch Engineering Note to Bahasa Indonesia -> navigates to /id/notes/[slug]
