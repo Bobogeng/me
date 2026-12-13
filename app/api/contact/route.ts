@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { recordAnalyticsEvent } from "@/lib/analytics/telemetry";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool } from "@/lib/db/pool";
+import { sendInquiryAutoReply } from "@/lib/notifications/email";
 import { sendTelegramInquiryAlert } from "@/lib/notifications/telegram";
 import { checkRateLimit, extractClientIp, hashClientIp } from "@/lib/security/rate-limit";
 import { postSafeWebhook } from "@/lib/security/ssrf";
@@ -24,6 +25,7 @@ interface ContactPayload {
   projectType?: unknown;
   budgetRange?: unknown;
   message?: unknown;
+  locale?: unknown;
   website?: unknown; // honeypot
   startedAt?: unknown;
 }
@@ -75,6 +77,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const budgetRange =
     typeof body.budgetRange === "string" ? body.budgetRange.trim().slice(0, 80) : "";
   const message = typeof body.message === "string" ? body.message.trim() : "";
+  const locale: "en" | "id" = body.locale === "id" ? "id" : "en";
 
   if (name.length < 2 || name.length > 100) {
     return NextResponse.json(
@@ -126,6 +129,15 @@ export async function POST(request: Request): Promise<NextResponse> {
     projectType,
     budgetRange,
     message,
+  });
+
+  // Optional bilingual confirmation auto-reply email to sender (non-blocking)
+  void sendInquiryAutoReply({
+    ticketId,
+    name,
+    email,
+    projectType,
+    locale,
   });
 
   // Optional SSRF-safe webhook alert (e.g. n8n/Discord bridge)

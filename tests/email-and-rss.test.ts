@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildInquiryAutoReplyMessage,
+  escapeHtml,
+  getEmailAutoReplyStatus,
+} from "../lib/notifications/email.ts";
+
+test("getEmailAutoReplyStatus reports standby, resend, or webhook cleanly", () => {
+  assert.deepEqual(getEmailAutoReplyStatus({}), {
+    configured: false,
+    status: "standby",
+    provider: "Standby (Optional)",
+  });
+  assert.deepEqual(getEmailAutoReplyStatus({ RESEND_API_KEY: "re_test_123" }), {
+    configured: true,
+    status: "operational",
+    provider: "Resend API",
+  });
+  assert.deepEqual(
+    getEmailAutoReplyStatus({ EMAIL_WEBHOOK_URL: "https://mailer.bobogeng.com/send" }),
+    {
+      configured: true,
+      status: "operational",
+      provider: "Email Webhook",
+    }
+  );
+});
+
+test("buildInquiryAutoReplyMessage builds safe bilingual EN & ID messages with HTML escaping", () => {
+  const en = buildInquiryAutoReplyMessage({
+    ticketId: "INQ-0042",
+    name: 'Alice <script>alert("xss")</script>',
+    email: "alice@example.com",
+    projectType: "Odoo 19 ERP",
+    locale: "en",
+  });
+
+  assert.match(en.subject, /\[INQ-0042\] Project Brief Received/);
+  assert.match(en.text, /INQ-0042/);
+  assert.match(en.text, /Odoo 19 ERP/);
+  assert.ok(!en.html.includes("<script>"), "HTML email must escape script tags");
+  assert.ok(en.html.includes("&lt;script&gt;"), "HTML email must contain escaped entities");
+
+  const id = buildInquiryAutoReplyMessage({
+    ticketId: "INQ-0043",
+    name: "Budi Santoso",
+    email: "budi@example.id",
+    projectType: "Flutter Mobile App",
+    locale: "id",
+  });
+  assert.match(id.subject, /\[INQ-0043\] Brief Proyek Diterima/);
+  assert.match(id.text, /Terima kasih telah mengirimkan brief proyek Anda/);
+  assert.match(id.html, /lang="id"/);
+  assert.equal(escapeHtml(`A & "B" <C>`), "A &amp; &quot;B&quot; &lt;C&gt;");
+});

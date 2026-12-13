@@ -292,10 +292,44 @@ async function runHttpChecks() {
   assert.match(rss.headers.get("content-type") || "", /application\/rss\+xml/i);
   const rssXml = await rss.text();
   assert.match(rssXml, /<rss version="2\.0"/);
+  assert.match(rssXml, /<language>en-us<\/language>/i);
   assert.match(rssXml, /<item>/);
   assert.match(rssXml, /odoo-19-multi-branch-automotive-erp/);
   assert.match(rssXml, /tauri-2-rust-multi-account-desktop-switcher/);
   assert.match(rssXml, /unity-6-urp-webgl-action-roguelike-optimization/);
+
+  const rssId = await fetch(`${BASE_URL}/id/rss.xml`);
+  assert.equal(rssId.status, 200, "GET /id/rss.xml must return 200");
+  assert.match(rssId.headers.get("content-type") || "", /application\/rss\+xml/i);
+  const rssIdXml = await rssId.text();
+  assert.match(rssIdXml, /<language>id-id<\/language>/i);
+  assert.match(rssIdXml, /Catatan Teknis/i);
+  assert.match(rssIdXml, /\/id\/notes\/odoo-19-multi-branch-automotive-erp/);
+
+  // Draft preview route must strictly reject missing or tampered tokens (404, never leaks drafts)
+  const previewUnauth = await fetch(
+    `${BASE_URL}/notes/preview/odoo-19-multi-branch-automotive-erp`,
+    { headers: enHeaders }
+  );
+  assert.equal(
+    previewUnauth.status,
+    404,
+    `Unauthenticated /notes/preview/[slug] without valid token must return 404 (got ${previewUnauth.status})`
+  );
+
+  // First-party Note Engagement telemetry API
+  const engagementRes = await fetch(
+    `${BASE_URL}/api/notes/odoo-19-multi-branch-automotive-erp/engagement`
+  );
+  assert.equal(engagementRes.status, 200, "GET /api/notes/[slug]/engagement must return 200");
+  const engagementJson = await engagementRes.json();
+  assert.equal(engagementJson.ok, true, "Engagement API must return ok: true");
+  assert.equal(typeof engagementJson.views, "number", "Engagement API must return numeric views");
+  assert.equal(
+    typeof engagementJson.helpfulCount,
+    "number",
+    "Engagement API must return numeric helpfulCount"
+  );
 
   const sitemapRes = await fetch(`${BASE_URL}/sitemap.xml`);
   assert.equal(sitemapRes.status, 200, "GET /sitemap.xml must return 200");
@@ -317,6 +351,11 @@ async function runHttpChecks() {
   assert.equal(statusJson.ok, true, "/api/status must report ok: true");
   assert.ok(statusJson.catalog?.projects >= 20, "catalog.projects must be >= 20");
   assert.ok(statusJson.catalog?.notes >= 5, "catalog.notes must be >= 5");
+  assert.ok(
+    statusJson.services?.emailAutoReply?.status === "operational" ||
+      statusJson.services?.emailAutoReply?.status === "standby",
+    "/api/status must expose services.emailAutoReply status"
+  );
 
   const cv = await fetch(`${BASE_URL}/api/cv`);
   assert.equal(cv.status, 200, "GET /api/cv must return 200");
@@ -339,8 +378,13 @@ async function runHttpChecks() {
   for (const ogPath of [
     "/opengraph-image",
     "/id/opengraph-image",
+    "/resume/opengraph-image",
+    "/id/resume/opengraph-image",
     "/uses/opengraph-image",
+    "/id/uses/opengraph-image",
     "/status/opengraph-image",
+    "/id/status/opengraph-image",
+    "/id/projects/mflash-odoo-19-erp/opengraph-image",
   ]) {
     const ogRes = await fetch(`${BASE_URL}${ogPath}`, {
       headers: { "Accept-Language": "id-ID,id;q=0.9" },
@@ -741,6 +785,23 @@ async function runBrowserChecks() {
       "Interactive architecture diagram must render on flagship note"
     );
 
+    // First-party Reader Telemetry & Helpful Reaction Bar (keeps /notes/[slug] static SSG!)
+    await cdp.waitForSelector('[data-testid="note-engagement-bar"]', 5000);
+    const beforePressed = await cdp.eval(
+      `document.querySelector('[data-testid="note-helpful-button"]')?.getAttribute("aria-pressed")`
+    );
+    await cdp.clickCenter('[data-testid="note-helpful-button"]');
+    await cdp.waitForCondition(
+      `document.querySelector('[data-testid="note-helpful-button"]')?.getAttribute("aria-pressed") !== ${JSON.stringify(beforePressed)}`,
+      5000
+    );
+    // Toggle back so live DB state remains pristine after test
+    await cdp.clickCenter('[data-testid="note-helpful-button"]');
+    await cdp.waitForCondition(
+      `document.querySelector('[data-testid="note-helpful-button"]')?.getAttribute("aria-pressed") === ${JSON.stringify(beforePressed)}`,
+      5000
+    );
+
     // Switch Engineering Note to Bahasa Indonesia -> navigates to /id/notes/[slug]
     await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
     await cdp.waitForCondition(
@@ -772,7 +833,14 @@ async function runBrowserChecks() {
       "    ✓ Engineering Notes sticky TOC, handles, tech/copy/RSS icons, bilingual routing & clean /notes -> /#contact verified."
     );
 
-    // 4b. Project Detail Bilingual + Interactive Architecture Diagram + Resume Bilingual
+    // 4b. Project Detail Bilingual + Hero Lightbox Zoom + Interactive Architecture Diagram + Resume Bilingual
+    await cdp.navigate(`${BASE_URL}/projects/sihris-platform`);
+    await cdp.waitForSelector('[data-testid="project-media-inspect"]', 5000);
+    await cdp.clickCenter('[data-testid="project-media-inspect"]');
+    await cdp.waitForSelector('[role="dialog"]', 5000);
+    await cdp.pressKey("Escape");
+    await sleep(200);
+
     await cdp.navigate(`${BASE_URL}/projects/mflash-odoo-19-erp`);
     await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
     await cdp.waitForCondition(
@@ -880,6 +948,81 @@ async function runBrowserChecks() {
     );
     assert.match(projUrlState.text, /Odoo/i);
     console.log("    ✓ URL-param filtering & sorting verified on /notes and /#projects.");
+
+    await cdp.navigate(`${BASE_URL}/id`);
+    await sleep(400);
+    await cdp.clickCenter('header button[aria-label*="menu" i]');
+    await cdp.waitForCondition(
+      `(document.body.textContent || "").includes("PROFIL OPERATOR") || (document.body.textContent || "").includes("PETA SEKTOR")`,
+      5000
+    );
+    const idDrawerText = await cdp.eval(`document.body.textContent || ""`);
+    assert.match(
+      idDrawerText,
+      /PROFIL OPERATOR|ARSIP SISTEM|KONEKSI LANGSUNG/i,
+      "Tactical Fullscreen Drawer must render localized Indonesian sector codenames on /id"
+    );
+    await cdp.pressKey("Escape");
+    await sleep(200);
+    console.log("    ✓ Indonesian Tactical Fullscreen Drawer & Hero Lightbox zoom verified.");
+
+    // 4d. Automated Core Web Vitals, Accessibility & SEO Quality Gate
+    for (const auditPath of ["/", "/notes/odoo-19-multi-branch-automotive-erp"]) {
+      await cdp.navigate(`${BASE_URL}${auditPath}`);
+      await sleep(700);
+      const audit = await cdp.eval(`(async () => {
+        let cls = 0;
+        try {
+          if (typeof PerformanceObserver !== "undefined") {
+            const po = new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (!entry.hadRecentInput) cls += entry.value || 0;
+              }
+            });
+            po.observe({ type: "layout-shift", buffered: true });
+            await new Promise((r) => setTimeout(r, 80));
+            po.disconnect();
+          }
+        } catch {}
+        const paints = performance.getEntriesByType("paint");
+        const fcp = paints.find((p) => p.name === "first-contentful-paint")?.startTime ?? 0;
+        const nav = performance.getEntriesByType("navigation")[0];
+        const dcl = nav ? nav.domContentLoadedEventEnd : 0;
+        const imgs = Array.from(document.querySelectorAll("img"));
+        const missingAlt = imgs.filter((img) => !img.hasAttribute("alt")).length;
+        const brokenVisibleImgs = imgs.filter((img) => {
+          const r = img.getBoundingClientRect();
+          const visible = r.width > 0 && r.height > 0 && getComputedStyle(img).opacity !== "0";
+          return visible && img.complete && img.naturalWidth === 0;
+        }).length;
+        return {
+          cls: Math.round(cls * 10000) / 10000,
+          fcpMs: Math.round(fcp),
+          dclMs: Math.round(dcl),
+          h1Count: document.querySelectorAll("h1").length,
+          lang: document.documentElement.lang,
+          hasCanonical: Boolean(document.querySelector('link[rel="canonical"]')),
+          hasHreflang: document.querySelectorAll('link[rel="alternate"][hreflang]').length >= 2,
+          hasRssLink: Boolean(document.querySelector('link[rel="alternate"][type="application/rss+xml"]')),
+          missingAlt,
+          brokenVisibleImgs,
+        };
+      })()`);
+      assert.ok(audit.cls <= 0.05, `${auditPath} CLS budget exceeded: ${audit.cls} > 0.05`);
+      assert.equal(audit.h1Count, 1, `${auditPath} must contain exactly 1 <h1> (got ${audit.h1Count})`);
+      assert.equal(audit.missingAlt, 0, `${auditPath} has ${audit.missingAlt} <img> missing alt attribute`);
+      assert.equal(
+        audit.brokenVisibleImgs,
+        0,
+        `${auditPath} has ${audit.brokenVisibleImgs} broken visible images`
+      );
+      assert.equal(audit.hasCanonical, true, `${auditPath} must expose <link rel="canonical">`);
+      assert.equal(audit.hasHreflang, true, `${auditPath} must expose hreflang alternates`);
+      assert.equal(audit.hasRssLink, true, `${auditPath} must expose RSS alternate link`);
+      console.log(
+        `    ✓ Quality Gate [${auditPath}]: CLS=${audit.cls} FCP=${audit.fcpMs}ms DCL=${audit.dclMs}ms H1=1 ALT=100% SEO=OK`
+      );
+    }
 
     // 5. Mobile 390x844 Layout, Overflow & Careers Accordion DOM trim
     await cdp.setViewport(390, 844, true);

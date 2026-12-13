@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { getPortfolioContent, getPublishedNotes } from "@/lib/content/repository";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool, isDatabaseConfigured } from "@/lib/db/pool";
+import { getEmailAutoReplyStatus } from "@/lib/notifications/email";
 import { isTelegramConfigured } from "@/lib/notifications/telegram";
 import { isR2Configured } from "@/lib/storage/r2";
 
@@ -46,6 +47,10 @@ export interface SystemStatusReport {
     alerting: {
       status: "operational" | "unconfigured";
       channel: string;
+    };
+    emailAutoReply: {
+      status: "operational" | "standby";
+      provider: string;
     };
   };
   catalog: {
@@ -150,6 +155,7 @@ export async function collectSystemStatus(): Promise<SystemStatusReport> {
 
   const backupTelemetry = readBackupTelemetry();
   const telegramActive = isTelegramConfigured();
+  const emailStatus = getEmailAutoReplyStatus();
 
   return {
     ok: dbStatus !== "degraded",
@@ -173,6 +179,10 @@ export async function collectSystemStatus(): Promise<SystemStatusReport> {
       alerting: {
         status: telegramActive ? "operational" : "unconfigured",
         channel: "Telegram Bot Ops",
+      },
+      emailAutoReply: {
+        status: emailStatus.status,
+        provider: emailStatus.provider,
       },
     },
     catalog: {

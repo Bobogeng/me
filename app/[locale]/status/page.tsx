@@ -65,7 +65,11 @@ function formatBytes(bytes: number | null): string {
 
 function StatusBadge({ status }: { status: string }): React.JSX.Element {
   const isOk = status === "operational";
-  const isWarn = status === "fallback" || status === "unverified" || status === "unconfigured";
+  const isWarn =
+    status === "fallback" ||
+    status === "unverified" ||
+    status === "unconfigured" ||
+    status === "standby";
   return (
     <span
       className={cn(
@@ -297,9 +301,13 @@ export default async function StatusPage({
                     {formatUptime(report.runtime.uptimeSeconds)}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-2 last:pb-0">
+                <div className="flex items-center justify-between py-2">
                   <dt className="text-muted-foreground uppercase">Alert Channel</dt>
                   <dd className="text-foreground">{report.services.alerting.channel}</dd>
+                </div>
+                <div className="flex items-center justify-between py-2 last:pb-0">
+                  <dt className="text-muted-foreground uppercase">Inquiry Auto-Reply</dt>
+                  <dd className="text-foreground">{report.services.emailAutoReply.provider}</dd>
                 </div>
               </dl>
             </RetroPanel>

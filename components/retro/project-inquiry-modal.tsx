@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { RetroCheckIcon, RetroCloseIcon, RetroSendIcon } from "@/components/icons/retro-ui-icons";
 import { RetroButton } from "@/components/retro/retro-button";
 import {
@@ -30,6 +30,7 @@ export function ProjectInquiryModal({
   initialOpen?: boolean;
   initialSubject?: string;
 }): React.JSX.Element | null {
+  const locale = useLocale();
   const t = useTranslations("common");
   const [open, setOpen] = useState(initialOpen);
   const [startedAt, setStartedAt] = useState<number>(() => Date.now());
@@ -114,6 +115,7 @@ export function ProjectInquiryModal({
           projectType,
           budgetRange,
           message,
+          locale,
           website,
           startedAt,
         }),
