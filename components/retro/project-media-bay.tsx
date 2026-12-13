@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { useLocale } from "next-intl";
 import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import type { HomepageProject, ProjectCategory, ProjectGalleryItem } from "@/lib/content/schema";
 import { cn } from "@/lib/utils";
@@ -68,9 +69,11 @@ function RetroStageBackdrop(): React.JSX.Element {
 function RetroSchematicPreview({
   category,
   slug,
+  ndaLabel,
 }: {
   category: ProjectCategory;
   slug: string;
+  ndaLabel: string;
 }): React.JSX.Element {
   return (
     <div className="bg-surface-deep relative h-full w-full overflow-hidden">
@@ -236,7 +239,7 @@ function RetroSchematicPreview({
 
       {/* NDA architecture telemetry badge */}
       <span className="border-border bg-surface-deep/90 text-muted-foreground absolute right-2.5 bottom-2.5 border px-2 py-0.5 font-mono text-[9px] tracking-[0.06em] uppercase tabular-nums">
-        ENTERPRISE · NDA SCHEMATIC
+        {ndaLabel}
       </span>
     </div>
   );
@@ -439,6 +442,12 @@ function RetroTwinWindowStage({
  * - Falls back seamlessly to the matching RetroSchematicPreview for NDA ERP systems.
  */
 export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): React.JSX.Element {
+  const locale = useLocale();
+  const isId = locale === "id";
+  const inspectLabel = isId ? "PERBESAR" : "INSPECT";
+  const shotsUnit = isId ? "LAYAR" : "SHOTS";
+  const ndaLabel = isId ? "ENTERPRISE · SKEMATIK NDA" : "ENTERPRISE · NDA SCHEMATIC";
+
   const images = useMemo<ProjectGalleryItem[]>(() => {
     if (project.gallery.length > 0) return [...project.gallery];
     const items: ProjectGalleryItem[] = [];
@@ -500,7 +509,12 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
             <button
               type="button"
               onClick={() => openViewerAt(safeIndex)}
-              aria-label={`Inspect ${project.title} screenshots (${images.length} available)`}
+              data-testid="project-media-inspect"
+              aria-label={
+                isId
+                  ? `Perbesar tangkapan layar ${project.title} (${images.length} tersedia)`
+                  : `Inspect ${project.title} screenshots (${images.length} available)`
+              }
               className="focus-visible:ring-accent-orange absolute inset-0 block h-full w-full cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
             >
               <RetroTwinWindowStage
@@ -546,7 +560,7 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
               {/* Bottom-right inspect pill — sits cleanly below back window with zero header overlap */}
               <span className="border-border-strong bg-surface-deep/92 text-text-secondary group-hover/media:border-accent-orange group-hover/media:text-foreground absolute right-2.5 bottom-2.5 z-20 inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] transition-colors duration-150">
                 <ExpandIcon className="text-accent-orange size-3" />
-                <span>INSPECT</span>
+                <span>{inspectLabel}</span>
               </span>
             </button>
 
@@ -564,7 +578,11 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
           </>
         ) : (
           <div className="absolute inset-0">
-            <RetroSchematicPreview category={project.category} slug={project.slug} />
+            <RetroSchematicPreview
+              category={project.category}
+              slug={project.slug}
+              ndaLabel={ndaLabel}
+            />
           </div>
         )}
       </div>
@@ -638,7 +656,9 @@ export function ProjectMediaBay({ project, variant }: ProjectMediaBayProps): Rea
             className="border-border bg-card text-text-secondary hover:border-accent-orange hover:text-foreground focus-visible:ring-accent-orange inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border px-2.5 font-mono text-[10px] transition-colors duration-150 outline-none focus-visible:ring-2"
           >
             <ExpandIcon className="text-accent-orange size-3" />
-            <span>{images.length} SHOTS</span>
+            <span>
+              {images.length} {shotsUnit}
+            </span>
           </button>
         </div>
       )}

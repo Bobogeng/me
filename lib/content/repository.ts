@@ -379,6 +379,7 @@ export function revalidatePortfolioContent(
   }
   revalidatePath("/");
   revalidatePath("/rss.xml");
+  revalidatePath("/id/rss.xml");
   revalidatePath("/llms.txt");
   revalidatePath("/sitemap.xml");
 }

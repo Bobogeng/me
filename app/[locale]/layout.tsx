@@ -79,7 +79,12 @@ export async function generateMetadata({
     alternates: {
       ...alternates,
       types: {
-        "application/rss+xml": [{ url: "/rss.xml", title: tMeta("rssTitle") }],
+        "application/rss+xml": [
+          {
+            url: locale === "id" ? "/id/rss.xml" : "/rss.xml",
+            title: tMeta("rssTitle"),
+          },
+        ],
       },
     },
     openGraph: {

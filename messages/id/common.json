@@ -28,7 +28,19 @@
     "menuDescAbout": "SPESIFIKASI PROFIL",
     "menuDescProjects": "20 SISTEM",
     "menuDescCareers": "09 PERAN",
-    "menuDescContact": "KOMUNIKASI LANGSUNG"
+    "menuDescContact": "KOMUNIKASI LANGSUNG",
+    "sectorHomeCodename": "DEK KOMANDO",
+    "sectorHomeBrief": "Beranda workstation CRT amber, telemetri rekayasa terverifikasi, dan judul kinetik dot-matrix.",
+    "sectorAboutCodename": "DOKUMEN OPERATOR",
+    "sectorAboutBrief": "Profil engineer full-stack, mobile & Unity 6, tech stack inti, serta 7 kredensial terverifikasi.",
+    "sectorProjectsCodename": "ARSIP PROYEK",
+    "sectorProjectsBrief": "20 sistem produksi aktif mencakup ERP enterprise, AI SaaS, aplikasi mobile, dan game 3D.",
+    "sectorCareersCodename": "REKAM JABATAN",
+    "sectorCareersBrief": "Log pengalaman kronologis mencakup 9 peran rekayasa, posisi tech lead, dan studio game.",
+    "sectorContactCodename": "KANAL KOMUNIKASI",
+    "sectorContactBrief": "Saluran langsung untuk konsultasi arsitektur, sistem full-stack, ERP Odoo 19, dan game.",
+    "activeLoc": "POSISI AKTIF",
+    "reconLive": "REKON AKTIF"
   },
   "footer": {
     "copyEmail": "Salin email",

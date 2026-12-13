@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   RetroCheckIcon,
   RetroCloseIcon,
@@ -530,6 +530,7 @@ export function NoteFloatingQuickToc({
  * Share & RSS action row rendered in the article header.
  */
 export function NoteShareBar({ canonicalUrl }: { canonicalUrl: string }): React.JSX.Element {
+  const locale = useLocale();
   const t = useTranslations("notes");
   const [copied, setCopied] = useState(false);
 
@@ -568,7 +569,7 @@ export function NoteShareBar({ canonicalUrl }: { canonicalUrl: string }): React.
       </button>
 
       <a
-        href="/rss.xml"
+        href={locale === "id" ? "/id/rss.xml" : "/rss.xml"}
         data-testid="note-rss-link"
         className="border-border-strong bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex h-8 items-center gap-2 border px-3 transition-colors outline-none focus-visible:ring-2"
       >

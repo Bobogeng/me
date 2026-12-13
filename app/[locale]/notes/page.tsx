@@ -90,7 +90,7 @@ export default async function NotesPage({
               CH-05 {"// FIELD LOGS · ARCHITECTURE"}
             </span>
             <a
-              href="/rss.xml"
+              href={locale === "id" ? "/id/rss.xml" : "/rss.xml"}
               className="border-border-strong bg-background text-text-secondary hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange inline-flex shrink-0 items-center gap-1.5 border px-2.5 py-1 text-[10.5px] whitespace-nowrap uppercase transition-colors outline-none focus-visible:ring-2"
             >
               <RetroRssIcon className="size-3.5 shrink-0" />

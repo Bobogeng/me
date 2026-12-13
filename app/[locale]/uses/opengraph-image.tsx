@@ -1,4 +1,7 @@
 import { ImageResponse } from "next/og";
+import { hasLocale } from "next-intl";
+import { routing } from "@/i18n/routing";
+import { localizePath } from "@/lib/seo";
 import {
   loadOgFonts,
   OgBayerDotBackdrop,
@@ -35,7 +38,14 @@ const BAYS = [
   },
 ] as const;
 
-export default async function UsesOpenGraphImage(): Promise<ImageResponse> {
+export default async function UsesOpenGraphImage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<ImageResponse> {
+  const { locale: rawLocale } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  const isId = locale === "id";
   const fonts = await loadOgFonts();
 
   return new ImageResponse(
@@ -134,7 +144,7 @@ export default async function UsesOpenGraphImage(): Promise<ImageResponse> {
                     backgroundColor: "#ff6600",
                   }}
                 />
-                <span>06 / WORKSTATION &amp; TOOLCHAIN</span>
+                <span>{isId ? "06 / PERANGKAT & TOOLCHAIN" : "06 / WORKSTATION & TOOLCHAIN"}</span>
               </div>
 
               <div
@@ -148,7 +158,7 @@ export default async function UsesOpenGraphImage(): Promise<ImageResponse> {
                   letterSpacing: "-0.02em",
                 }}
               >
-                What I Use Daily
+                {isId ? "Perangkat Harian" : "What I Use Daily"}
               </div>
 
               <div
@@ -163,8 +173,9 @@ export default async function UsesOpenGraphImage(): Promise<ImageResponse> {
                   maxWidth: "560px",
                 }}
               >
-                Editors, Next.js 16, Laravel, Flutter BLoC, Odoo 19, Tauri 2 + Rust, Unity 6 URP,
-                and the self-hosted Linux Docker + Cloudflare R2 stack behind bobogeng.com.
+                {isId
+                  ? "Editor, Next.js 16, Laravel, Flutter BLoC, Odoo 19, Tauri 2 + Rust, Unity 6 URP, dan infrastruktur Docker Linux + Cloudflare R2 di balik bobogeng.com."
+                  : "Editors, Next.js 16, Laravel, Flutter BLoC, Odoo 19, Tauri 2 + Rust, Unity 6 URP, and the self-hosted Linux Docker + Cloudflare R2 stack behind bobogeng.com."}
               </div>
             </div>
 
@@ -251,7 +262,9 @@ export default async function UsesOpenGraphImage(): Promise<ImageResponse> {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <OgGhostMark size={16} />
-              <span style={{ color: "#f5f0e6", fontWeight: 600 }}>bobogeng.com/uses</span>
+              <span style={{ color: "#f5f0e6", fontWeight: 600 }}>
+                {`bobogeng.com${localizePath(locale, "/uses")}`}
+              </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px" }}>
               <OgRegistrationStar size={12} />

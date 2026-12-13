@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { RetroLinkIcon } from "@/components/icons/retro-ui-icons";
 import { RetroCodeBlock } from "@/components/retro/retro-code-block";
+import { ZoomableFigure } from "@/components/retro/zoomable-figure";
 import {
   extractMarkdownHeadings,
   parseMarkdownBlocks,
@@ -127,35 +128,11 @@ export function MarkdownArticle({ content }: { content: string }): React.JSX.Ele
 
           case "img":
             return (
-              <figure
+              <ZoomableFigure
                 key={idx}
-                className="border-border-strong bg-surface-deep overflow-hidden border"
-              >
-                <div className="border-border retro-hatch-header flex items-center justify-between border-b px-3.5 py-1.5 font-mono text-[10px] uppercase">
-                  <span className="text-foreground inline-flex items-center gap-2">
-                    <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                    <span>FIG {"//"} MEDIA</span>
-                  </span>
-                  <span className="text-muted-foreground max-w-[60%] truncate">
-                    {block.alt || "EMBEDDED IMAGE"}
-                  </span>
-                </div>
-                <div className="bg-background/60 p-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={block.src}
-                    alt={block.alt || "Embedded engineering diagram"}
-                    loading="lazy"
-                    decoding="async"
-                    className="mx-auto max-h-[520px] w-auto max-w-full object-contain"
-                  />
-                </div>
-                {block.alt ? (
-                  <figcaption className="border-border text-muted-foreground border-t px-3.5 py-2 font-mono text-[11px]">
-                    {block.alt}
-                  </figcaption>
-                ) : null}
-              </figure>
+                src={block.src ?? ""}
+                alt={block.alt || "Embedded engineering diagram"}
+              />
             );
 
           case "code":

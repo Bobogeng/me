@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import NumberFlow, { continuous } from "@number-flow/react";
 import Image from "next/image";
+import { useLocale } from "next-intl";
 import { RetroImageViewer } from "@/components/retro/retro-image-viewer";
 import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import { RetroPanel } from "@/components/retro/retro-panel";
@@ -559,6 +560,8 @@ function PlaceholderScreenCarousel({ project }: { project: PortfolioProject }): 
  *   infinite looping across arrows, keyboard, thumbnails, and fullscreen inspect viewer
  */
 export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): React.JSX.Element {
+  const locale = useLocale();
+  const isId = locale === "id";
   const images = useMemo<ProjectGalleryItem[]>(() => {
     if (project.gallery.length > 0) return [...project.gallery];
     const items: ProjectGalleryItem[] = [];
@@ -1353,7 +1356,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                 )}
               >
                 <span className="bg-accent-orange size-1.5 shrink-0" />
-                <span className="text-text-secondary">NEXT IN</span>
+                <span className="text-text-secondary">{isId ? "BERIKUTNYA" : "NEXT IN"}</span>
                 <span className="text-accent-orange">
                   <RollingSeconds tenths={displayTenths} phase={timerPhase} />
                 </span>
@@ -1379,7 +1382,7 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
             className="border-border-strong bg-surface-deep/90 text-foreground hover:border-accent-orange hover:text-accent-orange focus-visible:ring-accent-orange absolute top-4 right-4 z-20 inline-flex h-8 cursor-pointer items-center gap-1.5 border px-2.5 font-mono text-[10px] tracking-[0.06em] uppercase transition-colors duration-150 outline-none focus-visible:ring-2"
           >
             <ExpandIcon className="text-accent-orange size-3.5" />
-            <span>INSPECT</span>
+            <span>{isId ? "PERBESAR" : "INSPECT"}</span>
           </button>
 
           {/* Left / Right looping step hardware controls */}
@@ -1465,8 +1468,9 @@ export function ProjectScreenCarousel({ project }: ProjectScreenCarouselProps): 
                 {activeImage?.caption ?? activeImage?.alt}
               </p>
               <p className="text-muted-foreground mt-0.5 font-mono text-[10px] uppercase tabular-nums">
-                FRAME {String(safeIndex + 1).padStart(2, "0")} OF {String(count).padStart(2, "0")} ·
-                CLICK SCREEN FOR ZOOM/PAN VIEWER
+                {isId
+                  ? `FRAME ${String(safeIndex + 1).padStart(2, "0")} DARI ${String(count).padStart(2, "0")} · KLIK LAYAR UNTUK ZOOM/GESER`
+                  : `FRAME ${String(safeIndex + 1).padStart(2, "0")} OF ${String(count).padStart(2, "0")} · CLICK SCREEN FOR ZOOM/PAN VIEWER`}
               </p>
             </div>
 

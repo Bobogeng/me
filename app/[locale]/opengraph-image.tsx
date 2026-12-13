@@ -1,5 +1,8 @@
 import { ImageResponse } from "next/og";
+import { hasLocale } from "next-intl";
+import { routing } from "@/i18n/routing";
 import { getSiteProfile } from "@/lib/content/repository";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
 import {
   loadOgFonts,
   OgBayerDotBackdrop,
@@ -21,7 +24,14 @@ export const contentType = "image/png";
 
 const CORE_PILLARS = ["NEXT.JS", "LARAVEL", "FLUTTER", "ODOO 19", "TAURI"] as const;
 
-export default async function OpenGraphImage(): Promise<ImageResponse> {
+export default async function OpenGraphImage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<ImageResponse> {
+  const { locale: rawLocale } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  const isId = locale === "id";
   const [profile, fonts] = await Promise.all([getSiteProfile(), loadOgFonts()]);
 
   return new ImageResponse(
@@ -100,7 +110,9 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
               }}
             />
             <span style={{ color: "#cbc3b6", fontSize: "12px" }}>
-              Fullstack, Flutter &amp; Odoo 19 Consulting
+              {isId
+                ? "Konsultasi Fullstack, Flutter & Odoo 19"
+                : "Fullstack, Flutter & Odoo 19 Consulting"}
             </span>
           </div>
 
@@ -263,9 +275,9 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
                 color: "#f5f0e6",
               }}
             >
-              <span>End-to-End Software</span>
+              <span>{isId ? "Perangkat Lunak End-to-End" : "End-to-End Software"}</span>
               <span style={{ color: "#ff6600" }}>{"//"}</span>
-              <span>Built for Real Operations.</span>
+              <span>{isId ? "Untuk Operasional Nyata." : "Built for Real Operations."}</span>
             </div>
 
             {/* Concise Supporting Description */}
@@ -281,7 +293,7 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
                 maxWidth: "720px",
               }}
             >
-              {profile.tagline}
+              {pickLocaleText(locale, profile.tagline, profile.taglineId)}
             </div>
 
             {/* Core Stack Spec Footer */}
@@ -444,7 +456,7 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
                     color: "#cbc3b6",
                   }}
                 >
-                  {stat.label}
+                  {pickLocaleText(locale, stat.label, stat.labelId)}
                 </span>
               </div>
             ))}

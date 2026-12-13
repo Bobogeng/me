@@ -1,9 +1,13 @@
 import { ImageResponse } from "next/og";
+import { hasLocale } from "next-intl";
+import { routing } from "@/i18n/routing";
 import {
   getAllProjectSlugs,
   getProjectBySlug,
   getProjectNeighbours,
 } from "@/lib/content/repository";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
+import { localizePath } from "@/lib/seo";
 import {
   loadOgFonts,
   loadOgShotAsset,
@@ -22,9 +26,9 @@ export const alt = "Bobogeng Project Case Study";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+export async function generateStaticParams(): Promise<Array<{ locale: string; slug: string }>> {
   const slugs = await getAllProjectSlugs();
-  return slugs.map((slug) => ({ slug }));
+  return routing.locales.flatMap((locale) => slugs.map((slug) => ({ locale, slug })));
 }
 
 function truncateAtWord(input: string, maxLen: number): string {
@@ -38,19 +42,24 @@ function truncateAtWord(input: string, maxLen: number): string {
 export default async function ProjectOpenGraphImage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }): Promise<ImageResponse> {
-  const { slug } = await params;
+  const { locale: rawLocale, slug } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  const isId = locale === "id";
   const [project, neighbours, fonts] = await Promise.all([
     getProjectBySlug(slug),
     getProjectNeighbours(slug),
     loadOgFonts(),
   ]);
 
-  const title = project?.title ?? "Engineering Project Dossier";
+  const title = project?.title ?? (isId ? "Dokumen Proyek Teknis" : "Engineering Project Dossier");
   const category = project?.category ?? "SYSTEM";
-  const summary =
-    project?.summary ?? "Production engineering case study by Irsal Fathi Farhat (Bobogeng).";
+  const summary = project
+    ? pickLocaleText(locale, project.summary, project.summaryId)
+    : isId
+      ? "Studi kasus rekayasa produksi oleh Irsal Fathi Farhat (Bobogeng)."
+      : "Production engineering case study by Irsal Fathi Farhat (Bobogeng).";
   const stack = (project?.techStack ?? ["Next.js", "Laravel", "Flutter", "Odoo 19"]).slice(0, 6);
   const workStatus = project?.workStatus ?? "Production";
   const year = project?.year ?? 2026;
@@ -719,7 +728,7 @@ export default async function ProjectOpenGraphImage({
                 {"F-03 // ARCHIVE URL"}
               </span>
               <span style={{ fontSize: "13px", color: "#ff6600" }}>
-                {`bobogeng.com/projects/${slug}`}
+                {`bobogeng.com${localizePath(locale, `/projects/${slug}`)}`}
               </span>
             </div>
           </div>
@@ -752,7 +761,7 @@ export default async function ProjectOpenGraphImage({
             </span>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               <OgRegistrationStar size={12} />
-              <span>ENGINEERING CASE STUDY</span>
+              <span>{isId ? "STUDI KASUS REKAYASA" : "ENGINEERING CASE STUDY"}</span>
             </div>
           </div>
         </div>

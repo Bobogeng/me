@@ -1,4 +1,7 @@
 import { ImageResponse } from "next/og";
+import { hasLocale } from "next-intl";
+import { routing } from "@/i18n/routing";
+import { localizePath } from "@/lib/seo";
 import {
   loadOgFonts,
   OgBayerDotBackdrop,
@@ -22,7 +25,14 @@ const SERVICES = [
   { code: "SVC-04", name: "Next.js 16 Standalone + Telegram Ops", badge: "OPERATIONAL" },
 ] as const;
 
-export default async function StatusOpenGraphImage(): Promise<ImageResponse> {
+export default async function StatusOpenGraphImage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<ImageResponse> {
+  const { locale: rawLocale } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  const isId = locale === "id";
   const fonts = await loadOgFonts();
 
   return new ImageResponse(
@@ -81,7 +91,7 @@ export default async function StatusOpenGraphImage(): Promise<ImageResponse> {
                 backgroundColor: "#4cc38a",
               }}
             />
-            <span>ALL SYSTEMS OPERATIONAL</span>
+            <span>{isId ? "SEMUA SISTEM NORMAL" : "ALL SYSTEMS OPERATIONAL"}</span>
           </div>
         </div>
 
@@ -141,7 +151,7 @@ export default async function StatusOpenGraphImage(): Promise<ImageResponse> {
                   letterSpacing: "-0.02em",
                 }}
               >
-                System Status
+                {isId ? "Status Sistem" : "System Status"}
               </div>
 
               <div
@@ -156,8 +166,9 @@ export default async function StatusOpenGraphImage(): Promise<ImageResponse> {
                   maxWidth: "540px",
                 }}
               >
-                Real-time PostgreSQL 16 latency checks, Cloudflare R2 media delivery, daily off-site
-                encrypted dumps, and automated weekly restore verification.
+                {isId
+                  ? "Pemantauan latensi PostgreSQL 16 real-time, pengiriman media Cloudflare R2, backup terenkripsi harian, dan uji restore mingguan otomatis."
+                  : "Real-time PostgreSQL 16 latency checks, Cloudflare R2 media delivery, daily off-site encrypted dumps, and automated weekly restore verification."}
               </div>
             </div>
 
@@ -246,7 +257,9 @@ export default async function StatusOpenGraphImage(): Promise<ImageResponse> {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <OgGhostMark size={16} />
-              <span style={{ color: "#f5f0e6", fontWeight: 600 }}>bobogeng.com/status</span>
+              <span style={{ color: "#f5f0e6", fontWeight: 600 }}>
+                {`bobogeng.com${localizePath(locale, "/status")}`}
+              </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "11px" }}>
               <OgMeridianGlobe size={13} />

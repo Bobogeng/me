@@ -1,7 +1,16 @@
 "use client";
 
-import { useState, useCallback, useEffect, useId, type MouseEvent, type ReactNode } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import {
   RetroArrowUpRight,
@@ -186,9 +195,51 @@ export function NavMenuContent({
 }: NavMenuContentProps): React.JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
+  const t = useTranslations("common.nav");
   const [selection, setSelection] = useState<{ session: number; id: number } | null>(null);
   const [activeSocial, setActiveSocial] = useState<string | null>(null);
   const [loadedFeeds, setLoadedFeeds] = useState<Record<string, boolean>>({});
+
+  const sectors = useMemo<readonly TacticalSector[]>(
+    () => [
+      {
+        ...TACTICAL_SECTORS[0],
+        label: t("home"),
+        codename: t("sectorHomeCodename"),
+        meta: t("menuDescHome"),
+        brief: t("sectorHomeBrief"),
+      },
+      {
+        ...TACTICAL_SECTORS[1],
+        label: t("about"),
+        codename: t("sectorAboutCodename"),
+        meta: t("menuDescAbout"),
+        brief: t("sectorAboutBrief"),
+      },
+      {
+        ...TACTICAL_SECTORS[2],
+        label: t("projects"),
+        codename: t("sectorProjectsCodename"),
+        meta: t("menuDescProjects"),
+        brief: t("sectorProjectsBrief"),
+      },
+      {
+        ...TACTICAL_SECTORS[3],
+        label: t("careers"),
+        codename: t("sectorCareersCodename"),
+        meta: t("menuDescCareers"),
+        brief: t("sectorCareersBrief"),
+      },
+      {
+        ...TACTICAL_SECTORS[4],
+        label: t("contact"),
+        codename: t("sectorContactCodename"),
+        meta: t("menuDescContact"),
+        brief: t("sectorContactBrief"),
+      },
+    ],
+    [t]
+  );
 
   const navigateToSectorHref = useCallback(
     (href: string, event?: MouseEvent<HTMLAnchorElement>) => {
@@ -224,11 +275,10 @@ export function NavMenuContent({
   }, []);
 
   const currentSectionSector =
-    TACTICAL_SECTORS.find((sector) => sector.sectionKey === activeSection) ?? TACTICAL_SECTORS[0];
+    sectors.find((sector) => sector.sectionKey === activeSection) ?? sectors[0];
   const lockedId =
     selection && selection.session === openSession ? selection.id : currentSectionSector.id;
-  const lockedSector =
-    TACTICAL_SECTORS.find((sector) => sector.id === lockedId) ?? TACTICAL_SECTORS[0];
+  const lockedSector = sectors.find((sector) => sector.id === lockedId) ?? sectors[0];
 
   const lockTarget = useCallback(
     (id: number) => {
@@ -301,21 +351,17 @@ export function NavMenuContent({
           <div className="border-border hidden items-center justify-between gap-3 px-6 py-2.5 lg:flex lg:border-r">
             <span className="text-text-secondary inline-flex items-center gap-2">
               <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-              <span>SATCOM {"// TACTICAL SECTOR MAP"}</span>
+              <span>{t("sectorMap")}</span>
             </span>
-            <span className="text-muted-foreground">
-              [{String(TACTICAL_SECTORS.length).padStart(2, "0")} WAYPOINTS]
-            </span>
+            <span className="text-muted-foreground">{t("waypointsCount")}</span>
           </div>
 
           <div className="flex items-center justify-between gap-3 px-6 py-2.5 sm:px-10 lg:px-12">
             <span className="text-text-secondary inline-flex items-center gap-2">
               <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-              <span>DIRECTORY {"// BOBOGENG.COM"}</span>
+              <span>{t("directory")}</span>
             </span>
-            <span className="text-muted-foreground">
-              [{String(TACTICAL_SECTORS.length).padStart(2, "0")} CHANNELS]
-            </span>
+            <span className="text-muted-foreground">{t("channelsCount")}</span>
           </div>
         </div>
 
@@ -325,7 +371,7 @@ export function NavMenuContent({
           <div className="border-border bg-surface-deep relative hidden min-h-0 flex-col overflow-hidden lg:flex lg:border-r">
             <TacticalSatcomMap
               isOpen={isOpen}
-              sectors={TACTICAL_SECTORS}
+              sectors={sectors}
               lockedSector={lockedSector}
               currentSectionId={currentSectionSector.id}
               onLock={lockTarget}
@@ -338,6 +384,9 @@ export function NavMenuContent({
               feedLoaded={Boolean(loadedFeeds[lockedSector.image])}
               onFeedLoad={() => markFeedLoaded(lockedSector.image)}
               onNavigateHref={navigateToSectorHref}
+              activeLocLabel={t("activeLoc")}
+              reconLiveLabel={t("reconLive")}
+              deployLabel={t("deploy")}
             />
           </div>
 
@@ -347,7 +396,7 @@ export function NavMenuContent({
             <div className="border-border bg-card/65 flex flex-col gap-3 border-b px-6 py-3.5 sm:px-10 lg:hidden">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tabular-nums">
-                  {TACTICAL_SECTORS.map((sector) => {
+                  {sectors.map((sector) => {
                     const isLocked = lockedSector.id === sector.id;
                     return (
                       <button
@@ -419,7 +468,7 @@ export function NavMenuContent({
               className="flex flex-1 flex-col justify-center px-6 py-5 sm:px-10 lg:px-12 lg:py-6"
             >
               <ul className="border-border divide-border divide-y border-y">
-                {TACTICAL_SECTORS.map((sector, i) => {
+                {sectors.map((sector, i) => {
                   const isLocked = lockedSector.id === sector.id;
                   const isCurrent = currentSectionSector.id === sector.id;
                   return (
@@ -427,7 +476,7 @@ export function NavMenuContent({
                       <RevealClip
                         isOpen={isOpen}
                         openDelay={0.05 + i * 0.045}
-                        closeDelay={0.015 * (TACTICAL_SECTORS.length - 1 - i)}
+                        closeDelay={0.015 * (sectors.length - 1 - i)}
                       >
                         <Link
                           href={sector.href}
@@ -473,7 +522,7 @@ export function NavMenuContent({
                                   aria-hidden="true"
                                   className="bg-status-positive size-1.5 shrink-0"
                                 />
-                                <span>HERE</span>
+                                <span>{t("here")}</span>
                               </span>
                             )}
                             <span
@@ -512,12 +561,12 @@ export function NavMenuContent({
 
           <div className="border-border grid grid-cols-1 border-t lg:grid-cols-2">
             <div className="border-border hidden h-11 items-center justify-between gap-4 px-6 font-mono text-[10px] leading-none tracking-[0.06em] uppercase lg:flex lg:border-r">
-              <span className="text-muted-foreground leading-none">
-                [↑↓ / 0–4] TARGET · [ENTER] DEPLOY · [ESC] CLOSE
-              </span>
+              <span className="text-muted-foreground leading-none">{t("controlsHint")}</span>
               <span className="text-text-secondary inline-flex items-center gap-1.5 leading-none tabular-nums">
                 <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                <span>LOCK // {lockedSector.code}</span>
+                <span>
+                  {t("lockPrefix")} {lockedSector.code}
+                </span>
               </span>
             </div>
 
@@ -834,12 +883,18 @@ function TacticalReconCard({
   feedLoaded,
   onFeedLoad,
   onNavigateHref,
+  activeLocLabel,
+  reconLiveLabel,
+  deployLabel,
 }: {
   sector: TacticalSector;
   isCurrentSection: boolean;
   feedLoaded: boolean;
   onFeedLoad: () => void;
   onNavigateHref: (href: string, event?: MouseEvent<HTMLAnchorElement>) => boolean;
+  activeLocLabel: string;
+  reconLiveLabel: string;
+  deployLabel: string;
 }): React.JSX.Element {
   return (
     <div
@@ -927,7 +982,7 @@ function TacticalReconCard({
                         isCurrentSection ? "bg-status-positive" : "bg-foreground/35"
                       )}
                     />
-                    <span>{isCurrentSection ? "ACTIVE LOC" : "RECON LIVE"}</span>
+                    <span>{isCurrentSection ? activeLocLabel : reconLiveLabel}</span>
                   </span>
                 </div>
 
@@ -960,7 +1015,7 @@ function TacticalReconCard({
                   data-recon-deploy=""
                   className="border-accent-orange/70 bg-accent-orange/12 text-accent-orange hover:bg-accent-orange hover:text-accent-orange-foreground focus-visible:ring-accent-orange inline-flex shrink-0 items-center gap-1 border px-2 py-1 font-mono text-[9.5px] font-medium tracking-[0.07em] uppercase transition-colors duration-150 outline-none focus-visible:ring-2"
                 >
-                  <span>DEPLOY</span>
+                  <span>{deployLabel}</span>
                   <RetroArrowUpRight className="size-3" />
                 </Link>
               </div>

@@ -28,7 +28,19 @@
     "menuDescAbout": "PROFILE SPEC",
     "menuDescProjects": "20 SYSTEMS",
     "menuDescCareers": "09 ROLES",
-    "menuDescContact": "DIRECT COMMS"
+    "menuDescContact": "DIRECT COMMS",
+    "sectorHomeCodename": "COMMAND DECK",
+    "sectorHomeBrief": "Amber CRT workstation launchpad, verified engineering telemetry, and kinetic title rig.",
+    "sectorAboutCodename": "OPERATOR DOSSIER",
+    "sectorAboutBrief": "Full-stack, mobile & Unity 6 game engineer profile, core tech stack, and 7 verified credentials.",
+    "sectorProjectsCodename": "ARMORY ARCHIVE",
+    "sectorProjectsBrief": "20 shipped production systems across Enterprise ERP, AI SaaS, Mobile apps, and 3D games.",
+    "sectorCareersCodename": "SERVICE RECORD",
+    "sectorCareersBrief": "Chronological deployment log spanning 9 engineering roles, tech lead posts, and game studios.",
+    "sectorContactCodename": "COMMS UPLINK",
+    "sectorContactBrief": "Direct encrypted channel for architecture consulting, full-stack systems, and game engineering.",
+    "activeLoc": "ACTIVE LOC",
+    "reconLive": "RECON LIVE"
   },
   "footer": {
     "copyEmail": "Copy email",

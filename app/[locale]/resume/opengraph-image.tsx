@@ -1,6 +1,10 @@
 import { ImageResponse } from "next/og";
+import { hasLocale } from "next-intl";
+import { routing } from "@/i18n/routing";
 import { getPortfolioContent } from "@/lib/content/repository";
 import { CV_SKILL_GROUPS } from "@/lib/cv";
+import { pickLocaleText } from "@/lib/i18n/locale-text";
+import { localizePath } from "@/lib/seo";
 import {
   loadOgFonts,
   OgBayerDotBackdrop,
@@ -18,7 +22,14 @@ export const alt =
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default async function ResumeOpenGraphImage(): Promise<ImageResponse> {
+export default async function ResumeOpenGraphImage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<ImageResponse> {
+  const { locale: rawLocale } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  const isId = locale === "id";
   const [{ profile, projects, confidentialProjects, careers }, fonts] = await Promise.all([
     getPortfolioContent(),
     loadOgFonts(),
@@ -93,7 +104,9 @@ export default async function ResumeOpenGraphImage(): Promise<ImageResponse> {
                   backgroundColor: "#4cc38a",
                 }}
               />
-              <span style={{ color: "#4cc38a" }}>ATS-VERIFIED A4 PDF</span>
+              <span style={{ color: "#4cc38a" }}>
+                {isId ? "CV ATS TERVERIFIKASI A4" : "ATS-VERIFIED A4 PDF"}
+              </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px" }}>
               <OgMeridianGlobe size={14} />
@@ -191,7 +204,7 @@ export default async function ResumeOpenGraphImage(): Promise<ImageResponse> {
                   maxWidth: "640px",
                 }}
               >
-                {profile.aboutLead}
+                {pickLocaleText(locale, profile.aboutLead, profile.aboutLeadId)}
               </div>
             </div>
 
@@ -340,7 +353,9 @@ export default async function ResumeOpenGraphImage(): Promise<ImageResponse> {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <OgGhostMark size={16} />
-              <span style={{ color: "#f5f0e6", fontWeight: 600 }}>bobogeng.com/resume</span>
+              <span style={{ color: "#f5f0e6", fontWeight: 600 }}>
+                {`bobogeng.com${localizePath(locale, "/resume")}`}
+              </span>
               <span>·</span>
               <span>{profile.email}</span>
             </div>

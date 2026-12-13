@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { useLocale } from "next-intl";
 import { RetroMediaLoader } from "@/components/retro/retro-media-loader";
 import type { ProjectGalleryItem } from "@/lib/content/schema";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,8 @@ function ViewerStage({
   onIndexChange,
   onClose,
 }: StageProps): React.JSX.Element {
+  const locale = useLocale();
+  const isId = locale === "id";
   const safeIndex =
     images.length > 0 ? ((index % images.length) + images.length) % images.length : 0;
   const image = images[safeIndex];
@@ -634,7 +637,9 @@ function ViewerStage({
         )}
 
         <p className="text-muted-foreground hidden text-center font-mono text-[10px] tracking-[0.06em] uppercase sm:block">
-          WHEEL ZOOM · DOUBLE-CLICK 2.4× · DRAG PAN · ← / → LOOP SWITCH · R ROTATE · ESC CLOSE
+          {isId
+            ? "SCROLL ZOOM · KLIK GANDA 2.4× · SERET GESER · ← / → PINDAH · R PUTAR · ESC TUTUP"
+            : "WHEEL ZOOM · DOUBLE-CLICK 2.4× · DRAG PAN · ← / → LOOP SWITCH · R ROTATE · ESC CLOSE"}
         </p>
       </div>
     </div>
