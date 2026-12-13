@@ -40,7 +40,8 @@ export function localizePath(locale: AppLocale, path: string): string {
 }
 
 /**
- * Builds Next.js Metadata `alternates` (`canonical` + `hreflang` map) for a route.
+ * Builds Next.js Metadata `alternates` (`canonical`, `hreflang` map, and
+ * locale-matched RSS autodiscovery) so child pages never drop parent RSS links.
  */
 export function buildLocaleAlternates(
   locale: AppLocale,
@@ -48,6 +49,7 @@ export function buildLocaleAlternates(
 ): {
   canonical: string;
   languages: Record<"en" | "id" | "x-default", string>;
+  types: Record<string, Array<{ url: string; title: string }>>;
 } {
   const enPath = localizePath("en", path);
   const idPath = localizePath("id", path);
@@ -57,6 +59,14 @@ export function buildLocaleAlternates(
       en: enPath,
       id: idPath,
       "x-default": enPath,
+    },
+    types: {
+      "application/rss+xml": [
+        {
+          url: locale === "id" ? "/id/rss.xml" : "/rss.xml",
+          title: locale === "id" ? "RSS Catatan Teknis Bobogeng" : "Bobogeng Engineering Notes RSS",
+        },
+      ],
     },
   };
 }

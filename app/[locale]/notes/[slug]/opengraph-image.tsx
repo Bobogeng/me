@@ -1,6 +1,9 @@
 import { ImageResponse } from "next/og";
+import { hasLocale } from "next-intl";
+import { routing } from "@/i18n/routing";
 import { getAllNoteSlugs, getNoteBySlug } from "@/lib/content/repository";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
+import { localizePath } from "@/lib/seo";
 import {
   loadOgFonts,
   OgBayerDotBackdrop,
@@ -27,7 +30,9 @@ export default async function NoteOpenGraphImage({
 }: {
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<ImageResponse> {
-  const { locale, slug } = await params;
+  const { locale: rawLocale, slug } = await params;
+  const locale = hasLocale(routing.locales, rawLocale) ? rawLocale : routing.defaultLocale;
+  const isId = locale === "id";
   const [note, fonts] = await Promise.all([getNoteBySlug(slug), loadOgFonts()]);
 
   const title = note
@@ -92,14 +97,16 @@ export default async function NoteOpenGraphImage({
               BOBOGENG
             </span>
             <span style={{ color: "#ff6600" }}>{"//"}</span>
-            <span style={{ color: "#f5f0e6", fontWeight: 600 }}>CH-05 · ENGINEERING NOTES</span>
+            <span style={{ color: "#f5f0e6", fontWeight: 600 }}>
+              {isId ? "CH-05 · CATATAN TEKNIS" : "CH-05 · ENGINEERING NOTES"}
+            </span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "14px", color: "#a69e92" }}>
             <span style={{ color: "#ff6600", fontWeight: 600 }}>{category}</span>
             <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px" }}>
               <OgMeridianGlobe size={14} />
-              <span>{`${readingMinutes} MIN READ`}</span>
+              <span>{`${readingMinutes} ${isId ? "MNT BACA" : "MIN READ"}`}</span>
             </div>
           </div>
         </div>
@@ -236,9 +243,9 @@ export default async function NoteOpenGraphImage({
           >
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <OgGhostMark size={16} />
-              <span
-                style={{ color: "#f5f0e6", fontWeight: 600 }}
-              >{`bobogeng.com/notes/${slug}`}</span>
+              <span style={{ color: "#f5f0e6", fontWeight: 600 }}>
+                {`bobogeng.com${localizePath(locale, `/notes/${slug}`)}`}
+              </span>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px" }}>

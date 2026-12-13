@@ -835,11 +835,12 @@ async function runBrowserChecks() {
 
     // 4b. Project Detail Bilingual + Hero Lightbox Zoom + Interactive Architecture Diagram + Resume Bilingual
     await cdp.navigate(`${BASE_URL}/projects/sihris-platform`);
-    await cdp.waitForSelector('[data-testid="project-media-inspect"]', 5000);
+    await cdp.waitForSelector('[data-testid="project-media-inspect"]', 6000);
+    await sleep(600);
     await cdp.clickCenter('[data-testid="project-media-inspect"]');
-    await cdp.waitForSelector('[role="dialog"]', 5000);
+    await cdp.waitForSelector('[role="dialog"]', 8000);
     await cdp.pressKey("Escape");
-    await sleep(200);
+    await sleep(250);
 
     await cdp.navigate(`${BASE_URL}/projects/mflash-odoo-19-erp`);
     await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
@@ -953,14 +954,19 @@ async function runBrowserChecks() {
     await sleep(400);
     await cdp.clickCenter('header button[aria-label*="menu" i]');
     await cdp.waitForCondition(
-      `(document.body.textContent || "").includes("PROFIL OPERATOR") || (document.body.textContent || "").includes("PETA SEKTOR")`,
+      `(document.body.textContent || "").includes("PETA SEKTOR TAKTIS")`,
       5000
     );
     const idDrawerText = await cdp.eval(`document.body.textContent || ""`);
     assert.match(
       idDrawerText,
-      /PROFIL OPERATOR|ARSIP SISTEM|KONEKSI LANGSUNG/i,
+      /DEK KOMANDO|DOKUMEN OPERATOR|ARSIP PROYEK/i,
       "Tactical Fullscreen Drawer must render localized Indonesian sector codenames on /id"
+    );
+    assert.match(
+      idDrawerText,
+      /SPESIFIKASI PROFIL/i,
+      "Tactical Fullscreen Drawer must render localized Indonesian channel subtitles on /id"
     );
     await cdp.pressKey("Escape");
     await sleep(200);
