@@ -86,10 +86,16 @@ test("localizePath and buildLocaleAlternates generate canonical and hreflang lin
   assert.deepEqual(buildLocaleAlternates("en", "/"), {
     canonical: "/",
     languages: { en: "/", id: "/id", "x-default": "/" },
+    types: {
+      "application/rss+xml": [{ url: "/rss.xml", title: "Bobogeng Engineering Notes RSS" }],
+    },
   });
   assert.deepEqual(buildLocaleAlternates("id", "/notes/odoo"), {
     canonical: "/id/notes/odoo",
     languages: { en: "/notes/odoo", id: "/id/notes/odoo", "x-default": "/notes/odoo" },
+    types: {
+      "application/rss+xml": [{ url: "/id/rss.xml", title: "RSS Catatan Teknis Bobogeng" }],
+    },
   });
 
   assert.equal(normalizeAnalyticsPath("/id"), "/");
