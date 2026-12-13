@@ -33,5 +33,10 @@
   "sortOldest": "Terlama",
   "sortShortest": "Bacaan tersingkat",
   "sortLongest": "Bacaan terpanjang",
-  "showingCount": "Menampilkan {shown} dari {total} catatan"
+  "showingCount": "Menampilkan {shown} dari {total} catatan",
+  "telemetryTag": "TELEMETRI PEMBACA",
+  "viewsLabel": "DIBACA",
+  "helpfulLabel": "Bermanfaat",
+  "helpfulActive": "Ditandai bermanfaat",
+  "helpfulAria": "Tandai catatan teknis ini bermanfaat"
 }

@@ -7,6 +7,7 @@ import {
   PROJECT_ID_COPY,
 } from "@/lib/content/bilingual-seed";
 import { NOTES_SEED, type EngineeringNote } from "@/lib/content/notes-seed";
+import { invalidateCvPdfCache } from "@/lib/cv-pdf";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool, isDatabaseConfigured } from "@/lib/db/pool";
 import { CAREERS_SEED, CONFIDENTIAL_PROJECTS_SEED, PROJECTS_SEED, SITE_PROFILE_SEED } from "./seed";
@@ -422,6 +423,9 @@ export function revalidatePortfolioContent(
   scope: "all" | "profile" | "projects" | "careers" | "notes" = "all",
   slug?: string
 ): void {
+  if (scope !== "notes") {
+    invalidateCvPdfCache();
+  }
   if (scope === "all" || scope === "profile") {
     revalidateTag(CONTENT_CACHE_TAGS.profile, "max");
   }

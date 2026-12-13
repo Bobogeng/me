@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { NoteCtaButton } from "@/components/notes/note-cta-button";
+import { NoteEngagementBar } from "@/components/notes/note-engagement-bar";
 import {
   NoteFloatingQuickToc,
   NoteShareBar,
@@ -139,7 +140,9 @@ export function NoteDetailContent({
               </div>
             ) : null}
 
-            <div className="mt-12">
+            {!isPreview ? <NoteEngagementBar slug={note.slug} /> : null}
+
+            <div className="mt-10">
               <RetroPanel
                 chamfer="sm"
                 headerLeft={

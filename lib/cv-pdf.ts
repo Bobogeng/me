@@ -1,6 +1,40 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import type { PortfolioContent } from "@/lib/content/schema";
-import { CV_EDUCATION, CV_FLAGSHIP_SLUGS, CV_SKILL_GROUPS } from "@/lib/cv";
+import type { PortfolioContent } from "./content/schema.ts";
+import { CV_EDUCATION, CV_FLAGSHIP_SLUGS, CV_SKILL_GROUPS } from "./cv.ts";
+
+interface CachedCvPdf {
+  fingerprint: string;
+  bytes: Uint8Array;
+  createdAt: number;
+}
+
+const CV_CACHE_TTL_MS = 10 * 60 * 1000;
+const globalCvCache = globalThis as typeof globalThis & {
+  __bobogengCvPdfCache?: Map<"en" | "id", CachedCvPdf>;
+};
+
+function getCvPdfCache(): Map<"en" | "id", CachedCvPdf> {
+  if (!globalCvCache.__bobogengCvPdfCache) {
+    globalCvCache.__bobogengCvPdfCache = new Map();
+  }
+  return globalCvCache.__bobogengCvPdfCache;
+}
+
+export function invalidateCvPdfCache(): void {
+  globalCvCache.__bobogengCvPdfCache?.clear();
+}
+
+function buildContentFingerprint(content: PortfolioContent): string {
+  const latestProject = content.projects.reduce(
+    (acc, item) => (item.updatedAt > acc ? item.updatedAt : acc),
+    ""
+  );
+  const latestCareer = content.careers.reduce(
+    (acc, item) => (item.updatedAt > acc ? item.updatedAt : acc),
+    ""
+  );
+  return `${content.profile.updatedAt}|p:${content.projects.length}:${latestProject}|c:${content.careers.length}:${latestCareer}|n:${content.confidentialProjects.length}`;
+}
 
 function sanitizePdfText(raw: string): string {
   return raw
@@ -42,6 +76,26 @@ function wrapLines(text: string, font: PDFFont, fontSize: number, maxWidth: numb
  * live PostgreSQL/repository portfolio content using pure-Node `pdf-lib`
  * (zero headless browser / Chromium dependency inside Docker).
  */
+export async function getCachedLiveCvPdf(
+  content: PortfolioContent,
+  locale: "en" | "id" = "en"
+): Promise<{ bytes: Uint8Array; cacheStatus: "HIT" | "MISS" }> {
+  const cache = getCvPdfCache();
+  const fingerprint = buildContentFingerprint(content);
+  const existing = cache.get(locale);
+  if (
+    existing &&
+    existing.fingerprint === fingerprint &&
+    Date.now() - existing.createdAt < CV_CACHE_TTL_MS
+  ) {
+    return { bytes: existing.bytes, cacheStatus: "HIT" };
+  }
+
+  const bytes = await generateLiveCvPdfBuffer(content, locale);
+  cache.set(locale, { fingerprint, bytes, createdAt: Date.now() });
+  return { bytes, cacheStatus: "MISS" };
+}
+
 export async function generateLiveCvPdfBuffer(
   content: PortfolioContent,
   locale: "en" | "id" = "en"
@@ -229,7 +283,8 @@ export async function generateLiveCvPdfBuffer(
   for (const group of CV_SKILL_GROUPS) {
     const valLines = wrapLines(group.value, fontReg, 8.2, CONTENT_W - SKILL_LABEL_W);
     ensureSpace(valLines.length * 10.8 + 4);
-    page.drawText(`${sanitizePdfText(group.label)}:`, {
+    const groupLabel = isId ? group.labelId : group.label;
+    page.drawText(`${sanitizePdfText(groupLabel)}:`, {
       x: MARGIN_X,
       y,
       size: 8.2,
@@ -389,7 +444,7 @@ export async function generateLiveCvPdfBuffer(
   for (const edu of CV_EDUCATION) {
     ensureSpace(14);
     const inst = sanitizePdfText(edu.institution);
-    const prog = sanitizePdfText(`-- ${edu.program}`);
+    const prog = sanitizePdfText(`-- ${isId ? edu.programId : edu.program}`);
     const loc = sanitizePdfText(edu.location);
     const instW = fontBold.widthOfTextAtSize(inst, 8.6);
     const locW = fontMono.widthOfTextAtSize(loc, 7.6);
@@ -434,7 +489,9 @@ export async function generateLiveCvPdfBuffer(
   });
   y -= 10;
   const footerLeft = `${profile.fullName.toUpperCase()}, ${profile.degreeSuffix.toUpperCase()} | ${labels.footerLeft}`;
-  const footerRight = "INTERACTIVE PORTFOLIO: BOBOGENG.COM/RESUME";
+  const footerRight = isId
+    ? "PORTOFOLIO INTERAKTIF: BOBOGENG.COM/ID/RESUME"
+    : "INTERACTIVE PORTFOLIO: BOBOGENG.COM/RESUME";
   page.drawText(sanitizePdfText(footerLeft), {
     x: MARGIN_X,
     y,

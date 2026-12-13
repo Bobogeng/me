@@ -33,5 +33,10 @@
   "sortOldest": "Oldest first",
   "sortShortest": "Shortest read",
   "sortLongest": "Longest read",
-  "showingCount": "Showing {shown} of {total} notes"
+  "showingCount": "Showing {shown} of {total} notes",
+  "telemetryTag": "READER TELEMETRY",
+  "viewsLabel": "VIEWS",
+  "helpfulLabel": "Helpful",
+  "helpfulActive": "Marked helpful",
+  "helpfulAria": "Mark this engineering note as helpful"
 }
