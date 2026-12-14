@@ -123,6 +123,9 @@
   "pwa": {
     "installApp": "Pasang Aplikasi (PWA)",
     "installSub": "Pasang Bobogeng sebagai aplikasi mandiri di desktop atau ponsel",
-    "iosHint": "Di Safari iPhone/iPad: ketuk Bagikan ↗ lalu pilih \"Tambah ke Layar Utama\"."
+    "iosHint": "Di Safari iPhone/iPad: ketuk Bagikan ↗ lalu pilih \"Tambah ke Layar Utama\".",
+    "offlineBadge": "MODE OFFLINE — Halaman tersimpan tetap bisa dibaca",
+    "updateReady": "Versi baru tersedia",
+    "reloadNow": "Muat ulang"
   }
 }

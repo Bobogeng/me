@@ -9,10 +9,12 @@ export interface PwaInstallSnapshot {
   isStandalone: boolean;
   isIosSafari: boolean;
   installed: boolean;
+  updateReady: boolean;
 }
 
 const listeners = new Set<() => void>();
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let waitingWorker: ServiceWorker | null = null;
 let installedFlag = false;
 
 function notify(): void {
@@ -43,6 +45,22 @@ export function setDeferredInstallPrompt(event: BeforeInstallPromptEvent | null)
   notify();
 }
 
+export function setWaitingServiceWorker(worker: ServiceWorker | null): void {
+  waitingWorker = worker;
+  notify();
+}
+
+export function applyServiceWorkerUpdate(): void {
+  if (!waitingWorker) {
+    window.location.reload();
+    return;
+  }
+  const target = waitingWorker;
+  waitingWorker = null;
+  notify();
+  target.postMessage({ type: "SKIP_WAITING" });
+}
+
 export function markPwaInstalled(): void {
   deferredPrompt = null;
   installedFlag = true;
@@ -56,6 +74,7 @@ export function getPwaInstallSnapshot(): PwaInstallSnapshot {
     isStandalone: standalone,
     isIosSafari: isIosSafariBrowser() && !standalone && !installedFlag,
     installed: installedFlag || standalone,
+    updateReady: Boolean(waitingWorker),
   };
 }
 

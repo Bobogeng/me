@@ -45,6 +45,22 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
     ],
+    screenshots: [
+      {
+        src: "/images/pwa/screenshot-wide.png",
+        sizes: "1280x720",
+        type: "image/png",
+        form_factor: "wide",
+        label: "Bobogeng Swiss-CRT Workstation Desktop View",
+      },
+      {
+        src: "/images/pwa/screenshot-mobile.png",
+        sizes: "390x844",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "Bobogeng Mobile Portfolio View",
+      },
+    ],
     shortcuts: [
       {
         name: "Engineering Notes",

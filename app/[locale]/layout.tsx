@@ -10,6 +10,7 @@ import { CrtBootLoader } from "@/components/retro/crt-boot-loader";
 import { CrtOverlay } from "@/components/retro/crt-overlay";
 import { GlobalModals } from "@/components/retro/global-modals";
 import { PwaRegistrar } from "@/components/retro/pwa-registrar";
+import { PwaStatusBanner } from "@/components/retro/pwa-status-banner";
 import { RetroCursorLoader } from "@/components/retro/retro-cursor-loader";
 import { TelemetryBeacon } from "@/components/retro/telemetry-beacon";
 import { getPublicMessages } from "@/i18n/request";
@@ -195,6 +196,7 @@ export default async function LocaleLayout({
           <CrtOverlay />
           <ConsoleTrademark />
           <PwaRegistrar />
+          <PwaStatusBanner />
           <TelemetryBeacon />
           <Navbar />
           <GlobalModals

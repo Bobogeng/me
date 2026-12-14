@@ -15,6 +15,7 @@ const INITIAL_SNAPSHOT: PwaInstallSnapshot = {
   isStandalone: false,
   isIosSafari: false,
   installed: false,
+  updateReady: false,
 };
 
 export function PwaInstallButton(): React.JSX.Element | null {

@@ -1,5 +1,5 @@
-const STATIC_CACHE = "bobogeng-static-v1";
-const PAGES_CACHE = "bobogeng-pages-v1";
+const STATIC_CACHE = "bobogeng-static-v2";
+const PAGES_CACHE = "bobogeng-pages-v2";
 const ALLOWED_CACHES = new Set([STATIC_CACHE, PAGES_CACHE]);
 
 const PRECACHE_URLS = [
@@ -41,9 +41,14 @@ self.addEventListener("install", (event) => {
     caches
       .open(STATIC_CACHE)
       .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
+      .catch(() => undefined)
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

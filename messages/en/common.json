@@ -123,6 +123,9 @@
   "pwa": {
     "installApp": "Install App (PWA)",
     "installSub": "Install Bobogeng as a standalone desktop or mobile app",
-    "iosHint": "On iPhone/iPad Safari: tap Share ↗ then choose \"Add to Home Screen\"."
+    "iosHint": "On iPhone/iPad Safari: tap Share ↗ then choose \"Add to Home Screen\".",
+    "offlineBadge": "OFFLINE MODE — Cached pages remain readable",
+    "updateReady": "New version ready",
+    "reloadNow": "Reload"
   }
 }
