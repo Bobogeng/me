@@ -245,7 +245,34 @@ async function runHttpChecks() {
   const homeIdHtml = await homeId.text();
   assert.match(homeIdHtml, /<html[^>]+lang="id"/i, "GET /id must SSR <html lang=\"id\">");
   assert.match(homeIdHtml, /Perangkat Lunak End-to-End/i, "GET /id must SSR Indonesian copy");
+  assert.match(homeIdHtml, /MATRIKS KARIER/i, "GET /id must SSR localized Career Matrix header");
+  assert.match(homeIdHtml, /Merancang Rakit/i, "GET /id must SSR localized Indonesian career highlights");
   assert.match(homeIdHtml, /hrefLang="en"|hreflang="en"/i, "GET /id must expose hreflang=en alternate");
+
+  const projNonFlagshipId = await fetch(`${BASE_URL}/id/projects/kompetisiku-platform`, {
+    headers: enHeaders,
+  });
+  assert.equal(projNonFlagshipId.status, 200, "GET /id/projects/kompetisiku-platform must return 200");
+  assert.match(
+    await projNonFlagshipId.text(),
+    /Fullstack Engineer &amp; Desainer UI\/UX|Fullstack Engineer & Desainer UI\/UX/i,
+    "Non-flagship Indonesian project must SSR localized roleId"
+  );
+
+  const llms = await fetch(`${BASE_URL}/llms.txt`);
+  assert.equal(llms.status, 200, "GET /llms.txt must return 200");
+  assert.match(llms.headers.get("content-type") || "", /text\/plain/i);
+  const llmsTxt = await llms.text();
+  assert.match(llmsTxt, /\/llms-full\.txt/);
+  assert.match(llmsTxt, /\/id\/rss\.xml/);
+  assert.match(llmsTxt, /Interactive Architecture Blueprints \(8 Systems\)/);
+
+  const llmsFull = await fetch(`${BASE_URL}/llms-full.txt`);
+  assert.equal(llmsFull.status, 200, "GET /llms-full.txt must return 200");
+  assert.match(llmsFull.headers.get("content-type") || "", /text\/plain/i);
+  const llmsFullTxt = await llmsFull.text();
+  assert.match(llmsFullTxt, /Detailed Architecture Blueprint Specifications/);
+  assert.match(llmsFullTxt, /Full Engineering Notes Archive/);
 
   // Verify proxy.ts Accept-Language negotiation for new Indonesian visitors on /
   const negotiated = await fetch(`${BASE_URL}/`, {
@@ -978,6 +1005,33 @@ async function runBrowserChecks() {
       6000
     );
 
+    // Verify related projects cross-linking and keyboard ArrowRight navigation on /notes/[slug]
+    const noteCrossLink = await cdp.eval(`({
+      hasRelatedProjects: Boolean(document.querySelector('[data-testid="note-related-projects"]')),
+      linksToMflash: Boolean(document.querySelector('[data-testid="note-related-projects"] a[href*="/projects/mflash-odoo-19-erp"]')),
+      hasNoteKeyboardHint: Boolean(document.querySelector('[data-testid="note-keyboard-hint"]'))
+    })`);
+    assert.equal(
+      noteCrossLink.hasRelatedProjects,
+      true,
+      "Engineering note must render related projects cross-link section"
+    );
+    assert.equal(
+      noteCrossLink.linksToMflash,
+      true,
+      "Odoo 19 note must link directly to /projects/mflash-odoo-19-erp"
+    );
+    assert.equal(
+      noteCrossLink.hasNoteKeyboardHint,
+      true,
+      "Engineering note must expose keyboard navigation hint"
+    );
+    await cdp.pressKey("ArrowRight", "ArrowRight");
+    await cdp.waitForCondition(
+      `window.location.pathname.startsWith("/notes/") && window.location.pathname !== "/notes/odoo-19-multi-branch-automotive-erp"`,
+      6000
+    );
+
     // Verify cross-page /notes -> 04 Contact produces clean #contact (never #contact#contact) and lands on #contact
     await cdp.clickCenter('header nav a[href*="#contact"]');
     await cdp.waitForCondition(
@@ -991,13 +1045,21 @@ async function runBrowserChecks() {
       `Cross-page /notes -> Contact must produce single #contact hash (got ${crossPageHash})`
     );
     console.log(
-      "    ✓ Engineering Notes sticky TOC, handles, tech/copy/RSS icons, bilingual routing & clean /notes -> /#contact verified."
+      "    ✓ Engineering Notes sticky TOC, handles, tech/copy/RSS icons, related projects, ArrowRight nav, bilingual routing & clean /notes -> /#contact verified."
     );
 
-    // 4b. Project Detail Bilingual + Hero Lightbox Zoom + Keyboard ArrowRight Nav + Architecture Diagram + Resume Bilingual
+    // 4b. Project Detail Bilingual + Hero Lightbox Zoom + Related Notes + Keyboard ArrowRight Nav + Architecture Diagram + Resume Bilingual
     await cdp.navigate(`${BASE_URL}/projects/sihris-platform`);
     await cdp.waitForSelector('[data-testid="project-media-inspect"]', 6000);
     await sleep(600);
+    const sihrisNoteCrossLink = await cdp.eval(
+      `Boolean(document.querySelector('[data-testid="project-related-notes"] a[href*="/notes/flutter-clean-architecture-bloc-offline-hris"]'))`
+    );
+    assert.equal(
+      sihrisNoteCrossLink,
+      true,
+      "SiHRIS project dossier must cross-link to its Flutter engineering note"
+    );
     await cdp.clickCenter('[data-testid="project-media-inspect"]');
     await cdp.waitForSelector('[role="dialog"]', 8000);
     await cdp.pressKey("Escape");

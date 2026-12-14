@@ -196,7 +196,9 @@ export function AnalyticsTab({
           headerLeft={
             <>
               <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-              <span>TOP PROJECTS ({analytics.windowDays}D)</span>
+              <span>
+                {t("topProjectsHeading")} ({analytics.windowDays}D)
+              </span>
             </>
           }
           showVents={false}
@@ -227,7 +229,9 @@ export function AnalyticsTab({
           headerLeft={
             <>
               <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-              <span>TOP ENGINEERING NOTES ({analytics.windowDays}D)</span>
+              <span>
+                {t("topNotesHeading")} ({analytics.windowDays}D)
+              </span>
             </>
           }
           showVents={false}
@@ -325,6 +329,113 @@ export function AnalyticsTab({
           )}
         </RetroPanel>
       </div>
+      {/* Notes Subscribers Growth & Locale Split */}
+      <RetroPanel
+        chamfer="sm"
+        headerLeft={
+          <>
+            <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+            <span>{t("subscribersPanelTitle")}</span>
+          </>
+        }
+        headerRight={
+          <Link href="/admin/subscribers" className="text-accent-orange hover:underline">
+            {t("manageSubscribers")} ↗
+          </Link>
+        }
+        showVents={false}
+      >
+        <div className="space-y-4 p-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="border-border bg-surface-deep/65 border p-3">
+              <p className="text-muted-foreground font-mono text-[10px] uppercase">SUB-01</p>
+              <p className="font-display text-status-positive mt-1 text-2xl font-semibold tabular-nums">
+                <RetroRollingNumber
+                  value={analytics.subscribers.confirmed}
+                  delayMs={120}
+                  triggerOnView={false}
+                />
+              </p>
+              <p className="text-text-secondary mt-0.5 font-mono text-[11px]">
+                {t("subConfirmed")}
+              </p>
+            </div>
+            <div className="border-border bg-surface-deep/65 border p-3">
+              <p className="text-muted-foreground font-mono text-[10px] uppercase">SUB-02</p>
+              <p className="font-display text-accent-orange mt-1 text-2xl font-semibold tabular-nums">
+                <RetroRollingNumber
+                  value={analytics.subscribers.pending}
+                  delayMs={180}
+                  triggerOnView={false}
+                />
+              </p>
+              <p className="text-text-secondary mt-0.5 font-mono text-[11px]">{t("subPending")}</p>
+            </div>
+            <div className="border-border bg-surface-deep/65 border p-3">
+              <p className="text-muted-foreground font-mono text-[10px] uppercase">SUB-03</p>
+              <p className="font-display text-foreground mt-1 text-2xl font-semibold tabular-nums">
+                <RetroRollingNumber
+                  value={analytics.subscribers.newConfirmedWindow}
+                  delayMs={240}
+                  triggerOnView={false}
+                />
+              </p>
+              <p className="text-text-secondary mt-0.5 font-mono text-[11px]">
+                {t("subNewWindow", { days: analytics.windowDays })}
+              </p>
+            </div>
+            <div className="border-border bg-surface-deep/65 border p-3">
+              <p className="text-muted-foreground font-mono text-[10px] uppercase">SUB-04</p>
+              <p className="font-display text-muted-foreground mt-1 text-2xl font-semibold tabular-nums">
+                <RetroRollingNumber
+                  value={analytics.subscribers.unsubscribed}
+                  delayMs={300}
+                  triggerOnView={false}
+                />
+              </p>
+              <p className="text-text-secondary mt-0.5 font-mono text-[11px]">
+                {t("subUnsubscribed")}
+              </p>
+            </div>
+          </div>
+
+          {analytics.subscribers.confirmed > 0 ? (
+            <div className="border-border bg-surface-deep/45 space-y-2 border p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tabular-nums">
+                <span className="text-muted-foreground">{t("subLocaleSplit")}</span>
+                <span className="text-foreground">
+                  EN {analytics.subscribers.enCount} · ID {analytics.subscribers.idCount}
+                </span>
+              </div>
+              <div className="border-border bg-background flex h-2.5 w-full overflow-hidden border">
+                <div
+                  className="bg-accent-orange h-full transition-all duration-500"
+                  style={{
+                    width: `${Math.round(
+                      (analytics.subscribers.enCount /
+                        Math.max(1, analytics.subscribers.confirmed)) *
+                        100
+                    )}%`,
+                  }}
+                />
+                <div
+                  className="bg-status-positive h-full transition-all duration-500"
+                  style={{
+                    width: `${Math.round(
+                      (analytics.subscribers.idCount /
+                        Math.max(1, analytics.subscribers.confirmed)) *
+                        100
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <p className="text-muted-foreground font-mono text-xs">{t("subEmptyHint")}</p>
+          )}
+        </div>
+      </RetroPanel>
+
       {/* Most Helpful Notes Ranking */}
       <RetroPanel
         chamfer="sm"

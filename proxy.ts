@@ -25,6 +25,6 @@ export default function proxy(request: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
-    "/((?!api|monitoring|_next|_vercel|rss\\.xml|sitemap\\.xml|robots\\.txt|llms\\.txt|manifest\\.webmanifest|.*\\..*).*)",
+    "/((?!api|monitoring|_next|_vercel|rss\\.xml|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|manifest\\.webmanifest|.*\\..*).*)",
   ],
 };

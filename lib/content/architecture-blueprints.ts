@@ -594,3 +594,7 @@ export function getArchitectureBlueprint(slug: string): ArchBlueprint | null {
 export function hasArchitectureBlueprint(slug: string): boolean {
   return getArchitectureBlueprint(slug) !== null;
 }
+
+export function listArchitectureBlueprints(): Array<{ slug: string; blueprint: ArchBlueprint }> {
+  return Object.entries(BLUEPRINTS).map(([slug, blueprint]) => ({ slug, blueprint }));
+}
