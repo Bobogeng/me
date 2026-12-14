@@ -376,6 +376,207 @@ const BLUEPRINTS: Record<string, ArchBlueprint> = {
       },
     ],
   },
+  "kasaba-kspps-saas": {
+    code: "ARCH-FIN // KASABA-KSPPS",
+    titleEn: "Multi-Tenant Sharia Cooperative (KSPPS) SaaS Topology",
+    titleId: "Topologi SaaS Koperasi Syariah (KSPPS) Multi-Tenant",
+    subtitleEn:
+      "PSAK CoA accounting add-on with Sharia financing contracts, OTP member portal, and automated reminders",
+    subtitleId:
+      "Add-on akuntansi CoA PSAK dengan akad pembiayaan syariah, portal anggota OTP, dan pengingat otomatis",
+    nodes: [
+      {
+        id: "portal",
+        tier: "EDGE / CLIENT",
+        code: "N-01",
+        title: "Admin & OTP Member Portal",
+        tech: "Web Portal · OTP Auth · PDF Preview",
+        detailEn:
+          "Serves cooperative staff for Sharia financing & PSAK accounting while giving members passwordless OTP access to installment schedules and instant PDF statements.",
+        detailId:
+          "Melayani admin koperasi untuk pembiayaan syariah & akuntansi PSAK sekaligus portal anggota berbasis OTP untuk jadwal angsuran dan mutasi PDF instan.",
+        connectsTo: ["api", "notify"],
+      },
+      {
+        id: "api",
+        tier: "CORE ENGINE",
+        code: "N-02",
+        title: "Multi-Tenant Financing Engine",
+        tech: "Tenant Isolation · Murabahah / Mudharabah",
+        detailEn:
+          "Enforces strict tenant boundaries per cooperative, generates Sharia contract schedules, and calculates monthly profit-sharing allocations automatically.",
+        detailId:
+          "Menjaga isolasi tenant ketat per koperasi, menyusun jadwal akad pembiayaan syariah, serta menghitung bagi hasil bulanan otomatis.",
+        connectsTo: ["ledger", "notify"],
+      },
+      {
+        id: "ledger",
+        tier: "CORE ENGINE",
+        code: "N-03",
+        title: "Kasaba PSAK CoA & e-Faktur Core",
+        tech: "Double-Entry · PSAK · e-Faktur DJP",
+        detailEn:
+          "Posts financing disbursements, margin recognition, and member savings directly into Kasaba UKM's PSAK-compliant Chart of Accounts and tax ledgers.",
+        detailId:
+          "Memposting pencairan pembiayaan, pengakuan margin, dan simpanan anggota langsung ke Chart of Accounts PSAK dan buku pajak Kasaba UKM.",
+        connectsTo: ["pg"],
+      },
+      {
+        id: "notify",
+        tier: "DATA / INFRA",
+        code: "N-04",
+        title: "WhatsApp, Email & PDF Workers",
+        tech: "Scheduled Reminders · PDF Generator",
+        detailEn:
+          "Dispatches automated installment reminders over WhatsApp and email while rendering printable member account statements on demand.",
+        detailId:
+          "Mengirim pengingat jatuh tempo otomatis lewat WhatsApp dan email sekaligus menghasilkan laporan PDF anggota secara instan.",
+        connectsTo: ["pg"],
+      },
+      {
+        id: "pg",
+        tier: "DATA / INFRA",
+        code: "N-05",
+        title: "Tenant-Isolated SQL Ledger",
+        tech: "ACID Transactions · Automated Tests",
+        detailEn:
+          "Persists multi-cooperative contracts, posted accounting journals, OTP sessions, and audit logs backed by automated regression suites.",
+        detailId:
+          "Menyimpan akad multi-koperasi, jurnal akuntansi terposting, sesi OTP, dan log audit yang dijaga rangkaian pengujian otomatis.",
+        connectsTo: [],
+      },
+    ],
+  },
+  "rakit-ai-platform": {
+    code: "ARCH-AI // RAKIT-OS",
+    titleEn: "Modular AI Operations & Social Studio Topology",
+    titleId: "Topologi Platform Operasi AI Modular & Social Studio",
+    subtitleEn:
+      "Single monorepo running as both self-hosted Docker Compose and multi-tenant Cloud SaaS",
+    subtitleId:
+      "Satu monorepo yang berjalan sebagai Docker Compose self-hosted maupun Cloud SaaS multi-tenant",
+    nodes: [
+      {
+        id: "web",
+        tier: "EDGE / CLIENT",
+        code: "N-01",
+        title: "Modular Workspace Shell",
+        tech: "Next.js 16 · Dark Grid UI · Studios",
+        detailEn:
+          "Hosts pluggable business studios (Social Studio, approvals calendar, unified comments/DMs inbox, and competitor analytics) over one shared workspace switcher.",
+        detailId:
+          "Menampung studio bisnis modular (Social Studio, kalender jadwal & persetujuan, inbox komentar/DM terpadu, dan analitik kompetitor) dalam satu workspace.",
+        connectsTo: ["core"],
+      },
+      {
+        id: "core",
+        tier: "CORE ENGINE",
+        code: "N-02",
+        title: "Shared Core & RBAC API",
+        tech: "NestJS 12 · Multi-Workspace · Audit",
+        detailEn:
+          "Centralizes session auth, granular workspace RBAC, immutable audit trails, S3 media vault signing, and tenant plan enforcement across every studio.",
+        detailId:
+          "Memusatkan autentikasi sesi, RBAC multi-workspace, jejak audit, penyimpanan aset S3, dan kuota paket untuk seluruh studio.",
+        connectsTo: ["gateway", "workers", "pg"],
+      },
+      {
+        id: "gateway",
+        tier: "CORE ENGINE",
+        code: "N-03",
+        title: "AI Gateway & Agent Workflows",
+        tech: "LLM Router · Usage Metering",
+        detailEn:
+          "Routes AI captioning, brand-voice generation, and multi-step agent pipelines with per-workspace token metering and provider fallbacks.",
+        detailId:
+          "Mengarahkan pembuatan caption AI, gaya bahasa brand, dan workflow agen bertahap lengkap dengan pencatatan kuota token per workspace.",
+        connectsTo: ["pg"],
+      },
+      {
+        id: "workers",
+        tier: "DATA / INFRA",
+        code: "N-04",
+        title: "BullMQ Social Publishing Workers",
+        tech: "Redis · Meta · LinkedIn · X · TikTok · YT",
+        detailEn:
+          "Executes scheduled multi-network publishing, retry backoff, and engagement syncing across Meta, LinkedIn, X, Threads, Pinterest, TikTok, and YouTube.",
+        detailId:
+          "Menjalankan penjadwalan publikasi lintas Meta, LinkedIn, X, Threads, Pinterest, TikTok, dan YouTube lengkap dengan retry dan sinkronisasi metrik.",
+        connectsTo: ["pg"],
+      },
+      {
+        id: "pg",
+        tier: "DATA / INFRA",
+        code: "N-05",
+        title: "PostgreSQL + S3 Asset Vault",
+        tech: "Docker Compose · Self-Host Ready",
+        detailEn:
+          "Combines relational workspace/post state in PostgreSQL with S3-compatible object storage so teams can deploy on Cloud SaaS or their own VPS.",
+        detailId:
+          "Menggabungkan data relasional workspace/post di PostgreSQL dengan object storage S3 agar siap jalan di Cloud SaaS maupun VPS mandiri.",
+        connectsTo: [],
+      },
+    ],
+  },
+  sakinahplan: {
+    code: "ARCH-APP // SAKINAHPLAN",
+    titleEn: "Cross-Platform Couple & Wedding Planner Topology",
+    titleId: "Topologi Aplikasi Persiapan Nikah & Keuangan Pasangan",
+    subtitleEn:
+      "Flutter multi-platform client (Android, iOS, Web PWA) backed by Fastify 5 and Prisma 7",
+    subtitleId:
+      "Klien multi-platform Flutter (Android, iOS, Web PWA) didukung Fastify 5 dan Prisma 7",
+    nodes: [
+      {
+        id: "flutter",
+        tier: "EDGE / CLIENT",
+        code: "N-01",
+        title: "Flutter Multi-Platform App",
+        tech: "Android · iOS · Web PWA · 58 Screens",
+        detailEn:
+          "Single Dart codebase built from a 58-screen Buku Nikah-inspired design system covering wedding checklists, vendor shortlists, and couple savings.",
+        detailId:
+          "Satu basis kode Dart dari sistem desain 58 layar bernuansa Buku Nikah Indonesia untuk checklist pernikahan, vendor, dan tabungan pasangan.",
+        connectsTo: ["fastify"],
+      },
+      {
+        id: "fastify",
+        tier: "CORE ENGINE",
+        code: "N-02",
+        title: "Fastify 5 REST API",
+        tech: "TypeScript · Schema Validation · Auth",
+        detailEn:
+          "High-throughput API enforcing strict JSON schema validation, partner-linked workspace permissions, and bilingual response localization.",
+        detailId:
+          "API berkecepatan tinggi dengan validasi skema ketat, izin akses workspace pasangan, dan respons bilingual.",
+        connectsTo: ["couple", "prisma"],
+      },
+      {
+        id: "couple",
+        tier: "CORE ENGINE",
+        code: "N-03",
+        title: "Couple Sync & Budget Engine",
+        tech: "Invite Codes · Category Caps · Ledger",
+        detailEn:
+          "Pairs two partner accounts into one shared planning ledger tracking planned budgets, vendor down-payments, and monthly saving milestones.",
+        detailId:
+          "Menghubungkan dua akun pasangan ke satu buku rencana bersama untuk memantau anggaran, DP vendor, dan target tabungan bulanan.",
+        connectsTo: ["prisma"],
+      },
+      {
+        id: "prisma",
+        tier: "DATA / INFRA",
+        code: "N-04",
+        title: "Prisma 7 + PostgreSQL Store",
+        tech: "Type-Safe Migrations · Relational",
+        detailEn:
+          "Manages normalized couple workspaces, vendor quotes, budget transactions, and milestone checklists with clean schema migrations.",
+        detailId:
+          "Mengelola workspace pasangan, penawaran vendor, transaksi anggaran, dan checklist milestone secara terstruktur dengan migrasi aman.",
+        connectsTo: [],
+      },
+    ],
+  },
 };
 
 const NOTE_TO_BLUEPRINT: Record<string, string> = {

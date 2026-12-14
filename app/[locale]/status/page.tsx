@@ -8,7 +8,13 @@ import { RetroRollingNumber } from "@/components/retro/retro-rolling-number";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { buildLocaleAlternates, localizePath, SITE_NAME } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildLocaleAlternates,
+  localizePath,
+  serializeJsonLd,
+  SITE_NAME,
+} from "@/lib/seo";
 import { collectSystemStatus } from "@/lib/status/health";
 import { cn } from "@/lib/utils";
 
@@ -132,8 +138,20 @@ export default async function StatusPage({
       ? t("valStandbyOptional")
       : report.services.emailAutoReply.provider;
 
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: locale === "id" ? "Beranda" : "Home", path: "/" },
+      { name: t("heading"), path: "/status" },
+    ],
+    locale
+  );
+
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
+      />
       <SectionFrame
         surfaceClassName="bg-background"
         marksBottom

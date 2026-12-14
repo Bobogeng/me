@@ -8,7 +8,13 @@ import { UsesCatalogClient, type UsesCatalogCategory } from "@/components/uses/u
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getSiteProfile } from "@/lib/content/repository";
-import { buildLocaleAlternates, localizePath, SITE_NAME } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildLocaleAlternates,
+  localizePath,
+  serializeJsonLd,
+  SITE_NAME,
+} from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -225,8 +231,20 @@ export default async function UsesPage({
     getTranslations({ locale, namespace: "portfolio.uses" }),
   ]);
 
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: locale === "id" ? "Beranda" : "Home", path: "/" },
+      { name: t("heading"), path: "/uses" },
+    ],
+    locale
+  );
+
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
+      />
       <SectionFrame
         surfaceClassName="bg-background"
         marksBottom

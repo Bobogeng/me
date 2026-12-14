@@ -89,6 +89,27 @@ function pickLocalized(locale: AppLocale, en: string, id?: string): string {
   return locale === "id" && id && id.trim().length > 0 ? id : en;
 }
 
+export interface BreadcrumbTrailItem {
+  name: string;
+  path: string;
+}
+
+export function buildBreadcrumbJsonLd(
+  items: readonly BreadcrumbTrailItem[],
+  locale: AppLocale = "en"
+): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((entry, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: entry.name,
+      item: absoluteUrl(localizePath(locale, entry.path)),
+    })),
+  };
+}
+
 export function buildHomeJsonLd(
   profile: SiteProfile,
   projects: readonly PortfolioProject[],

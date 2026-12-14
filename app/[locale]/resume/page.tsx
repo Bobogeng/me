@@ -11,7 +11,14 @@ import { routing } from "@/i18n/routing";
 import { getPortfolioContent } from "@/lib/content/repository";
 import { CV_EDUCATION, CV_FLAGSHIP_SLUGS, CV_SKILL_GROUPS } from "@/lib/cv";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
-import { buildLocaleAlternates, localizePath, SITE_NAME, SITE_URL } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildLocaleAlternates,
+  localizePath,
+  serializeJsonLd,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export const revalidate = 3600;
@@ -116,12 +123,24 @@ export default async function ResumePage({
     projects.find((item) => item.slug === slug)
   ).filter((item): item is (typeof projects)[number] => Boolean(item));
 
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: locale === "id" ? "Beranda" : "Home", path: "/" },
+      { name: t("metaTitle"), path: "/resume" },
+    ],
+    locale
+  );
+
   return (
     <main
       id="main-content"
       data-resume-page=""
       className="resume-print-root bg-background text-foreground flex flex-1 flex-col"
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
+      />
       {/* Top Dossier Header */}
       <SectionFrame
         surfaceClassName="bg-background"

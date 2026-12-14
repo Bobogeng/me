@@ -9,7 +9,13 @@ import { SectionFrame } from "@/components/retro/section-frame";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getPublishedNotes } from "@/lib/content/repository";
-import { buildLocaleAlternates, localizePath, SITE_NAME } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildLocaleAlternates,
+  localizePath,
+  serializeJsonLd,
+  SITE_NAME,
+} from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -67,8 +73,20 @@ export default async function NotesPage({
     getTranslations({ locale, namespace: "notes" }),
   ]);
 
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: locale === "id" ? "Beranda" : "Home", path: "/" },
+      { name: t("heading"), path: "/notes" },
+    ],
+    locale
+  );
+
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
+      />
       <SectionFrame
         surfaceClassName="bg-background"
         marksBottom

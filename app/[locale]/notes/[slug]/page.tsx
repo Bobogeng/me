@@ -14,6 +14,7 @@ import {
 } from "@/lib/content/repository";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
 import {
+  buildBreadcrumbJsonLd,
   buildLocaleAlternates,
   localizePath,
   serializeJsonLd,
@@ -97,26 +98,43 @@ export default async function NoteDetailPage({
   const title = pickLocaleText(locale, note.title, note.titleId);
   const excerpt = pickLocaleText(locale, note.excerpt, note.excerptId);
 
+  const breadcrumb = buildBreadcrumbJsonLd(
+    [
+      { name: locale === "id" ? "Beranda" : "Home", path: "/" },
+      { name: locale === "id" ? "Catatan Teknis" : "Engineering Notes", path: "/notes" },
+      { name: title, path: `/notes/${note.slug}` },
+    ],
+    locale
+  );
+
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "TechArticle",
-    inLanguage: locale,
-    headline: title,
-    description: excerpt,
-    datePublished: note.publishedAt,
-    dateModified: note.updatedAt,
-    url: canonicalUrl,
-    keywords: note.tags.join(", "),
-    author: {
-      "@type": "Person",
-      name: `${profile.fullName}, ${profile.degreeSuffix}`,
-      url: SITE_URL,
-    },
-    publisher: {
-      "@type": "Person",
-      name: profile.brandName,
-      url: SITE_URL,
-    },
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: breadcrumb.itemListElement,
+      },
+      {
+        "@type": "TechArticle",
+        inLanguage: locale,
+        headline: title,
+        description: excerpt,
+        datePublished: note.publishedAt,
+        dateModified: note.updatedAt,
+        url: canonicalUrl,
+        keywords: note.tags.join(", "),
+        author: {
+          "@type": "Person",
+          name: `${profile.fullName}, ${profile.degreeSuffix}`,
+          url: SITE_URL,
+        },
+        publisher: {
+          "@type": "Person",
+          name: profile.brandName,
+          url: SITE_URL,
+        },
+      },
+    ],
   };
 
   return (
