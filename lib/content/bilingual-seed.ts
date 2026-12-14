@@ -136,46 +136,79 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
   "kompetisiku-platform": {
     summaryId:
       "Ekosistem lomba & acara end-to-end tempat penyelenggara menerbitkan lini masa dan hadiah, peserta mendaftar & membayar, serta papan peringkat mendorong partisipasi — dibangun dengan Next.js, Express, MongoDB, Turborepo, dan klien Android Kotlin.",
+    roleId: "Fullstack Engineer & Desainer UI/UX",
+    scopeId: "Turborepo Web + Admin + API · Android Kotlin · UI/UX",
+    architectureNoteId: "Next.js · Express · MongoDB · Turborepo · Kotlin Android",
   },
   oxshiftgen: {
     summaryId:
       "Game puzzle-platformer 3D co-op lokal 2 pemain di Unity 6 untuk Global Game Jam 2026: berkoordinasi membawa satu Cursed Mask yang memberi boost kecepatan sebelum memicu efek samping berwaktu (licin, stun, invert) sambil mengangkut tabung oksigen.",
+    roleId: "Tech Lead & Developer Game Unity",
+    scopeId: "Unity 6 URP · Co-op Lokal 2 Pemain · Global Game Jam '26",
+    architectureNoteId: "Unity 6 URP · C# · Co-op Lokal 2 Pemain · Global Game Jam '26",
   },
   "colgate-vitamin-c-blast": {
     summaryId:
       "Game arcade layar sentuh portrait offline-first untuk booth Android TV vertikal 43 inci Colgate Optic White Vitamin C: sentuh molekul Vitamin C selama 30 detik hingga meteran sikat gigi mencapai 95%, lengkap dengan panduan instalasi venue.",
+    roleId: "Tech Lead & Fullstack Game Developer",
+    scopeId: 'PWA Portrait Offline-First · Kiosk TV 43" · Panduan Venue',
+    architectureNoteId: 'React · TypeScript · PWA Offline · Booth TV Portrait 43"',
   },
   "ontable-studio-platform": {
     summaryId:
       "Situs portofolio studio bertema retro CRT bilingual (ID/EN) berpasangan dengan Admin Dashboard CMS 9 modul mandiri yang dilengkapi tema ganda, RBAC, Audit Log, Revision History, Social Share Preview, Media Crop, dan Command Palette.",
+    roleId: "Tech Lead & Fullstack Developer",
+    scopeId: "Web Studio CRT Bilingual · Admin CMS 9 Modul",
+    architectureNoteId: "Vite 8 · React 19 · TypeScript 6 · CRT Bilingual · CMS 9 Modul",
   },
   "coding-folks-platform": {
     summaryId:
       "Landing page agensi bilingual (EN/ID) codingfolks.dev dengan Vite 8, React 19, TypeScript 6, Tailwind v4, dan header keamanan CSP ketat — terhubung ke Coding Folks Hub berbasis Payload CMS 3, Next.js, dan PostgreSQL.",
+    roleId: "Founder & Lead Developer",
+    scopeId: "Situs Agensi Bilingual · Hub Internal Payload CMS 3",
+    architectureNoteId: "Vite 8 · React 19 · Payload CMS 3 · Next.js · PostgreSQL · Docker",
   },
   "jakarta-tourism-portal": {
     summaryId:
       "Portal pariwisata resmi multibahasa Provinsi DKI Jakarta (enjoy.jakarta.go.id) yang menyatukan destinasi kota, kalender acara, direktori hotel, artikel wisata, dan tur virtual 360° — dirancang di Figma dan dibangun dengan Nuxt, Vue.js, dan GSAP.",
+    roleId: "Desainer UI & Frontend Developer",
+    scopeId: "Portal Pariwisata Pemerintah · Multibahasa · Tur 360°",
+    architectureNoteId: "Nuxt · Vue.js · GSAP · Portal Multibahasa · Figma",
   },
   "disparekraf-jakarta": {
     summaryId:
       "Portal resmi Dinas Pariwisata dan Ekonomi Kreatif DKI Jakarta (disparekraf.jakarta.go.id) yang memuat kebijakan dinas, pengumuman publik, berita, kalender kegiatan, PPID, serta tema acara musiman Jakcation.",
+    roleId: "Desainer UI & Frontend Developer",
+    scopeId: "Portal Resmi Pemprov · Tema Jakcation · Iklan Motion",
+    architectureNoteId: "Nuxt · Vue.js · Tailwind CSS · Portal Pemprov · Figma",
   },
   "casavarya-residences": {
     summaryId:
       "Situs properti hunian editorial untuk Casa Varya Residences oleh Mudaya Land di Jakarta Barat (casavarya.com): showcase master plan, denah tipe rumah interaktif, keunggulan kawasan, dan form prospek penjualan dengan Next.js & TypeScript.",
+    roleId: "Desainer UI/UX & Frontend Developer",
+    scopeId: "Showcase Properti Next.js · Denah Unit · Funnel Prospek",
+    architectureNoteId: "Next.js · React · TypeScript · Tailwind CSS · Swiper",
   },
   "expilon-mobile-ui": {
     summaryId:
       "Desain aplikasi mobile Juara 1 Divisi Chaos UI Design Astro 2022: platform sosial & portofolio kode mode gelap bagi developer untuk berbagi feed proyek, menjelajahi potongan kode, dan terhubung dengan sesama engineer.",
+    roleId: "Desainer UI/UX",
+    scopeId: "Desain UI Aplikasi Mobile Juara Nasional · Identitas Merek",
+    architectureNoteId: "Figma · Adobe Illustrator · Juara 1 UI Design Astro 2022",
   },
   "covid-guide-ui": {
     summaryId:
       "Desain platform web kesehatan publik Juara 2 Divisi IPTEK UI/UX Astro 2021: dashboard statistik pandemi langsung, berita terverifikasi Indonesia & global, edukasi kebersihan 8 langkah berilustrasi, dan jadwal vaksinasi regional.",
+    roleId: "Desainer UI/UX",
+    scopeId: "Desain UI/UX Web Kesehatan Publik · Visualisasi Data",
+    architectureNoteId: "Figma · UI Data Kesehatan Publik · Juara 2 UI/UX Astro 2021",
   },
   "3d-product-concepts": {
     summaryId:
       "Showcase Figma Coding Folks berisi tiga konsep landing page & e-commerce produk 3D berkontras tinggi: Axen (speaker Bluetooth ringkas), Boffax (suntikan medis isi ulang), dan GiBo (toko skuter listrik sporty).",
+    roleId: "Desainer UI/UX & Visual Produk",
+    scopeId: "3 Konsep Lengkap Landing Page & Toko Produk di Figma",
+    architectureNoteId: "Figma · Callout Produk 3D · Konsep E-Commerce & Brand",
   },
 };
 
@@ -198,42 +231,109 @@ export const NDA_ID_COPY: Record<string, { summaryId: string }> = {
   },
 };
 
-export const CAREER_ID_COPY: Record<string, { summaryId: string }> = {
+export interface CareerIdCopy {
+  roleId?: string;
+  employmentTypeId?: string;
+  summaryId: string;
+  highlightsId?: readonly string[];
+}
+
+export const CAREER_ID_COPY: Record<string, CareerIdCopy> = {
   "career-coding-folks": {
+    roleId: "Founder & Lead Developer",
+    employmentTypeId: "Pendiri",
     summaryId:
       "Mendirikan dan memimpin studio rekayasa perangkat lunak yang menangani arsitektur sistem, tooling open-source, produk AI SaaS, sistem desain, dan standar CI/CD.",
+    highlightsId: [
+      "Merancang Rakit (`modular-ai-platform`), menuntaskan Fase 1–3 platform bisnis AI modular (self-hosted & Cloud SaaS) dan Social Studio lintas jejaring (Next.js 16, NestJS 12, BullMQ, PostgreSQL 17, Prisma 7, Redis 8).",
+      "Merilis Teskra v3.5, studio pola kerajinan & pixel-art PWA offline-first (< 156 kB gzip) yang didukung API komunitas Hono + PostgreSQL 16 + Cloudflare R2.",
+      "Merilis Claude Switcher (aplikasi tray Windows open-source MIT berbasis Tauri 2 & Rust) dan memimpin pengembangan SakinahPlan (Flutter + Fastify 5 + Prisma 7 + sistem desain 58 layar FigCraft).",
+      "Membangun codingfolks.dev (Vite 8, React 19, TS 6, Nginx CSP) dan CMS internal Coding Folks Hub (Payload CMS 3, Next.js, PostgreSQL).",
+    ],
   },
   "career-ontable-studio": {
+    roleId: "Tech Lead, Full Stack & Game Developer",
+    employmentTypeId: "Tech Lead",
     summaryId:
       "Memimpin arsitektur teknis, pemrograman gameplay, kualitas rilis, serta infrastruktur web & CMS studio untuk aktivasi brand komersial dan rilis game indie.",
+    highlightsId: [
+      "Merekayasa tiga judul Unity 6 URP: Craftboard Heroes (action-roguelike 3D dengan mekanik slow-motion Quick Draw, tayang di itch.io), Ketik Mancing (Juara 2 Nasional KMIPN VII Padang 2025), dan OxShiftGen (puzzle-platformer co-op lokal 2 pemain Global Game Jam '26).",
+      "Mengirimkan Colgate '95% Vitamin C Blast', game booth layar sentuh portrait PWA offline-first untuk layar Android TV vertikal 43 inci lengkap dengan panduan instalasi venue.",
+      "Membangun situs portofolio CRT bilingual (ID/EN) OnTable Studio beserta Admin Dashboard CMS 9 modul mandiri (RBAC, Audit Log, Revision History, Image Crop, Command Palette).",
+    ],
   },
   "career-amanah-fullstack": {
+    roleId: "Fullstack Developer",
+    employmentTypeId: "Lepas / Freelance",
     summaryId:
       "Mengembangkan platform mobile/web HRIS produksi, 26+ modul kustom ERP Odoo 19, SaaS akuntansi koperasi multi-tenant, serta platform web/CRM klien NDA.",
+    highlightsId: [
+      "Membangun secara solo SiHRIS Mobile (Flutter, Clean Architecture, BLoC) melayani ribuan karyawan untuk absensi GPS/wajah real-time, cuti, reimbursement, dan notifikasi — terotomasi lewat GitLab CI/CD dan Firebase App Distribution.",
+      "Mengembangkan modul web HRIS dengan Laravel, React.js, dan Next.js mencakup absensi langsung, penggajian, alur persetujuan, RBAC, serta landing page SiHRIS berbasis API.",
+      "Mengembangkan dan merawat 26+ modul kustom Odoo 19 (`mflash-erp`, 18+ aktif di produksi harian) untuk operasional bengkel otomotif multi-cabang — lengkap dengan REST API loyalty, pelacakan servis publik, integrasi Android native, buku panduan bilingual, dan skrip deploy.",
+      "Membangun add-on koperasi syariah (KSPPS) pada SaaS akuntansi UKM multi-tenant Kasaba beserta platform rekrutmen NDA dan CMS/CRM manufaktur bilingual.",
+    ],
   },
   "career-amanah-intern": {
+    roleId: "Web Developer",
+    employmentTypeId: "Magang",
     summaryId:
       "Membangun modul operasional web internal, fitur marketplace/tiketing acara, dan dashboard check-in QR real-time menggunakan Laravel dan React.",
+    highlightsId: [
+      "Mengembangkan fitur inti aplikasi meliputi pengumuman internal, kebijakan reimbursement, serta alur manajemen tiket.",
+      "Mengimplementasikan sistem check-in acara berbasis kode QR dengan dashboard scan admin real-time (React + Redux Toolkit) serta ekspor laporan spreadsheet lewat Laravel Excel.",
+      "Mendukung pipeline acara marketplace dan link-in-bio bertrafik tinggi yang terintegrasi dengan Xendit dan antrean Redis/Horizon.",
+    ],
   },
   "career-sttnf-lecturer": {
+    roleId: "Asisten Dosen — Pemrograman Web & UI/UX",
+    employmentTypeId: "Paruh Waktu",
     summaryId:
       "Mengajar kelas praktikum mahasiswa S1 pada mata kuliah Pemrograman Web Fullstack (PHP & Laravel) serta rekayasa dasar UI/UX.",
+    highlightsId: [
+      "Mengajar praktikum Pemrograman Web (PHP & Laravel) serta fondasi UI/UX melalui sesi kelas langsung dan forum diskusi terbuka.",
+      "Menyusun modul pembelajaran terstruktur, contoh walkthrough kode, serta video tutorial rekaman bagi mahasiswa sarjana.",
+    ],
   },
   "career-medarya-disparekraf": {
+    roleId: "Frontend Developer / Desainer UI",
+    employmentTypeId: "Kontrak Pemerintah",
     summaryId:
       "Merancang dan membangun portal web publik responsif, tema acara musiman, dan aset kampanye untuk platform pariwisata & ekonomi kreatif DKI Jakarta.",
+    highlightsId: [
+      "Merancang dan membangun antarmuka frontend untuk Enjoy Jakarta (`enjoy.jakarta.go.id`) dan Disparekraf DKI Jakarta (`disparekraf.jakarta.go.id`) dengan Nuxt/Vue, React, Angular, dan Alpine.js.",
+      "Merawat tema musiman situs Jakcation yang selaras dengan agenda budaya Indonesia & Jakarta beserta buku panduan operator.",
+      "Memproduksi peta vektor kustom, ikonografi, paket media sosial, dan iklan kampanye motion-graphic menggunakan Figma, Illustrator, Photoshop, Premiere Pro, dan After Effects.",
+    ],
   },
   "career-karejo": {
+    roleId: "Lead Desainer UI/UX",
+    employmentTypeId: "Kontrak",
     summaryId:
       "Memimpin arah desain UI/UX end-to-end serta kolaborasi frontend untuk produk HR & payroll terpadu lintas web Next.js dan aplikasi mobile React Native.",
+    highlightsId: [
+      "Memimpin desain UI/UX platform HR & payroll terpadu Karejo untuk web dan mobile di Figma, termasuk set ikon merek kustom.",
+      "Berkolaborasi langsung bersama tim engineer Next.js, Express/MongoDB, dan React Native untuk memastikan akurasi handoff komponen serta state interaksi.",
+    ],
   },
   "career-cipta-teknologi": {
+    roleId: "Desainer UI",
+    employmentTypeId: "Kontrak",
     summaryId:
       "Menyusun identitas web korporat terstruktur serta tata letak halaman responsif mode gelap/terang yang selaras dengan panduan merek klien.",
+    highlightsId: [
+      "Merancang situs profil perusahaan korporat di Figma untuk varian tema gelap dan terang dengan hierarki informasi rapi sesuai panduan merek pemangku kepentingan.",
+    ],
   },
   "career-jarvis-integrasi": {
+    roleId: "Implementation Engineer",
+    employmentTypeId: "Lepas / Freelance",
     summaryId:
       "Mendukung implementasi sistem jaringan kritikal, validasi topologi perangkat keras, dokumentasi teknis, dan deliverable visual untuk proyek pertahanan nasional.",
+    highlightsId: [
+      "Mendukung deliverable implementasi jaringan enterprise bagi Tentara Nasional Indonesia (topologi perangkat keras Cisco/Nokia).",
+      "Melaksanakan validasi FATP dan SPE, peninjauan dokumentasi teknis, dukungan backup lapangan, serta deliverable visual.",
+    ],
   },
 };
 

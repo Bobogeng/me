@@ -76,7 +76,13 @@ function withCareerBilingualDefaults(entry: CareerEntry): CareerEntry {
   const idCopy = CAREER_ID_COPY[entry.id] ?? CAREER_ID_COPY[entry.slug];
   return {
     ...entry,
+    roleId: entry.roleId || idCopy?.roleId,
+    employmentTypeId: entry.employmentTypeId || idCopy?.employmentTypeId,
     summaryId: entry.summaryId || idCopy?.summaryId,
+    highlightsId:
+      entry.highlightsId && entry.highlightsId.length > 0
+        ? entry.highlightsId
+        : idCopy?.highlightsId,
   };
 }
 
@@ -191,7 +197,7 @@ const getCachedSiteProfile = unstable_cache(querySiteProfile, ["portfolio-site-p
 
 const getCachedPublishedProjects = unstable_cache(
   queryPublishedProjects,
-  ["portfolio-published-projects-v3"],
+  ["portfolio-published-projects-v4"],
   {
     tags: [CONTENT_CACHE_TAGS.projects],
     revalidate: CACHE_REVALIDATE_SECONDS,
@@ -209,7 +215,7 @@ const getCachedPublishedConfidentialProjects = unstable_cache(
 
 const getCachedPublishedCareers = unstable_cache(
   queryPublishedCareers,
-  ["portfolio-published-careers-v2"],
+  ["portfolio-published-careers-v3"],
   {
     tags: [CONTENT_CACHE_TAGS.careers],
     revalidate: CACHE_REVALIDATE_SECONDS,

@@ -93,7 +93,10 @@
     "keyDeliverables": "DELIVERABLES UTAMA",
     "activeRole": "PERAN AKTIF",
     "logArchive": "ARSIP LOG",
-    "roles": "PERAN"
+    "roles": "PERAN",
+    "matrixTitle": "LOG-03 // MATRIKS KARIER",
+    "colRoleOrg": "PERAN / ORGANISASI",
+    "colTenure": "MASA KERJA"
   },
   "resume": {
     "metaTitle": "Resume — Daftar Riwayat Hidup",

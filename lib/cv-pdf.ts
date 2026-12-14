@@ -307,14 +307,19 @@ export async function generateLiveCvPdfBuffer(
   drawSectionHeading(labels.experience);
   for (const entry of careers) {
     const bulletLimit = entry.sortOrder <= 3 ? 3 : entry.sortOrder <= 6 ? 2 : 1;
-    const bullets = entry.highlights.slice(0, bulletLimit);
+    const rawBullets =
+      isId && entry.highlightsId && entry.highlightsId.length > 0
+        ? entry.highlightsId
+        : entry.highlights;
+    const bullets = rawBullets.slice(0, bulletLimit);
     const estHeight = 16 + bullets.length * 18;
     ensureSpace(estHeight);
 
-    const roleText = sanitizePdfText(entry.role);
-    const orgText = sanitizePdfText(
-      `— ${entry.company} | ${entry.location} (${entry.employmentType})`
-    );
+    const localizedRole = isId && entry.roleId ? entry.roleId : entry.role;
+    const localizedType =
+      isId && entry.employmentTypeId ? entry.employmentTypeId : entry.employmentType;
+    const roleText = sanitizePdfText(localizedRole);
+    const orgText = sanitizePdfText(`— ${entry.company} | ${entry.location} (${localizedType})`);
     const periodText = sanitizePdfText(entry.period);
     const periodW = fontMono.widthOfTextAtSize(periodText, 7.6);
     const roleW = fontBold.widthOfTextAtSize(roleText, 8.8);
@@ -333,10 +338,13 @@ export async function generateLiveCvPdfBuffer(
       y -= 11;
     } else {
       y -= 10.2;
-      page.drawText(
-        sanitizePdfText(`${entry.company} | ${entry.location} (${entry.employmentType})`),
-        { x: MARGIN_X, y, size: 7.9, font: fontReg, color: MUTED }
-      );
+      page.drawText(sanitizePdfText(`${entry.company} | ${entry.location} (${localizedType})`), {
+        x: MARGIN_X,
+        y,
+        size: 7.9,
+        font: fontReg,
+        color: MUTED,
+      });
       y -= 10.5;
     }
 

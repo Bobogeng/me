@@ -18,12 +18,6 @@ export interface MediaLibraryItem extends StoredMediaObject {
   inUse: boolean;
 }
 
-const USAGE_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All assets" },
-  { value: "in-use", label: "In use", meta: "LINKED" },
-  { value: "orphan", label: "Unreferenced", meta: "ORPHAN" },
-];
-
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -43,20 +37,29 @@ export function MediaLibraryClient(): React.JSX.Element {
   const [pendingDelete, setPendingDelete] = useState<MediaLibraryItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const usageFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [
+      { value: "", label: t("usageAll") },
+      { value: "in-use", label: t("usageInUse"), meta: t("badgeInUse") },
+      { value: "orphan", label: t("usageOrphan"), meta: t("badgeOrphan") },
+    ],
+    [t]
+  );
+
   const loadLibrary = useCallback(async (): Promise<void> => {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/media");
       const data = (await res.json()) as { items?: MediaLibraryItem[]; error?: string };
       if (!res.ok) {
-        showToast("err", data.error ?? "Failed to load media library.");
+        showToast("err", data.error ?? t("loadFailed"));
         return;
       }
       setItems(data.items ?? []);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +68,7 @@ export function MediaLibraryClient(): React.JSX.Element {
         const data = (await res.json()) as { items?: MediaLibraryItem[]; error?: string };
         if (cancelled) return;
         if (!res.ok) {
-          showToast("err", data.error ?? "Failed to load media library.");
+          showToast("err", data.error ?? t("loadFailed"));
           return;
         }
         setItems(data.items ?? []);
@@ -76,15 +79,15 @@ export function MediaLibraryClient(): React.JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [showToast]);
+  }, [showToast, t]);
 
   const folderOptions = useMemo<RetroSelectOption[]>(() => {
     const uniq = Array.from(new Set(items.map((i) => i.folder))).sort();
     return [
-      { value: "", label: "All folders" },
+      { value: "", label: t("allFolders") },
       ...uniq.map((f) => ({ value: f, label: `${f}/` })),
     ];
-  }, [items]);
+  }, [items, t]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -117,7 +120,7 @@ export function MediaLibraryClient(): React.JSX.Element {
         method: "DELETE",
       });
       if (!res.ok) {
-        showToast("err", "Failed to delete media asset.");
+        showToast("err", t("deleteFailed"));
         return;
       }
       setItems((prev) => prev.filter((i) => i.key !== pendingDelete.key));
@@ -142,7 +145,7 @@ export function MediaLibraryClient(): React.JSX.Element {
             className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-10 cursor-pointer items-center gap-2 border px-3.5 font-mono text-xs uppercase transition-colors disabled:opacity-50"
           >
             <RefreshCw className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
-            <span>Refresh Bucket</span>
+            <span>{t("refresh")}</span>
           </button>
         }
       />
@@ -154,7 +157,7 @@ export function MediaLibraryClient(): React.JSX.Element {
           <p className="font-display text-foreground mt-1.5 text-3xl font-semibold tabular-nums">
             <RetroRollingNumber value={stats.totalCount} padZero={2} triggerOnView={false} />
           </p>
-          <p className="text-text-secondary mt-1 font-mono text-xs">Stored Assets</p>
+          <p className="text-text-secondary mt-1 font-mono text-xs">{t("kpiStored")}</p>
         </div>
         <div className="border-border bg-card border p-4">
           <p className="text-muted-foreground font-mono text-[10px] uppercase">MED-02</p>
@@ -167,7 +170,7 @@ export function MediaLibraryClient(): React.JSX.Element {
               triggerOnView={false}
             />
           </p>
-          <p className="text-text-secondary mt-1 font-mono text-xs">Total Footprint</p>
+          <p className="text-text-secondary mt-1 font-mono text-xs">{t("kpiFootprint")}</p>
         </div>
         <div className="border-border bg-card border p-4">
           <p className="text-muted-foreground font-mono text-[10px] uppercase">MED-03</p>
@@ -179,7 +182,7 @@ export function MediaLibraryClient(): React.JSX.Element {
               triggerOnView={false}
             />
           </p>
-          <p className="text-text-secondary mt-1 font-mono text-xs">Linked in CMS</p>
+          <p className="text-text-secondary mt-1 font-mono text-xs">{t("kpiLinked")}</p>
         </div>
         <div className="border-border bg-card border p-4">
           <p className="text-muted-foreground font-mono text-[10px] uppercase">MED-04</p>
@@ -191,21 +194,21 @@ export function MediaLibraryClient(): React.JSX.Element {
               triggerOnView={false}
             />
           </p>
-          <p className="text-text-secondary mt-1 font-mono text-xs">Unreferenced / Orphans</p>
+          <p className="text-text-secondary mt-1 font-mono text-xs">{t("kpiOrphans")}</p>
         </div>
       </div>
 
       {/* Quick Upload Dropzone */}
       <RetroMediaDropzone
         compact
-        label="Quick Upload to Library (Auto-WebP)"
-        slotLabel="LIBRARY // UPLOAD"
+        label={t("quickUploadLabel")}
+        slotLabel={t("quickUploadSlot")}
         value={quickUrl}
         onChange={setQuickUrl}
         r2Configured={r2Configured}
         onUploadFile={async (file) => {
           const res = await uploadAdminMedia(file, "library", "inline");
-          showToast("ok", `Uploaded to ${res.storage.toUpperCase()} — refreshing bucket index.`);
+          showToast("ok", t("uploadedToast", { storage: res.storage.toUpperCase() }));
           setQuickUrl("");
           void loadLibrary();
           return res;
@@ -220,15 +223,15 @@ export function MediaLibraryClient(): React.JSX.Element {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search key, URL, or linked slug..."
-            aria-label="Search media assets"
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchAria")}
             className="text-foreground placeholder:text-muted-foreground w-full bg-transparent font-mono text-xs outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {search ? (
             <button
               type="button"
               onClick={() => setSearch("")}
-              aria-label="Clear media search"
+              aria-label={t("clearSearchAria")}
               className="text-muted-foreground hover:text-accent-orange ml-1 cursor-pointer p-0.5"
             >
               <X className="size-3.5" aria-hidden="true" />
@@ -242,17 +245,17 @@ export function MediaLibraryClient(): React.JSX.Element {
             onValueChange={setFolderFilter}
             options={folderOptions}
             searchable={false}
-            menuTitle="FILTER // FOLDER"
-            ariaLabel="Filter media by folder"
+            menuTitle={t("filterFolderTitle")}
+            ariaLabel={t("filterFolderAria")}
             triggerClassName="w-40"
           />
           <RetroSelect
             value={usageFilter}
             onValueChange={setUsageFilter}
-            options={USAGE_FILTER_OPTIONS}
+            options={usageFilterOptions}
             searchable={false}
-            menuTitle="FILTER // USAGE"
-            ariaLabel="Filter media by CMS usage"
+            menuTitle={t("filterUsageTitle")}
+            ariaLabel={t("filterUsageAria")}
             triggerClassName="w-44"
           />
           <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
@@ -264,11 +267,11 @@ export function MediaLibraryClient(): React.JSX.Element {
       {/* Asset Grid */}
       {loading ? (
         <div className="border-border bg-card text-muted-foreground p-10 text-center font-mono text-xs">
-          Scanning bucket inventory and cross-referencing PostgreSQL records...
+          {t("scanning")}
         </div>
       ) : filtered.length === 0 ? (
         <div className="border-border bg-card text-muted-foreground p-10 text-center font-mono text-xs">
-          No media assets match the current filter.
+          {items.length === 0 ? t("empty") : t("emptyFiltered")}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -293,12 +296,12 @@ export function MediaLibraryClient(): React.JSX.Element {
                       : "border-accent-orange/50 bg-background/90 text-accent-orange"
                   )}
                 >
-                  {item.inUse ? `IN USE (${item.usedBy.length})` : "ORPHAN"}
+                  {item.inUse ? `${t("badgeInUse")} (${item.usedBy.length})` : t("badgeOrphan")}
                 </span>
                 <button
                   type="button"
                   onClick={() => setLightboxItem(item)}
-                  aria-label={`Inspect ${item.key}`}
+                  aria-label={t("inspectAria", { key: item.key })}
                   className="border-border bg-background/90 text-foreground hover:border-accent-orange absolute top-2 right-2 inline-flex size-7 cursor-pointer items-center justify-center border"
                 >
                   <Maximize2 className="size-3.5" aria-hidden="true" />
@@ -336,7 +339,7 @@ export function MediaLibraryClient(): React.JSX.Element {
                       type="button"
                       onClick={() => {
                         void navigator.clipboard?.writeText(item.url);
-                        showToast("ok", `Copied URL for ${item.key}`);
+                        showToast("ok", t("copyUrlToast", { key: item.key }));
                       }}
                       className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-7 cursor-pointer items-center gap-1 border px-2 uppercase"
                     >
@@ -347,7 +350,7 @@ export function MediaLibraryClient(): React.JSX.Element {
                       type="button"
                       onClick={() => {
                         void navigator.clipboard?.writeText(`![](${item.url})`);
-                        showToast("ok", `Copied Markdown image snippet for ${item.key}`);
+                        showToast("ok", t("copyMdToast", { key: item.key }));
                       }}
                       className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-7 cursor-pointer items-center gap-1 border px-2 uppercase"
                     >
@@ -359,11 +362,11 @@ export function MediaLibraryClient(): React.JSX.Element {
                   <button
                     type="button"
                     onClick={() => setPendingDelete(item)}
-                    aria-label={`Delete ${item.key}`}
+                    aria-label={t("deleteAria", { key: item.key })}
                     className="border-destructive/40 text-destructive hover:bg-destructive/15 inline-flex h-7 cursor-pointer items-center gap-1 border px-2 uppercase"
                   >
                     <Trash2 className="size-3" aria-hidden="true" />
-                    <span>DEL</span>
+                    <span>{t("deleteBtnShort")}</span>
                   </button>
                 </div>
               </div>
@@ -384,17 +387,18 @@ export function MediaLibraryClient(): React.JSX.Element {
           <Dialog.Popup className="border-accent-orange/70 bg-surface-deep fixed top-1/2 left-1/2 z-[120] flex max-h-[90vh] w-[min(94vw,64rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden border shadow-[8px_8px_0px_#060504] outline-none">
             <div className="border-border retro-hatch-header flex items-center justify-between gap-3 border-b px-4 py-2.5 font-mono text-xs uppercase">
               <Dialog.Title className="text-foreground truncate">
-                MEDIA ASSET // {lightboxItem?.key}
+                {t("lightboxPrefix")} {"// "}
+                {lightboxItem?.key}
               </Dialog.Title>
               <Dialog.Close
-                aria-label="Close lightbox"
+                aria-label={t("lightboxCloseAria")}
                 className="border-border text-muted-foreground hover:border-accent-orange hover:text-foreground inline-flex size-7 cursor-pointer items-center justify-center border"
               >
                 <X className="size-4" aria-hidden="true" />
               </Dialog.Close>
             </div>
             <Dialog.Description className="sr-only">
-              Full resolution preview for {lightboxItem?.key}
+              {lightboxItem ? t("lightboxDesc", { key: lightboxItem.key }) : ""}
             </Dialog.Description>
             <div className="bg-background flex flex-1 items-center justify-center overflow-auto p-4">
               {lightboxItem ? (
@@ -421,16 +425,16 @@ export function MediaLibraryClient(): React.JSX.Element {
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete Media Asset from Storage?"
+        title={t("deleteTitle")}
         description={
           pendingDelete?.inUse
-            ? `WARNING: This asset is currently referenced by ${pendingDelete.usedBy.join(", ")}. Deleting it will break live images until replaced.`
-            : "This permanently removes the file from Cloudflare R2 / uploads storage."
+            ? t("deleteInUseWarning", { refs: pendingDelete.usedBy.join(", ") })
+            : t("deleteDesc")
         }
         itemLabel={pendingDelete?.key}
         itemSublabel={pendingDelete ? formatBytes(pendingDelete.bytes) : undefined}
         requirePhrase={pendingDelete?.inUse ? "DELETE" : undefined}
-        confirmLabel="Delete File"
+        confirmLabel={t("deleteConfirm")}
         busy={deleting}
         onConfirm={handleConfirmDelete}
       />

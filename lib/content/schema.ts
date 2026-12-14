@@ -161,7 +161,9 @@ export interface CareerEntry {
   slug: string;
   company: string;
   role: string;
+  roleId?: string;
   employmentType: string;
+  employmentTypeId?: string;
   location: string;
   period: string;
   durationMonths: number;
@@ -171,6 +173,7 @@ export interface CareerEntry {
   summary: string;
   summaryId?: string;
   highlights: readonly string[];
+  highlightsId?: readonly string[];
   projects: readonly string[];
   techStack: readonly string[];
   updatedAt: string;

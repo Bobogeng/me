@@ -67,7 +67,7 @@ function CareerDetailBody({
       <div className="p-6 sm:p-8">
         <div>
           <h3 className="text-foreground text-xl font-medium tracking-[-0.015em] sm:text-2xl">
-            {entry.role}
+            {pickLocaleText(locale, entry.role, entry.roleId)}
           </h3>
           <p className="text-text-secondary mt-1 font-mono text-xs">{entry.company}</p>
         </div>
@@ -84,7 +84,9 @@ function CareerDetailBody({
             <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
               {t("careers.engagement")}
             </dt>
-            <dd className="text-foreground mt-0.5 font-mono text-xs">{entry.employmentType}</dd>
+            <dd className="text-foreground mt-0.5 font-mono text-xs">
+              {pickLocaleText(locale, entry.employmentType, entry.employmentTypeId)}
+            </dd>
           </div>
           <div className="px-3.5 py-2.5">
             <dt className="text-muted-foreground font-mono text-[10px] tracking-[0.06em] uppercase">
@@ -102,7 +104,10 @@ function CareerDetailBody({
 
         {/* Achievements */}
         <ul className="border-border mt-6 space-y-3 border-t border-dashed pt-6">
-          {entry.highlights.map((item) => (
+          {(locale === "id" && entry.highlightsId && entry.highlightsId.length > 0
+            ? entry.highlightsId
+            : entry.highlights
+          ).map((item) => (
             <li key={item} className="text-foreground/90 flex gap-3 text-sm leading-6">
               <span
                 aria-hidden="true"
@@ -209,7 +214,7 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
                 headerLeft={
                   <>
                     <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                    <span className="text-foreground/90">LOG-03 {"// CAREER MATRIX"}</span>
+                    <span className="text-foreground/90">{t("careers.matrixTitle")}</span>
                   </>
                 }
                 headerRight={
@@ -225,8 +230,10 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
                   className="border-border bg-surface-deep/80 text-muted-foreground grid grid-cols-[2.75rem_1fr_4.75rem] border-b font-mono text-[10px] tracking-[0.08em] uppercase"
                 >
                   <span className="border-border border-r px-2 py-2 text-center">NO.</span>
-                  <span className="border-border border-r px-3.5 py-2">ROLE / ORGANIZATION</span>
-                  <span className="px-3 py-2 text-right">TENURE</span>
+                  <span className="border-border border-r px-3.5 py-2">
+                    {t("careers.colRoleOrg")}
+                  </span>
+                  <span className="px-3 py-2 text-right">{t("careers.colTenure")}</span>
                 </div>
 
                 <TabsList
@@ -271,7 +278,7 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
                           </span>
 
                           <span className="text-foreground text-sm leading-snug font-medium">
-                            {entry.role}
+                            {pickLocaleText(locale, entry.role, entry.roleId)}
                           </span>
                           <span className="text-text-secondary text-xs">{entry.company}</span>
 
@@ -340,7 +347,7 @@ export function CareersSection({ careers }: CareersSectionProps): React.JSX.Elem
                   </span>
                   <span className="min-w-0">
                     <span className="text-foreground block truncate text-sm font-medium">
-                      {entry.role}
+                      {pickLocaleText(locale, entry.role, entry.roleId)}
                     </span>
                     <span className="text-text-secondary mt-0.5 block truncate font-mono text-[11px]">
                       {entry.company} · {entry.period}

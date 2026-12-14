@@ -31,10 +31,29 @@ test("bilingual seed covers site profile and all hero statistics", () => {
 });
 
 test("bilingual seed covers every public project, NDA dossier, and career entry", () => {
+  for (const spec of SITE_PROFILE_SEED.specs) {
+    const idSpec = PROFILE_ID_COPY.specsId[spec.label];
+    assert.ok(idSpec, `Missing Indonesian translation for spec "${spec.label}"`);
+    assert.ok(idSpec.labelId.trim().length > 0);
+    assert.ok(idSpec.valueId.trim().length > 0);
+  }
+
   for (const project of PROJECTS_SEED) {
     const entry = PROJECT_ID_COPY[project.slug];
     assert.ok(entry, `Missing Indonesian translation for project slug "${project.slug}"`);
     assert.ok(entry.summaryId.trim().length >= 20);
+    assert.ok(
+      entry.roleId && entry.roleId.trim().length >= 4,
+      `Missing roleId for ${project.slug}`
+    );
+    assert.ok(
+      entry.scopeId && entry.scopeId.trim().length >= 6,
+      `Missing scopeId for ${project.slug}`
+    );
+    assert.ok(
+      entry.architectureNoteId && entry.architectureNoteId.trim().length >= 6,
+      `Missing architectureNoteId for ${project.slug}`
+    );
   }
 
   for (const nda of CONFIDENTIAL_PROJECTS_SEED) {
@@ -47,6 +66,16 @@ test("bilingual seed covers every public project, NDA dossier, and career entry"
     const entry = CAREER_ID_COPY[career.id];
     assert.ok(entry, `Missing Indonesian translation for career id "${career.id}"`);
     assert.ok(entry.summaryId.trim().length >= 20);
+    assert.ok(entry.roleId && entry.roleId.trim().length >= 4, `Missing roleId for ${career.id}`);
+    assert.ok(
+      entry.employmentTypeId && entry.employmentTypeId.trim().length >= 3,
+      `Missing employmentTypeId for ${career.id}`
+    );
+    assert.equal(
+      entry.highlightsId?.length,
+      career.highlights.length,
+      `Highlight count mismatch for career id "${career.id}"`
+    );
   }
 });
 

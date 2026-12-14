@@ -345,13 +345,13 @@ export default async function ResumePage({
                   <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                       <h3 className="text-foreground text-base font-semibold tracking-[-0.01em] print:text-[9.4pt]">
-                        {entry.role}
+                        {pickLocaleText(locale, entry.role, entry.roleId)}
                       </h3>
                       <span className="text-text-secondary text-sm print:text-[8.5pt]">
                         {entry.company} · {entry.location}
                       </span>
                       <span className="border-border bg-surface-deep text-muted-foreground border px-1.5 py-0.5 font-mono text-[10px] uppercase print:border-0 print:bg-transparent print:p-0 print:text-[8pt] print:normal-case">
-                        ({entry.employmentType})
+                        ({pickLocaleText(locale, entry.employmentType, entry.employmentTypeId)})
                       </span>
                     </div>
 
@@ -361,7 +361,10 @@ export default async function ResumePage({
                   </div>
 
                   <ul className="text-text-secondary marker:text-accent-orange mt-3 list-disc space-y-1.5 pl-4 text-sm leading-6 print:mt-1 print:space-y-0.5 print:text-[8.4pt] print:leading-snug">
-                    {entry.highlights.map((item, idx) => (
+                    {(locale === "id" && entry.highlightsId && entry.highlightsId.length > 0
+                      ? entry.highlightsId
+                      : entry.highlights
+                    ).map((item, idx) => (
                       <li key={idx}>{renderHighlightText(item)}</li>
                     ))}
                   </ul>

@@ -93,7 +93,10 @@
     "keyDeliverables": "KEY DELIVERABLES",
     "activeRole": "ACTIVE ROLE",
     "logArchive": "LOG ARCHIVE",
-    "roles": "ROLES"
+    "roles": "ROLES",
+    "matrixTitle": "LOG-03 // CAREER MATRIX",
+    "colRoleOrg": "ROLE / ORGANIZATION",
+    "colTenure": "TENURE"
   },
   "resume": {
     "metaTitle": "Resume — Curriculum Vitae",
