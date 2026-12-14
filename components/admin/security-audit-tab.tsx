@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Fingerprint, Mail, Plus, Trash2 } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import type { AdminPasskeyItem } from "@/app/api/admin/auth/passkey/route";
 import type { AdminAuditLogItem, ShowToastFn } from "@/components/admin/admin-types";
 import {
@@ -52,6 +53,7 @@ export function SecurityAuditTab({
   r2Configured,
   emailConfigured,
   emailProvider,
+  confirmedSubscribers,
   showToast,
 }: {
   actorEmail: string;
@@ -64,6 +66,7 @@ export function SecurityAuditTab({
   r2Configured: boolean;
   emailConfigured: boolean;
   emailProvider: string;
+  confirmedSubscribers: number;
   showToast: ShowToastFn;
 }): React.JSX.Element {
   const [testingAlert, setTestingAlert] = useState(false);
@@ -227,6 +230,15 @@ export function SecurityAuditTab({
       onClear: () => auditTable.clearFilter("action"),
     });
   }
+
+  const opsSummary = useMemo(() => {
+    const lastBroadcast = auditLogs.find((l) => l.action === "note.subscribers_notified");
+    const lastReply = auditLogs.find((l) => l.action === "inquiry.replied_email");
+    const lastDiagnostic = auditLogs.find(
+      (l) => l.action === "email.test_sent" || l.action === "alerts.telegram_test"
+    );
+    return { lastBroadcast, lastReply, lastDiagnostic };
+  }, [auditLogs]);
 
   const auditColumns: readonly RetroTableColumn<AdminAuditLogItem>[] = [
     {
@@ -490,6 +502,68 @@ export function SecurityAuditTab({
             <span>Preview Live CV PDF</span>
             <RetroArrowUpRight className="size-3.5" />
           </RetroButton>
+        </div>
+      </div>
+
+      {/* Ops Automation & Dispatch Summary */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          href="/admin/subscribers"
+          className="border-border bg-card hover:border-accent-orange/70 block border p-4 transition-colors"
+        >
+          <p className="text-muted-foreground font-mono text-[10px] uppercase">
+            OPS-01 // SUBSCRIBERS
+          </p>
+          <p className="font-display text-status-positive mt-2 text-2xl font-semibold tabular-nums">
+            {confirmedSubscribers}
+          </p>
+          <p className="text-text-secondary mt-1 font-mono text-[11px]">
+            Confirmed Notes Readers →
+          </p>
+        </Link>
+
+        <div className="border-border bg-card border p-4">
+          <p className="text-muted-foreground font-mono text-[10px] uppercase">
+            OPS-02 // LAST BROADCAST
+          </p>
+          <p className="text-foreground mt-2 truncate font-mono text-xs font-semibold">
+            {opsSummary.lastBroadcast ? opsSummary.lastBroadcast.entityId : "None dispatched yet"}
+          </p>
+          <p className="text-muted-foreground mt-1 font-mono text-[11px] tabular-nums">
+            {opsSummary.lastBroadcast
+              ? new Date(opsSummary.lastBroadcast.createdAt).toLocaleString()
+              : "Trigger from Note Editor"}
+          </p>
+        </div>
+
+        <div className="border-border bg-card border p-4">
+          <p className="text-muted-foreground font-mono text-[10px] uppercase">
+            OPS-03 // LAST DIRECT REPLY
+          </p>
+          <p className="text-foreground mt-2 truncate font-mono text-xs font-semibold">
+            {opsSummary.lastReply
+              ? `INQ-${opsSummary.lastReply.entityId.padStart(4, "0")}`
+              : "None yet"}
+          </p>
+          <p className="text-muted-foreground mt-1 font-mono text-[11px] tabular-nums">
+            {opsSummary.lastReply
+              ? new Date(opsSummary.lastReply.createdAt).toLocaleString()
+              : "Sent via Resend API"}
+          </p>
+        </div>
+
+        <div className="border-border bg-card border p-4">
+          <p className="text-muted-foreground font-mono text-[10px] uppercase">
+            OPS-04 // LAST DIAGNOSTIC
+          </p>
+          <p className="text-foreground mt-2 truncate font-mono text-xs font-semibold">
+            {opsSummary.lastDiagnostic ? opsSummary.lastDiagnostic.action : "Standby"}
+          </p>
+          <p className="text-muted-foreground mt-1 font-mono text-[11px] tabular-nums">
+            {opsSummary.lastDiagnostic
+              ? new Date(opsSummary.lastDiagnostic.createdAt).toLocaleString()
+              : "VPS Cron Watchdog Active"}
+          </p>
         </div>
       </div>
 

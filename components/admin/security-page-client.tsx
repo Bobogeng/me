@@ -22,8 +22,14 @@ export function SecurityPageClient({
 }): React.JSX.Element {
   const router = useRouter();
   const t = useTranslations("admin.security");
-  const { showToast, telegramConfigured, r2Configured, emailConfigured, emailProvider } =
-    useAdminShell();
+  const {
+    showToast,
+    telegramConfigured,
+    r2Configured,
+    emailConfigured,
+    emailProvider,
+    confirmedSubscribers,
+  } = useAdminShell();
   const [totpEnabled, setTotpEnabled] = useState(initialTotpEnabled);
 
   return (
@@ -48,6 +54,7 @@ export function SecurityPageClient({
         r2Configured={r2Configured}
         emailConfigured={emailConfigured}
         emailProvider={emailProvider}
+        confirmedSubscribers={confirmedSubscribers}
         showToast={showToast}
       />
     </div>

@@ -473,6 +473,17 @@ async function runHttpChecks() {
     Array.isArray(manifestJson.shortcuts) && manifestJson.shortcuts.length >= 3,
     "Manifest must expose PWA app shortcuts"
   );
+  assert.ok(
+    Array.isArray(manifestJson.screenshots) &&
+      manifestJson.screenshots.some((s) => s.form_factor === "wide") &&
+      manifestJson.screenshots.some((s) => s.form_factor === "narrow"),
+    "Manifest must expose both wide and narrow PWA screenshots for Richer Install UI"
+  );
+  for (const shot of manifestJson.screenshots) {
+    const shotRes = await fetch(`${BASE_URL}${shot.src}`);
+    assert.equal(shotRes.status, 200, `PWA screenshot ${shot.src} must return 200`);
+    assert.match(shotRes.headers.get("content-type") || "", /image\/png/i);
+  }
 
   const swRes = await fetch(`${BASE_URL}/sw.js`);
   assert.equal(swRes.status, 200, "GET /sw.js must return 200");
@@ -496,10 +507,27 @@ async function runHttpChecks() {
   assert.equal(offlineRes.status, 200, "GET /offline.html must return 200");
   assert.match(await offlineRes.text(), /offline/i);
 
+  for (const bcPath of [
+    "/notes",
+    "/notes/odoo-19-multi-branch-automotive-erp",
+    "/resume",
+    "/uses",
+    "/status",
+  ]) {
+    const bcRes = await fetch(`${BASE_URL}${bcPath}`, { headers: enHeaders });
+    assert.equal(bcRes.status, 200, `GET ${bcPath} must return 200`);
+    assert.match(
+      await bcRes.text(),
+      /"@type":"BreadcrumbList"/,
+      `${bcPath} must emit Schema.org BreadcrumbList JSON-LD`
+    );
+  }
+
   for (const adminPath of [
     "/admin",
     "/admin/projects",
     "/admin/notes",
+    "/admin/subscribers",
     "/admin/inquiries",
     "/admin/careers/new",
     "/admin/media",
@@ -521,7 +549,12 @@ async function runHttpChecks() {
     );
   }
 
-  for (const idAdminPath of ["/id/admin", "/id/admin/projects", "/id/admin/revisions"]) {
+  for (const idAdminPath of [
+    "/id/admin",
+    "/id/admin/projects",
+    "/id/admin/subscribers",
+    "/id/admin/revisions",
+  ]) {
     const idAdminRes = await fetch(`${BASE_URL}${idAdminPath}`, {
       headers: enHeaders,
       redirect: "manual",
@@ -534,6 +567,18 @@ async function runHttpChecks() {
       idAdminRes.headers.get("location") || "",
       /\/id\/admin\/login/,
       `Unauthenticated ${idAdminPath} redirect location must target /id/admin/login`
+    );
+  }
+
+  for (const adminGetPath of [
+    "/api/admin/subscribers",
+    "/api/admin/export?entity=subscribers&format=csv",
+  ]) {
+    const res = await fetch(`${BASE_URL}${adminGetPath}`);
+    assert.equal(
+      res.status,
+      401,
+      `Unauthenticated GET ${adminGetPath} must return 401 (got ${res.status})`
     );
   }
 
@@ -689,6 +734,7 @@ async function runBrowserChecks() {
     assert.match(idState.bodyText, /Perangkat Lunak End-to-End/);
     assert.match(idState.bodyText, /Saya membangun sistem web produksi/i);
     assert.match(idState.bodyText, /Lima tahun merilis aplikasi HRIS/i);
+    assert.match(idState.bodyText, /SPEC-01 \/\/ PROFIL SISTEM/i);
     assert.match(idState.bodyText, /Aplikasi employee self-service Flutter/i);
     assert.match(idState.bodyText, /Mendirikan dan memimpin studio rekayasa/i);
     console.log(
@@ -992,6 +1038,15 @@ async function runBrowserChecks() {
       "Architecture diagram must have interactive node buttons"
     );
     await cdp.clickCenter('[data-testid="architecture-diagram"] button[aria-pressed="false"]');
+
+    await cdp.navigate(`${BASE_URL}/projects/rakit-ai-platform`);
+    const rakitArch = await cdp.eval(
+      `document.querySelectorAll('[data-testid="architecture-diagram"] button').length`
+    );
+    assert.ok(
+      rakitArch >= 4,
+      `Expected interactive architecture diagram on /projects/rakit-ai-platform (got ${rakitArch} nodes)`
+    );
 
     await cdp.navigate(`${BASE_URL}/id/resume`);
     const resumeIdText = await cdp.eval(`document.body.textContent || ""`);
