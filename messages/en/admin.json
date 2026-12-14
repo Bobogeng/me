@@ -291,6 +291,9 @@
     "templateDiscovery": "Schedule Discovery Call",
     "templateScope": "Request Technical Scope",
     "templateEstimate": "Initial Phased Roadmap",
+    "templateAvailability": "Next Availability Window",
+    "templateDecline": "Polite Decline",
+    "quickPresetsLabel": "ONE-CLICK PRESETS",
     "replySubjectLabel": "Email Subject",
     "replyBodyLabel": "Reply Message",
     "replyBodyPlaceholder": "Write your direct response to the client...",
@@ -382,7 +385,14 @@
     "deleteFailed": "Failed to delete media asset.",
     "loadFailed": "Failed to load media library.",
     "deletedToast": "Asset deleted from R2.",
-    "empty": "No media assets found in storage."
+    "empty": "No media assets found in storage.",
+    "purgeOrphans": "Purge Orphans ({count})",
+    "purgeTitle": "Purge All Unreferenced Orphan Assets?",
+    "purgeDesc": "Server will re-verify PostgreSQL content tables before deleting {count} unreferenced files ({size}). Linked assets are never touched.",
+    "purgeConfirm": "Purge {count} Orphans",
+    "purgeSuccessToast": "Purged {count} orphan assets ({size} reclaimed).",
+    "purgeEmptyToast": "No unreferenced orphan assets found to purge.",
+    "purgeFailed": "Failed to purge orphan media assets."
   },
   "revisions": {
     "title": "Revisions & Trash Recovery",

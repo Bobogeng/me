@@ -4,6 +4,11 @@ import { assertSameOrigin, getCurrentAdminSession, writeAdminAuditLog } from "@/
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool, isDatabaseConfigured } from "@/lib/db/pool";
 import {
+  classifyMediaUsage,
+  selectOrphanMediaObjects,
+  type MediaReferenceRecord,
+} from "@/lib/storage/media-audit";
+import {
   deleteMediaObject,
   isR2Configured,
   listMediaObjects,
@@ -21,8 +26,11 @@ function parseSlot(raw: FormDataEntryValue | null): MediaSlot {
   return "front";
 }
 
-async function collectMediaReferences(): Promise<Array<{ label: string; haystack: string }>> {
-  if (!isDatabaseConfigured()) return [];
+async function collectMediaReferences(): Promise<{
+  verified: boolean;
+  refs: MediaReferenceRecord[];
+}> {
+  if (!isDatabaseConfigured()) return { verified: false, refs: [] };
   try {
     await ensureDbReady();
     const pool = getDbPool();
@@ -38,7 +46,7 @@ async function collectMediaReferences(): Promise<Array<{ label: string; haystack
       ),
     ]);
 
-    const refs: Array<{ label: string; haystack: string }> = [];
+    const refs: MediaReferenceRecord[] = [];
     for (const p of projRes.rows) {
       refs.push({ label: `project:${p.slug}`, haystack: p.payload_text });
     }
@@ -51,9 +59,9 @@ async function collectMediaReferences(): Promise<Array<{ label: string; haystack
     if (profileRes.rows[0]) {
       refs.push({ label: "site:profile", haystack: profileRes.rows[0].payload_text });
     }
-    return refs;
+    return { verified: true, refs };
   } catch {
-    return [];
+    return { verified: false, refs: [] };
   }
 }
 
@@ -62,20 +70,12 @@ export async function GET(): Promise<NextResponse> {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const [objects, refs] = await Promise.all([listMediaObjects(), collectMediaReferences()]);
-    const items = objects.map((obj) => {
-      const usedBy = refs
-        .filter((ref) => ref.haystack.includes(obj.url) || ref.haystack.includes(obj.key))
-        .map((ref) => ref.label);
-      return {
-        ...obj,
-        usedBy,
-        inUse: usedBy.length > 0,
-      };
-    });
+    const [objects, refLookup] = await Promise.all([listMediaObjects(), collectMediaReferences()]);
+    const items = classifyMediaUsage(objects, refLookup.refs);
 
     return NextResponse.json({
       r2Configured: isR2Configured(),
+      referencesVerified: refLookup.verified,
       items,
     });
   } catch (err) {
@@ -219,7 +219,66 @@ export async function DELETE(request: Request): Promise<NextResponse> {
   const session = await getCurrentAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const key = (new URL(request.url).searchParams.get("key") ?? "").trim();
+  const searchParams = new URL(request.url).searchParams;
+  const mode = (searchParams.get("mode") ?? "").trim().toLowerCase();
+
+  if (mode === "orphans") {
+    const [objects, refLookup] = await Promise.all([listMediaObjects(), collectMediaReferences()]);
+    if (!refLookup.verified) {
+      return NextResponse.json(
+        {
+          error:
+            "Cannot purge orphan assets while PostgreSQL content references cannot be verified.",
+        },
+        { status: 409 }
+      );
+    }
+
+    const audited = classifyMediaUsage(objects, refLookup.refs);
+    const { orphans } = selectOrphanMediaObjects(audited);
+    const deletedKeys: string[] = [];
+    const failedKeys: string[] = [];
+    let reclaimedBytes = 0;
+
+    for (const orphan of orphans) {
+      if (!orphan.key || orphan.key.includes("..") || orphan.key.startsWith("/")) {
+        failedKeys.push(orphan.key);
+        continue;
+      }
+      const ok = await deleteMediaObject(orphan.key);
+      if (ok) {
+        deletedKeys.push(orphan.key);
+        reclaimedBytes += orphan.bytes;
+      } else {
+        failedKeys.push(orphan.key);
+      }
+    }
+
+    if (deletedKeys.length > 0) {
+      await writeAdminAuditLog({
+        actorEmail: session.email,
+        action: "media.orphans_purged",
+        entityType: "media",
+        entityId: `batch:${deletedKeys.length}`,
+        metadata: {
+          deletedCount: deletedKeys.length,
+          failedCount: failedKeys.length,
+          reclaimedBytes,
+          sampleKeys: deletedKeys.slice(0, 10),
+        },
+      });
+    }
+
+    return NextResponse.json({
+      ok: true,
+      deletedCount: deletedKeys.length,
+      deletedKeys,
+      failedCount: failedKeys.length,
+      reclaimedBytes,
+    });
+  }
+
+  const key = (searchParams.get("key") ?? "").trim();
   if (!key || key.includes("..") || key.startsWith("/")) {
     return NextResponse.json({ error: "Valid media object key is required." }, { status: 400 });
   }

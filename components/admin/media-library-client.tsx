@@ -36,6 +36,8 @@ export function MediaLibraryClient(): React.JSX.Element {
   const [lightboxItem, setLightboxItem] = useState<MediaLibraryItem | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MediaLibraryItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [purgeConfirmOpen, setPurgeConfirmOpen] = useState(false);
+  const [purging, setPurging] = useState(false);
 
   const usageFilterOptions = useMemo<readonly RetroSelectOption[]>(
     () => [
@@ -103,14 +105,50 @@ export function MediaLibraryClient(): React.JSX.Element {
   const stats = useMemo(() => {
     const totalBytes = items.reduce((acc, item) => acc + item.bytes, 0);
     const inUseCount = items.filter((i) => i.inUse).length;
-    const orphanCount = items.length - inUseCount;
+    const orphanItems = items.filter((i) => !i.inUse);
+    const orphanBytes = orphanItems.reduce((acc, item) => acc + item.bytes, 0);
     return {
       totalCount: items.length,
       totalMb: Math.round((totalBytes / (1024 * 1024)) * 100) / 100,
       inUseCount,
-      orphanCount,
+      orphanCount: orphanItems.length,
+      orphanBytes,
     };
   }, [items]);
+
+  const handleConfirmPurgeOrphans = async (): Promise<void> => {
+    setPurging(true);
+    try {
+      const res = await fetch("/api/admin/media?mode=orphans", { method: "DELETE" });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        deletedCount?: number;
+        deletedKeys?: string[];
+        reclaimedBytes?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error ?? t("purgeFailed"));
+        return;
+      }
+      const deletedSet = new Set(data.deletedKeys ?? []);
+      if (deletedSet.size > 0) {
+        setItems((prev) => prev.filter((item) => !deletedSet.has(item.key)));
+        showToast(
+          "ok",
+          t("purgeSuccessToast", {
+            count: data.deletedCount ?? deletedSet.size,
+            size: formatBytes(data.reclaimedBytes ?? 0),
+          })
+        );
+      } else {
+        showToast("ok", t("purgeEmptyToast"));
+      }
+      setPurgeConfirmOpen(false);
+    } finally {
+      setPurging(false);
+    }
+  };
 
   const handleConfirmDelete = async (): Promise<void> => {
     if (!pendingDelete) return;
@@ -138,15 +176,28 @@ export function MediaLibraryClient(): React.JSX.Element {
         title={t("title")}
         subtitle={t("subtitle")}
         actions={
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => void loadLibrary()}
-            className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-10 cursor-pointer items-center gap-2 border px-3.5 font-mono text-xs uppercase transition-colors disabled:opacity-50"
-          >
-            <RefreshCw className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
-            <span>{t("refresh")}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {stats.orphanCount > 0 ? (
+              <button
+                type="button"
+                disabled={loading || purging}
+                onClick={() => setPurgeConfirmOpen(true)}
+                className="border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20 inline-flex h-10 cursor-pointer items-center gap-2 border px-3.5 font-mono text-xs uppercase transition-colors disabled:opacity-50"
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                <span>{t("purgeOrphans", { count: stats.orphanCount })}</span>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void loadLibrary()}
+              className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-10 cursor-pointer items-center gap-2 border px-3.5 font-mono text-xs uppercase transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
+              <span>{t("refresh")}</span>
+            </button>
+          </div>
         }
       />
 
@@ -437,6 +488,24 @@ export function MediaLibraryClient(): React.JSX.Element {
         confirmLabel={t("deleteConfirm")}
         busy={deleting}
         onConfirm={handleConfirmDelete}
+      />
+
+      <RetroConfirmDialog
+        open={purgeConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open) setPurgeConfirmOpen(false);
+        }}
+        title={t("purgeTitle")}
+        description={t("purgeDesc", {
+          count: stats.orphanCount,
+          size: formatBytes(stats.orphanBytes),
+        })}
+        itemLabel={`${stats.orphanCount} ${t("badgeOrphan")}`}
+        itemSublabel={formatBytes(stats.orphanBytes)}
+        requirePhrase="PURGE"
+        confirmLabel={t("purgeConfirm", { count: stats.orphanCount })}
+        busy={purging}
+        onConfirm={handleConfirmPurgeOrphans}
       />
     </div>
   );

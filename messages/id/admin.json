@@ -291,6 +291,9 @@
     "templateDiscovery": "Jadwalkan Panggilan Diskusi",
     "templateScope": "Minta Klarifikasi Ruang Lingkup",
     "templateEstimate": "Tahapan & Estimasi Awal",
+    "templateAvailability": "Slot Ketersediaan Berikutnya",
+    "templateDecline": "Penolakan Sopan",
+    "quickPresetsLabel": "PRESET 1-KLIK",
     "replySubjectLabel": "Subjek Email",
     "replyBodyLabel": "Isi Balasan",
     "replyBodyPlaceholder": "Tulis balasan langsung untuk klien...",
@@ -382,7 +385,14 @@
     "deleteFailed": "Gagal menghapus aset media.",
     "loadFailed": "Gagal memuat pustaka media.",
     "deletedToast": "Aset dihapus dari R2.",
-    "empty": "Belum ada aset media di penyimpanan."
+    "empty": "Belum ada aset media di penyimpanan.",
+    "purgeOrphans": "Bersihkan Orphan ({count})",
+    "purgeTitle": "Hapus Semua Aset Orphan Tidak Terpakai?",
+    "purgeDesc": "Server akan memverifikasi ulang tabel konten PostgreSQL sebelum menghapus {count} file tidak terpakai ({size}). Aset yang masih tertaut tidak akan disentuh.",
+    "purgeConfirm": "Hapus {count} Orphan",
+    "purgeSuccessToast": "{count} aset orphan dibersihkan ({size} dibebaskan).",
+    "purgeEmptyToast": "Tidak ada aset orphan yang perlu dibersihkan.",
+    "purgeFailed": "Gagal membersihkan aset media orphan."
   },
   "revisions": {
     "title": "Revisi & Pemulihan Sampah",

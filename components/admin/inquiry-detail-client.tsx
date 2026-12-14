@@ -16,107 +16,8 @@ import {
 } from "@/components/retro/retro-form-controls";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { useRouter } from "@/i18n/navigation";
+import { buildInquiryReplyTemplate, type ReplyTemplateId } from "@/lib/admin/inquiry-templates";
 import { cn } from "@/lib/utils";
-
-type ReplyTemplateId = "custom" | "discovery" | "scope" | "estimate";
-
-function buildReplyTemplate(
-  template: ReplyTemplateId,
-  locale: "en" | "id",
-  inquiry: AdminInquiryItem
-): { subject: string; body: string } | null {
-  if (template === "custom") return null;
-
-  if (locale === "id") {
-    switch (template) {
-      case "discovery":
-        return {
-          subject: `Re: [${inquiry.ticketId}] Jadwal Diskusi Singkat — ${inquiry.projectType}`,
-          body: [
-            `Halo ${inquiry.name},`,
-            "",
-            `Terima kasih atas brief untuk proyek ${inquiry.projectType}. Saya sudah membaca detail yang Anda kirimkan dan tertarik membahas kebutuhan arsitektur serta target jadwalnya.`,
-            "",
-            "Apakah Anda berkenan menjadwalkan panggilan diskusi singkat 20–30 menit minggu ini (UTC+7)? Silakan balas beberapa pilihan waktu yang nyaman bagi Anda.",
-          ].join("\n"),
-        };
-      case "scope":
-        return {
-          subject: `Re: [${inquiry.ticketId}] Klarifikasi Ruang Lingkup — ${inquiry.projectType}`,
-          body: [
-            `Halo ${inquiry.name},`,
-            "",
-            `Terima kasih telah menghubungi saya terkait ${inquiry.projectType}. Agar saya bisa menyusun estimasi arsitektur dan waktu pengerjaan yang akurat, boleh dibantu beberapa detail berikut:`,
-            "",
-            "1. Target tanggal rilis atau milestone prioritas pertama",
-            "2. Sistem/API existing yang perlu diintegrasikan (jika ada)",
-            "3. Perkiraan jumlah pengguna aktif dan kebutuhan hosting",
-            "",
-            "Jika sudah ada dokumen spesifikasi, Figma, atau diagram alur, silakan lampirkan langsung di balasan email ini.",
-          ].join("\n"),
-        };
-      case "estimate":
-        return {
-          subject: `Re: [${inquiry.ticketId}] Estimasi Awal & Tahapan — ${inquiry.projectType}`,
-          body: [
-            `Halo ${inquiry.name},`,
-            "",
-            `Berdasarkan brief ${inquiry.projectType} yang Anda kirimkan, berikut gambaran tahapan implementasi yang biasanya paling efektif:`,
-            "",
-            "- Fase 1 (Minggu 1): Audit kebutuhan, desain skema data & kontrak API",
-            "- Fase 2 (Minggu 2–4): Implementasi inti, integrasi layanan & pengujian otomatis",
-            "- Fase 3 (Minggu 5): UAT, hardening keamanan & deployment produksi",
-            "",
-            "Beri tahu saya jika pendekatan bertahap ini sesuai agar kita bisa membahas estimasi finalnya.",
-          ].join("\n"),
-        };
-    }
-  }
-
-  switch (template) {
-    case "discovery":
-      return {
-        subject: `Re: [${inquiry.ticketId}] Discovery Call — ${inquiry.projectType}`,
-        body: [
-          `Hi ${inquiry.name},`,
-          "",
-          `Thank you for sharing the brief for ${inquiry.projectType}. I've reviewed your notes and would love to walk through the architecture requirements and target timeline together.`,
-          "",
-          "Would you be open to a 20–30 minute discovery call this week (UTC+7)? Feel free to reply with two or three time slots that work best for you.",
-        ].join("\n"),
-      };
-    case "scope":
-      return {
-        subject: `Re: [${inquiry.ticketId}] Scope Clarification — ${inquiry.projectType}`,
-        body: [
-          `Hi ${inquiry.name},`,
-          "",
-          `Thanks for reaching out regarding ${inquiry.projectType}. To prepare an accurate technical plan and estimate, could you share a few quick details:`,
-          "",
-          "1. Target launch date or first priority milestone",
-          "2. Existing APIs, ERPs, or databases we need to integrate with",
-          "3. Expected active users and preferred hosting environment",
-          "",
-          "If you already have a spec doc, Figma link, or architecture sketch, feel free to reply directly with them.",
-        ].join("\n"),
-      };
-    case "estimate":
-      return {
-        subject: `Re: [${inquiry.ticketId}] Initial Approach & Timeline — ${inquiry.projectType}`,
-        body: [
-          `Hi ${inquiry.name},`,
-          "",
-          `Based on your ${inquiry.projectType} brief, here is how I recommend structuring delivery so you get production checkpoints early:`,
-          "",
-          "- Phase 1 (Week 1): Technical discovery, data schema & API contract design",
-          "- Phase 2 (Weeks 2–4): Core implementation, integrations & automated verification",
-          "- Phase 3 (Week 5): Staging UAT, security hardening & production rollout",
-          "",
-          "Let me know if this phased roadmap aligns with your goals and we can lock in the exact scope.",
-        ].join("\n"),
-      };
-  }
-}
 
 export function InquiryDetailClient({
   initialInquiry,
@@ -154,11 +55,13 @@ export function InquiryDetailClient({
     { value: "discovery", label: t("templateDiscovery") },
     { value: "scope", label: t("templateScope") },
     { value: "estimate", label: t("templateEstimate") },
+    { value: "availability", label: t("templateAvailability") },
+    { value: "politeDecline", label: t("templateDecline") },
   ];
 
   const applyTemplate = (nextTemplate: ReplyTemplateId, nextLocale: "en" | "id") => {
     setTemplate(nextTemplate);
-    const built = buildReplyTemplate(nextTemplate, nextLocale, inquiry);
+    const built = buildInquiryReplyTemplate(nextTemplate, nextLocale, inquiry);
     if (built) {
       setSubject(built.subject);
       setReplyBody(built.body);
@@ -439,6 +342,39 @@ export function InquiryDetailClient({
               searchable={false}
               menuTitle="REPLY // TEMPLATE"
             />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-muted-foreground mr-1 font-mono text-[10px] uppercase">
+              {t("quickPresetsLabel")}:
+            </span>
+            {(
+              [
+                ["discovery", t("templateDiscovery")],
+                ["scope", t("templateScope")],
+                ["estimate", t("templateEstimate")],
+                ["availability", t("templateAvailability")],
+                ["politeDecline", t("templateDecline")],
+              ] as const
+            ).map(([presetId, presetLabel]) => {
+              const active = template === presetId;
+              return (
+                <button
+                  key={presetId}
+                  type="button"
+                  disabled={sendingReply}
+                  onClick={() => applyTemplate(presetId, replyLocale)}
+                  className={cn(
+                    "cursor-pointer border px-2.5 py-1 font-mono text-[10.5px] uppercase transition-colors disabled:opacity-50",
+                    active
+                      ? "border-accent-orange bg-accent-orange/15 text-accent-orange"
+                      : "border-border bg-surface-deep text-text-secondary hover:border-accent-orange/60 hover:text-foreground"
+                  )}
+                >
+                  {presetLabel}
+                </button>
+              );
+            })}
           </div>
 
           <div>
