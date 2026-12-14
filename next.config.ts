@@ -25,10 +25,15 @@ const OG_CACHE_HEADERS = [
     key: "Cache-Control",
     value: "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
   },
+  {
+    key: "Cross-Origin-Resource-Policy",
+    value: "cross-origin",
+  },
 ];
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
@@ -76,6 +81,14 @@ const nextConfig: NextConfig = {
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin",
+          },
+          {
+            key: "Cross-Origin-Resource-Policy",
+            value: "same-site",
           },
         ],
       },
@@ -182,6 +195,10 @@ const nextConfig: NextConfig = {
             key: "Cache-Control",
             value: "public, max-age=2592000, stale-while-revalidate=86400",
           },
+          {
+            key: "Cross-Origin-Resource-Policy",
+            value: "cross-origin",
+          },
         ],
       },
       {
@@ -190,6 +207,10 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "public, max-age=2592000, stale-while-revalidate=86400",
+          },
+          {
+            key: "Cross-Origin-Resource-Policy",
+            value: "cross-origin",
           },
         ],
       },
@@ -236,6 +257,10 @@ const nextConfig: NextConfig = {
             value: "DENY",
           },
           {
+            key: "Cross-Origin-Resource-Policy",
+            value: "same-origin",
+          },
+          {
             key: "Cache-Control",
             value: "no-store, max-age=0",
           },
@@ -249,6 +274,10 @@ const nextConfig: NextConfig = {
             value: "DENY",
           },
           {
+            key: "Cross-Origin-Resource-Policy",
+            value: "same-origin",
+          },
+          {
             key: "Cache-Control",
             value: "no-store, max-age=0",
           },
@@ -257,6 +286,10 @@ const nextConfig: NextConfig = {
       {
         source: "/api/admin/:path*",
         headers: [
+          {
+            key: "Cross-Origin-Resource-Policy",
+            value: "same-origin",
+          },
           {
             key: "X-Frame-Options",
             value: "DENY",

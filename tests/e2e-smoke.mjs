@@ -229,6 +229,23 @@ async function runHttpChecks() {
 
   const home = await fetch(`${BASE_URL}/`, { headers: enHeaders });
   assert.equal(home.status, 200, "GET / must return 200");
+  assert.equal(
+    home.headers.get("x-powered-by"),
+    null,
+    "GET / must not expose X-Powered-By framework fingerprint"
+  );
+  assert.equal(
+    home.headers.get("cross-origin-opener-policy"),
+    "same-origin",
+    "GET / must send Cross-Origin-Opener-Policy: same-origin"
+  );
+  assert.equal(
+    home.headers.get("cross-origin-resource-policy"),
+    "same-site",
+    "GET / must send Cross-Origin-Resource-Policy: same-site"
+  );
+  assert.equal(home.headers.get("x-content-type-options"), "nosniff");
+  assert.ok(home.headers.get("content-security-policy"), "GET / must send CSP header");
   const homeHtml = await home.text();
   assert.match(homeHtml, /<html[^>]+lang="en"/i, "GET / must SSR <html lang=\"en\">");
   assert.match(homeHtml, /Bobogeng/i);
