@@ -331,6 +331,51 @@ async function runHttpChecks() {
     "Engagement API must return numeric helpfulCount"
   );
 
+  // Engineering Notes double opt-in subscription & scheduled-publish cron guards
+  const badSub = await fetch(`${BASE_URL}/api/notes/subscribe`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "not-a-valid-email", locale: "en" }),
+  });
+  assert.equal(badSub.status, 400, "POST /api/notes/subscribe with invalid email must return 400");
+
+  const badConfirm = await fetch(`${BASE_URL}/api/notes/subscribe/confirm?token=invalid-token`, {
+    redirect: "manual",
+  });
+  assert.ok(
+    badConfirm.status === 307 || badConfirm.status === 302,
+    `GET /api/notes/subscribe/confirm with bad token must redirect (got ${badConfirm.status})`
+  );
+  assert.match(
+    badConfirm.headers.get("location") || "",
+    /subscribe_error=invalid/,
+    "Bad confirmation token redirect must include subscribe_error=invalid"
+  );
+
+  const unauthCron = await fetch(`${BASE_URL}/api/cron/publish-scheduled`, { method: "POST" });
+  assert.equal(
+    unauthCron.status,
+    401,
+    `Unauthenticated POST /api/cron/publish-scheduled must return 401 (got ${unauthCron.status})`
+  );
+
+  for (const adminPostPath of [
+    "/api/admin/inquiries/reply",
+    "/api/admin/email/test",
+    "/api/admin/notes/notify",
+  ]) {
+    const res = await fetch(`${BASE_URL}${adminPostPath}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: BASE_URL },
+      body: JSON.stringify({}),
+    });
+    assert.equal(
+      res.status,
+      401,
+      `Unauthenticated POST ${adminPostPath} must return 401 (got ${res.status})`
+    );
+  }
+
   const sitemapRes = await fetch(`${BASE_URL}/sitemap.xml`);
   assert.equal(sitemapRes.status, 200, "GET /sitemap.xml must return 200");
   const sitemapXml = await sitemapRes.text();
@@ -846,14 +891,27 @@ async function runBrowserChecks() {
       "    ✓ Engineering Notes sticky TOC, handles, tech/copy/RSS icons, bilingual routing & clean /notes -> /#contact verified."
     );
 
-    // 4b. Project Detail Bilingual + Hero Lightbox Zoom + Interactive Architecture Diagram + Resume Bilingual
+    // 4b. Project Detail Bilingual + Hero Lightbox Zoom + Keyboard ArrowRight Nav + Architecture Diagram + Resume Bilingual
     await cdp.navigate(`${BASE_URL}/projects/sihris-platform`);
     await cdp.waitForSelector('[data-testid="project-media-inspect"]', 6000);
     await sleep(600);
     await cdp.clickCenter('[data-testid="project-media-inspect"]');
     await cdp.waitForSelector('[role="dialog"]', 8000);
     await cdp.pressKey("Escape");
-    await sleep(250);
+    await sleep(300);
+
+    const hasKeyboardHint = await cdp.eval(
+      `Boolean(document.querySelector('[data-testid="project-keyboard-hint"]'))`
+    );
+    assert.equal(hasKeyboardHint, true, "Project detail must expose keyboard navigation hint");
+    await cdp.pressKey("ArrowRight", "ArrowRight");
+    await cdp.waitForCondition(
+      `window.location.pathname.startsWith("/projects/") && window.location.pathname !== "/projects/sihris-platform"`,
+      6000
+    );
+    console.log(
+      `    ✓ Project detail ArrowRight keyboard nav moved cleanly to ${await cdp.eval("window.location.pathname")}.`
+    );
 
     await cdp.navigate(`${BASE_URL}/projects/mflash-odoo-19-erp`);
     await cdp.clickCenter('button[aria-label="Ganti bahasa ke Indonesia"]');
@@ -894,13 +952,38 @@ async function runBrowserChecks() {
       "    ✓ Bilingual /id/projects/[slug], interactive architecture diagram & /id/resume verified."
     );
 
-    // 4c. /uses, /status, /id/admin/login + URL-param preservation across locale switch
+    // 4c. Searchable /uses, Bilingual /status & /id/status, /id/admin/login + URL-param preservation across locale switch
     await cdp.navigate(`${BASE_URL}/uses`);
     const usesText = await cdp.eval(`document.body.textContent || ""`);
     assert.match(usesText, /Workstation & Tooling/);
+    assert.match(usesText, /Resend API \+ Cloudflare Email Routing/);
+    await cdp.waitForSelector('[data-testid="uses-search-input"]', 5000);
+    await cdp.clickCenter('[data-testid="uses-search-input"]');
+    await cdp.send("Input.insertText", { text: "Resend" });
+    await sleep(250);
+    const usesFilteredCount = await cdp.eval(
+      `document.querySelector('[data-testid="uses-count"]')?.textContent || ""`
+    );
+    assert.match(
+      usesFilteredCount,
+      /Showing 1 of/i,
+      `Expected /uses search for "Resend" to match 1 tool (got "${usesFilteredCount}")`
+    );
+
     await cdp.navigate(`${BASE_URL}/status`);
     const statusText = await cdp.eval(`document.body.textContent || ""`);
     assert.match(statusText, /Live System Status/);
+
+    await cdp.navigate(`${BASE_URL}/id/status`);
+    const statusIdText = await cdp.eval(`document.body.textContent || ""`);
+    assert.match(statusIdText, /Status Sistem Live/);
+    assert.match(statusIdText, /Latensi Ping/);
+    assert.match(statusIdText, /Uptime Kontainer/);
+    assert.match(statusIdText, /Balasan Email Otomatis/);
+    assert.ok(
+      !statusIdText.includes("Ping Latency") && !statusIdText.includes("Container Uptime"),
+      "/id/status must not leak untranslated English telemetry labels"
+    );
     await cdp.navigate(`${BASE_URL}/id/admin/login`);
     const adminIdLoginText = await cdp.eval(`document.body.textContent || ""`);
     assert.match(adminIdLoginText, /Akses Konsol Admin/);
@@ -931,9 +1014,11 @@ async function runBrowserChecks() {
     const notesUrlState = await cdp.eval(`({
       text: document.body.textContent || "",
       articles: document.querySelectorAll("article").length,
+      hasSubscribeBox: Boolean(document.querySelector('[data-testid="note-subscribe-box"]')),
       nativeSelects: document.querySelectorAll("select").length
     })`);
     assert.equal(notesUrlState.nativeSelects, 0, "/notes must have zero native <select>");
+    assert.equal(notesUrlState.hasSubscribeBox, true, "/notes must render double opt-in subscription box");
     assert.equal(notesUrlState.articles, 1, "/notes?topic=ERP must filter to 1 ERP note");
     assert.match(notesUrlState.text, /Odoo 19/);
 
