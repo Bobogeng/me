@@ -63,7 +63,7 @@ function formatBytes(bytes: number | null): string {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
-function StatusBadge({ status }: { status: string }): React.JSX.Element {
+function StatusBadge({ status, label }: { status: string; label: string }): React.JSX.Element {
   const isOk = status === "operational";
   const isWarn =
     status === "fallback" ||
@@ -88,7 +88,7 @@ function StatusBadge({ status }: { status: string }): React.JSX.Element {
           isOk ? "bg-status-positive" : isWarn ? "bg-accent-orange" : "bg-destructive"
         )}
       />
-      <span>{status}</span>
+      <span>{label}</span>
     </span>
   );
 }
@@ -109,6 +109,28 @@ export default async function StatusPage({
     getTranslations({ locale, namespace: "portfolio.status" }),
   ]);
   const checkedDisplay = new Date(report.checkedAt).toISOString().replace("T", " ").slice(0, 19);
+
+  const statusLabel = (raw: string): string => {
+    switch (raw) {
+      case "operational":
+        return t("badgeOperational");
+      case "standby":
+        return t("badgeStandby");
+      case "fallback":
+        return t("badgeFallback");
+      case "unverified":
+        return t("badgeUnverified");
+      case "unconfigured":
+        return t("badgeUnconfigured");
+      default:
+        return t("badgeDegraded");
+    }
+  };
+
+  const emailProviderLabel =
+    report.services.emailAutoReply.provider === "Standby (Optional)"
+      ? t("valStandbyOptional")
+      : report.services.emailAutoReply.provider;
 
   return (
     <main id="main-content" className="bg-background text-foreground flex flex-1 flex-col">
@@ -131,9 +153,8 @@ export default async function StatusPage({
           </Link>
           <div className="flex items-center gap-3">
             <span className="text-muted-foreground text-[11px] uppercase tabular-nums">
-              SYS-STATUS {"// LIVE TELEMETRY"}
+              {t("telemetryTag")}
             </span>
-            {}
             <a
               href="/api/status"
               target="_blank"
@@ -148,8 +169,13 @@ export default async function StatusPage({
 
         <header className="px-6 py-12 sm:px-10 sm:py-14">
           <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase">
-            <StatusBadge status={report.ok ? "operational" : "degraded"} />
-            <span className="text-muted-foreground tabular-nums">CHECKED {checkedDisplay} UTC</span>
+            <StatusBadge
+              status={report.ok ? "operational" : "degraded"}
+              label={report.ok ? t("allOperational") : t("degraded")}
+            />
+            <span className="text-muted-foreground tabular-nums">
+              {t("checkedPrefix")} {checkedDisplay} UTC
+            </span>
           </div>
 
           <h1 className="font-display text-foreground mt-4 text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
@@ -174,19 +200,24 @@ export default async function StatusPage({
               headerLeft={
                 <>
                   <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                  <span>SVC-01 {"// POSTGRESQL 16"}</span>
+                  <span>{t("svcDbTitle")}</span>
                 </>
               }
-              headerRight={<StatusBadge status={report.services.database.status} />}
+              headerRight={
+                <StatusBadge
+                  status={report.services.database.status}
+                  label={statusLabel(report.services.database.status)}
+                />
+              }
               showVents={false}
             >
               <dl className="divide-border divide-y p-5 font-mono text-xs">
                 <div className="flex items-center justify-between py-2 first:pt-0">
-                  <dt className="text-muted-foreground uppercase">Engine</dt>
+                  <dt className="text-muted-foreground uppercase">{t("rowEngine")}</dt>
                   <dd className="text-foreground">{report.services.database.engine}</dd>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <dt className="text-muted-foreground uppercase">Ping Latency</dt>
+                  <dt className="text-muted-foreground uppercase">{t("rowPingLatency")}</dt>
                   <dd className="text-accent-orange tabular-nums">
                     {report.services.database.latencyMs !== null ? (
                       <RetroRollingNumber
@@ -197,13 +228,13 @@ export default async function StatusPage({
                         triggerOnView={false}
                       />
                     ) : (
-                      "Static Seed Mode"
+                      t("valStaticSeed")
                     )}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between py-2 last:pb-0">
-                  <dt className="text-muted-foreground uppercase">Network Isolation</dt>
-                  <dd className="text-foreground">Private Bridge (Port 5432 Closed)</dd>
+                  <dt className="text-muted-foreground uppercase">{t("rowNetworkIsolation")}</dt>
+                  <dd className="text-foreground">{t("valPrivateBridge")}</dd>
                 </div>
               </dl>
             </RetroPanel>
@@ -213,24 +244,29 @@ export default async function StatusPage({
               headerLeft={
                 <>
                   <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
-                  <span>SVC-02 {"// CLOUDFLARE R2 MEDIA"}</span>
+                  <span>{t("svcMediaTitle")}</span>
                 </>
               }
-              headerRight={<StatusBadge status={report.services.r2Media.status} />}
+              headerRight={
+                <StatusBadge
+                  status={report.services.r2Media.status}
+                  label={statusLabel(report.services.r2Media.status)}
+                />
+              }
               showVents={false}
             >
               <dl className="divide-border divide-y p-5 font-mono text-xs">
                 <div className="flex items-center justify-between py-2 first:pt-0">
-                  <dt className="text-muted-foreground uppercase">Edge Host</dt>
+                  <dt className="text-muted-foreground uppercase">{t("rowEdgeHost")}</dt>
                   <dd className="text-foreground">{report.services.r2Media.publicHost}</dd>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <dt className="text-muted-foreground uppercase">Pipeline</dt>
-                  <dd className="text-foreground">Sharp Auto-WebP + OG JPG</dd>
+                  <dt className="text-muted-foreground uppercase">{t("rowPipeline")}</dt>
+                  <dd className="text-foreground">{t("valPipeline")}</dd>
                 </div>
                 <div className="flex items-center justify-between py-2 last:pb-0">
-                  <dt className="text-muted-foreground uppercase">Edge Security</dt>
-                  <dd className="text-foreground">Cloudflare SSL + Bot Fight Mode</dd>
+                  <dt className="text-muted-foreground uppercase">{t("rowEdgeSecurity")}</dt>
+                  <dd className="text-foreground">{t("valEdgeSecurity")}</dd>
                 </div>
               </dl>
             </RetroPanel>
@@ -240,27 +276,36 @@ export default async function StatusPage({
               headerLeft={
                 <>
                   <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                  <span>SVC-03 {"// OFF-SITE R2 BACKUPS"}</span>
+                  <span>{t("svcBackupTitle")}</span>
                 </>
               }
-              headerRight={<StatusBadge status={report.services.offSiteBackup.status} />}
+              headerRight={
+                <StatusBadge
+                  status={report.services.offSiteBackup.status}
+                  label={statusLabel(report.services.offSiteBackup.status)}
+                />
+              }
               showVents={false}
             >
               <dl className="divide-border divide-y p-5 font-mono text-xs">
                 <div className="flex items-center justify-between gap-4 py-2 first:pt-0">
-                  <dt className="text-muted-foreground shrink-0 uppercase">Latest Snapshot</dt>
+                  <dt className="text-muted-foreground shrink-0 uppercase">
+                    {t("rowLatestSnapshot")}
+                  </dt>
                   <dd className="text-foreground truncate tabular-nums">
-                    {report.services.offSiteBackup.latestSnapshot ?? "Scheduled via VPS"}
+                    {report.services.offSiteBackup.latestSnapshot ?? t("valScheduledVps")}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <dt className="text-muted-foreground uppercase">Snapshot Size</dt>
+                  <dt className="text-muted-foreground uppercase">{t("rowSnapshotSize")}</dt>
                   <dd className="text-foreground tabular-nums">
                     {formatBytes(report.services.offSiteBackup.latestSnapshotBytes)}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-2 last:pb-0">
-                  <dt className="text-muted-foreground shrink-0 uppercase">Last Restore Drill</dt>
+                  <dt className="text-muted-foreground shrink-0 uppercase">
+                    {t("rowLastRestoreDrill")}
+                  </dt>
                   <dd
                     className={cn(
                       "truncate tabular-nums",
@@ -270,8 +315,8 @@ export default async function StatusPage({
                     )}
                   >
                     {report.services.offSiteBackup.restoreDrill
-                      ? `${report.services.offSiteBackup.restoreDrill.ok ? "VERIFIED" : "FAILED"} · ${report.services.offSiteBackup.restoreDrill.checkedAt.slice(0, 10)}`
-                      : "Weekly Sunday 04:00 UTC+7"}
+                      ? `${report.services.offSiteBackup.restoreDrill.ok ? t("valVerified") : t("valFailed")} · ${report.services.offSiteBackup.restoreDrill.checkedAt.slice(0, 10)}`
+                      : t("valWeeklyDrill")}
                   </dd>
                 </div>
               </dl>
@@ -282,32 +327,37 @@ export default async function StatusPage({
               headerLeft={
                 <>
                   <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                  <span>SVC-04 {"// RUNTIME & OPS ALERTS"}</span>
+                  <span>{t("svcRuntimeTitle")}</span>
                 </>
               }
-              headerRight={<StatusBadge status={report.services.alerting.status} />}
+              headerRight={
+                <StatusBadge
+                  status={report.services.alerting.status}
+                  label={statusLabel(report.services.alerting.status)}
+                />
+              }
               showVents={false}
             >
               <dl className="divide-border divide-y p-5 font-mono text-xs">
                 <div className="flex items-center justify-between py-2 first:pt-0">
-                  <dt className="text-muted-foreground uppercase">Runtime</dt>
+                  <dt className="text-muted-foreground uppercase">{t("rowRuntime")}</dt>
                   <dd className="text-foreground tabular-nums">
                     Next.js 16 Standalone · Node {report.runtime.nodeVersion}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <dt className="text-muted-foreground uppercase">Container Uptime</dt>
+                  <dt className="text-muted-foreground uppercase">{t("rowContainerUptime")}</dt>
                   <dd className="text-accent-orange tabular-nums">
                     {formatUptime(report.runtime.uptimeSeconds)}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <dt className="text-muted-foreground uppercase">Alert Channel</dt>
+                  <dt className="text-muted-foreground uppercase">{t("rowAlertChannel")}</dt>
                   <dd className="text-foreground">{report.services.alerting.channel}</dd>
                 </div>
                 <div className="flex items-center justify-between py-2 last:pb-0">
-                  <dt className="text-muted-foreground uppercase">Inquiry Auto-Reply</dt>
-                  <dd className="text-foreground">{report.services.emailAutoReply.provider}</dd>
+                  <dt className="text-muted-foreground uppercase">{t("rowInquiryAutoReply")}</dt>
+                  <dd className="text-foreground">{emailProviderLabel}</dd>
                 </div>
               </dl>
             </RetroPanel>
@@ -317,22 +367,22 @@ export default async function StatusPage({
             {[
               {
                 code: "CAT-01",
-                label: locale === "id" ? "Proyek Publik" : "Public Projects",
+                label: t("catProjects"),
                 val: report.catalog.projects,
               },
               {
                 code: "CAT-02",
-                label: locale === "id" ? "Dokumen NDA" : "NDA Dossiers",
+                label: t("catNda"),
                 val: report.catalog.ndaSystems,
               },
               {
                 code: "CAT-03",
-                label: locale === "id" ? "Peran Karier" : "Career Roles",
+                label: t("catCareers"),
                 val: report.catalog.careers,
               },
               {
                 code: "CAT-04",
-                label: locale === "id" ? "Catatan Teknis" : "Engineering Notes",
+                label: t("catNotes"),
                 val: report.catalog.notes,
               },
             ].map((item, idx) => (

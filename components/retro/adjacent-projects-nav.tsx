@@ -143,48 +143,102 @@ export function AdjacentProjectsNav({
     return () => window.clearTimeout(guard);
   }, [activeClickedSlug]);
 
+  /* Keyboard shortcuts: ArrowLeft / k (previous) and ArrowRight / j (next) */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable ||
+          target.closest('[role="dialog"]') ||
+          target.closest('[role="tablist"]')
+        ) {
+          return;
+        }
+      }
+      if (document.querySelector('[role="dialog"]')) {
+        return;
+      }
+
+      if (event.key === "ArrowLeft" || event.key === "k") {
+        event.preventDefault();
+        setClickedState({ fromPath: pathname, slug: previous.slug });
+        router.push(`/projects/${previous.slug}`);
+      } else if (event.key === "ArrowRight" || event.key === "j") {
+        event.preventDefault();
+        setClickedState({ fromPath: pathname, slug: next.slug });
+        router.push(`/projects/${next.slug}`);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [next.slug, pathname, previous.slug, router]);
+
   const cards = [
     { key: "prev", label: t("projectDetail.prevModule"), item: previous, driftX: -10, delay: 220 },
     { key: "next", label: t("projectDetail.nextModule"), item: next, driftX: 10, delay: 320 },
   ] as const;
 
   return (
-    <nav aria-label="Adjacent projects" className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      {cards.map(({ key, label, item, driftX, delay }) => {
-        const isOptimistic = activeClickedSlug === item.slug;
-        const otherPending = activeClickedSlug !== null && activeClickedSlug !== item.slug;
-        return (
-          <ScrollReveal key={key} variant="chassis-drop" delay={delay} driftX={driftX}>
-            <Link
-              href={`/projects/${item.slug}`}
-              prefetch={true}
-              onClick={(event) => {
-                if (
-                  event.defaultPrevented ||
-                  event.button !== 0 ||
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey
-                ) {
-                  return;
-                }
-                setClickedState({ fromPath: pathname, slug: item.slug });
-              }}
-              onMouseEnter={() => router.prefetch(`/projects/${item.slug}`)}
-              onFocus={() => router.prefetch(`/projects/${item.slug}`)}
-              className="focus-visible:ring-accent-orange block h-full outline-none focus-visible:ring-2"
-            >
-              <AdjacentCardInner
-                label={label}
-                item={item}
-                optimisticPending={isOptimistic}
-                otherPending={otherPending}
-              />
-            </Link>
-          </ScrollReveal>
-        );
-      })}
-    </nav>
+    <div className="space-y-4">
+      <nav aria-label="Adjacent projects" className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        {cards.map(({ key, label, item, driftX, delay }) => {
+          const isOptimistic = activeClickedSlug === item.slug;
+          const otherPending = activeClickedSlug !== null && activeClickedSlug !== item.slug;
+          return (
+            <ScrollReveal key={key} variant="chassis-drop" delay={delay} driftX={driftX}>
+              <Link
+                href={`/projects/${item.slug}`}
+                prefetch={true}
+                onClick={(event) => {
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
+                  setClickedState({ fromPath: pathname, slug: item.slug });
+                }}
+                onMouseEnter={() => router.prefetch(`/projects/${item.slug}`)}
+                onFocus={() => router.prefetch(`/projects/${item.slug}`)}
+                className="focus-visible:ring-accent-orange block h-full outline-none focus-visible:ring-2"
+              >
+                <AdjacentCardInner
+                  label={label}
+                  item={item}
+                  optimisticPending={isOptimistic}
+                  otherPending={otherPending}
+                />
+              </Link>
+            </ScrollReveal>
+          );
+        })}
+      </nav>
+      <p
+        data-testid="project-keyboard-hint"
+        className="text-muted-foreground hidden text-right font-mono text-[11px] uppercase md:block"
+      >
+        {t("projectDetail.keyboardHint")}
+      </p>
+    </div>
   );
 }

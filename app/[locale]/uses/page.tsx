@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { RetroPanel } from "@/components/retro/retro-panel";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { FooterSection } from "@/components/sections/footer-section";
+import { UsesCatalogClient, type UsesCatalogCategory } from "@/components/uses/uses-catalog-client";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { getSiteProfile } from "@/lib/content/repository";
-import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { buildLocaleAlternates, localizePath, SITE_NAME } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -51,21 +50,11 @@ export async function generateMetadata({
   };
 }
 
-interface UsesCategory {
-  code: string;
-  titleEn: string;
-  titleId: string;
-  items: Array<{
-    name: string;
-    role: string;
-    noteEn: string;
-    noteId: string;
-  }>;
-}
-
-const USES_SECTIONS: UsesCategory[] = [
+const USES_SECTIONS: UsesCatalogCategory[] = [
   {
+    id: "bay-01",
     code: "BAY-01 // CORE WORKSTATION & EDITOR",
+    shortLabel: "BAY-01 · WORKSTATION",
     titleEn: "Editor, Shell & Daily Workflow",
     titleId: "Editor, Shell & Alur Kerja Harian",
     items: [
@@ -78,12 +67,12 @@ const USES_SECTIONS: UsesCategory[] = [
           "TypeScript mode ketat, ESLint 9 flat config, Prettier Tailwind, serta Husky + Commitlint di setiap repositori.",
       },
       {
-        name: "PowerShell 7 + Windows Terminal + Bash (Linux VPS)",
+        name: "PowerShell 7 + Zsh (Kali / Oh My Posh) + Windows Terminal",
         role: "Shell & Automation",
         noteEn:
-          "Cross-platform scripting across local Windows dev machines and Ubuntu 24.04 production Docker servers over Tailscale SSH.",
+          "UTF-8 tuned cross-platform shells bridging local Windows dev workstations and Ubuntu 24.04 production Docker servers over Tailscale SSH.",
         noteId:
-          "Skrip lintas platform antara workstation Windows lokal dan server Docker Ubuntu 24.04 lewat Tailscale SSH.",
+          "Shell lintas platform berstandar UTF-8 yang menghubungkan workstation Windows lokal dan server Docker Ubuntu 24.04 lewat Tailscale SSH.",
       },
       {
         name: "Claude Switcher (Self-Built Tauri 2 + Rust)",
@@ -97,14 +86,16 @@ const USES_SECTIONS: UsesCategory[] = [
         name: "GitHub Actions + GitLab CI",
         role: "CI/CD Pipelines",
         noteEn:
-          "Automated lint, unit/security tests, TypeScript checks, headless Chrome E2E smoke tests, and signed Flutter APK builds.",
+          "Automated lint, unit/security tests, TypeScript checks, headless Chrome CWV/A11y/E2E quality gates, and signed Flutter APK builds.",
         noteId:
-          "Otomatisasi lint, unit/security test, cek TypeScript, E2E headless Chrome, dan build APK Flutter bertanda tangan.",
+          "Otomatisasi lint, unit/security test, cek TypeScript, gerbang kualitas CWV/A11y/E2E headless Chrome, dan build APK Flutter bertanda tangan.",
       },
     ],
   },
   {
+    id: "bay-02",
     code: "BAY-02 // PRODUCTION APPLICATION STACK",
+    shortLabel: "BAY-02 · APP STACK",
     titleEn: "Web, Mobile, ERP & Desktop Frameworks",
     titleId: "Framework Web, Mobile, ERP & Desktop",
     items: [
@@ -143,7 +134,9 @@ const USES_SECTIONS: UsesCategory[] = [
     ],
   },
   {
+    id: "bay-03",
     code: "BAY-03 // GAME DEV & VISUAL CRAFT",
+    shortLabel: "BAY-03 · GAME & CRAFT",
     titleEn: "Unity 6 URP, Shaders & Design Systems",
     titleId: "Unity 6 URP, Shader & Sistem Desain",
     items: [
@@ -174,7 +167,9 @@ const USES_SECTIONS: UsesCategory[] = [
     ],
   },
   {
+    id: "bay-04",
     code: "BAY-04 // SELF-HOSTED INFRASTRUCTURE & OPS",
+    shortLabel: "BAY-04 · INFRA & OPS",
     titleEn: "VPS, Containers, Storage & Observability",
     titleId: "VPS, Container, Penyimpanan & Observabilitas",
     items: [
@@ -195,12 +190,20 @@ const USES_SECTIONS: UsesCategory[] = [
           "Caching global, SSL, CDN media R2 (media.bobogeng.com), dan bucket backup PostgreSQL off-site privat retensi 30 hari.",
       },
       {
+        name: "Resend API + Cloudflare Email Routing",
+        role: "Transactional Email",
+        noteEn:
+          "Custom domain email (irsalfathifarhat@bobogeng.com) for bilingual inquiry auto-replies, direct admin console replies, and double opt-in notes dispatch.",
+        noteId:
+          "Email domain kustom (irsalfathifarhat@bobogeng.com) untuk balasan otomatis brief bilingual, balasan langsung konsol admin, dan langganan catatan teknis.",
+      },
+      {
         name: "Tailscale Private Mesh + Telegram Ops Bot + Sentry",
         role: "Security & Alerting",
         noteEn:
-          "SSH locked to private Tailscale IP, instant Telegram alerts for client briefs and backup failures, plus deferred Sentry error tracing.",
+          "SSH locked to private Tailscale IP, instant Telegram alerts for client briefs, scheduled publishes, and backup checks, plus deferred Sentry tracing.",
         noteId:
-          "SSH terkunci di IP privat Tailscale, notifikasi Telegram instan untuk brief klien dan kegagalan backup, plus Sentry error tracing.",
+          "SSH terkunci di IP privat Tailscale, notifikasi Telegram instan untuk brief klien, jadwal terbit, dan backup, plus Sentry tracing.",
       },
     ],
   },
@@ -264,51 +267,7 @@ export default async function UsesPage({
         borderBottom
         innerClassName="px-6 py-12 sm:px-10 sm:py-16"
       >
-        <div className="space-y-8">
-          {USES_SECTIONS.map((section) => (
-            <RetroPanel
-              key={section.code}
-              chamfer="md"
-              footerRule
-              headerLeft={
-                <>
-                  <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                  <span className="text-foreground">{section.code}</span>
-                </>
-              }
-              headerRight={
-                <span className="text-muted-foreground tabular-nums">
-                  [{String(section.items.length).padStart(2, "0")} ITEMS]
-                </span>
-              }
-            >
-              <div className="border-border border-b px-5 py-4 sm:px-6">
-                <h2 className="font-display text-foreground text-xl font-semibold sm:text-2xl">
-                  {pickLocaleText(locale, section.titleEn, section.titleId)}
-                </h2>
-              </div>
-
-              <dl className="divide-border divide-y">
-                {section.items.map((item, idx) => (
-                  <div
-                    key={item.name}
-                    className="grid grid-cols-1 gap-2 px-5 py-4 sm:grid-cols-[16rem_1fr] sm:gap-6 sm:px-6 sm:py-5"
-                  >
-                    <dt className="min-w-0">
-                      <span className="text-accent-orange font-mono text-[10.5px] tabular-nums">
-                        {String(idx + 1).padStart(2, "0")} · {item.role.toUpperCase()}
-                      </span>
-                      <p className="text-foreground mt-1 text-sm font-semibold">{item.name}</p>
-                    </dt>
-                    <dd className="text-text-secondary text-sm leading-6">
-                      {pickLocaleText(locale, item.noteEn, item.noteId)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </RetroPanel>
-          ))}
-        </div>
+        <UsesCatalogClient sections={USES_SECTIONS} />
       </SectionFrame>
 
       <FooterSection profile={profile} />
