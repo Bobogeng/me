@@ -252,27 +252,16 @@ async function runHttpChecks() {
   const projNonFlagshipId = await fetch(`${BASE_URL}/id/projects/kompetisiku-platform`, {
     headers: enHeaders,
   });
-  assert.equal(projNonFlagshipId.status, 200, "GET /id/projects/kompetisiku-platform must return 200");
+  assert.equal(
+    projNonFlagshipId.status,
+    200,
+    "GET /id/projects/kompetisiku-platform must return 200"
+  );
   assert.match(
     await projNonFlagshipId.text(),
     /Fullstack Engineer &amp; Desainer UI\/UX|Fullstack Engineer & Desainer UI\/UX/i,
     "Non-flagship Indonesian project must SSR localized roleId"
   );
-
-  const llms = await fetch(`${BASE_URL}/llms.txt`);
-  assert.equal(llms.status, 200, "GET /llms.txt must return 200");
-  assert.match(llms.headers.get("content-type") || "", /text\/plain/i);
-  const llmsTxt = await llms.text();
-  assert.match(llmsTxt, /\/llms-full\.txt/);
-  assert.match(llmsTxt, /\/id\/rss\.xml/);
-  assert.match(llmsTxt, /Interactive Architecture Blueprints \(8 Systems\)/);
-
-  const llmsFull = await fetch(`${BASE_URL}/llms-full.txt`);
-  assert.equal(llmsFull.status, 200, "GET /llms-full.txt must return 200");
-  assert.match(llmsFull.headers.get("content-type") || "", /text\/plain/i);
-  const llmsFullTxt = await llmsFull.text();
-  assert.match(llmsFullTxt, /Detailed Architecture Blueprint Specifications/);
-  assert.match(llmsFullTxt, /Full Engineering Notes Archive/);
 
   // Verify proxy.ts Accept-Language negotiation for new Indonesian visitors on /
   const negotiated = await fetch(`${BASE_URL}/`, {
@@ -479,10 +468,21 @@ async function runHttpChecks() {
 
   const llms = await fetch(`${BASE_URL}/llms.txt`);
   assert.equal(llms.status, 200, "GET /llms.txt must return 200");
+  assert.match(llms.headers.get("content-type") || "", /text\/plain/i);
   const llmsText = await llms.text();
   assert.match(llmsText, /\/rss\.xml/);
+  assert.match(llmsText, /\/id\/rss\.xml/);
+  assert.match(llmsText, /\/llms-full\.txt/);
   assert.match(llmsText, /\/uses/);
   assert.match(llmsText, /\/status/);
+  assert.match(llmsText, /Interactive Architecture Blueprints \(8 Systems\)/);
+
+  const llmsFull = await fetch(`${BASE_URL}/llms-full.txt`);
+  assert.equal(llmsFull.status, 200, "GET /llms-full.txt must return 200");
+  assert.match(llmsFull.headers.get("content-type") || "", /text\/plain/i);
+  const llmsFullText = await llmsFull.text();
+  assert.match(llmsFullText, /Detailed Architecture Blueprint Specifications/);
+  assert.match(llmsFullText, /Full Engineering Notes Archive/);
 
   // PWA Manifest, Service Worker & Offline Fallback checks
   const manifestRes = await fetch(`${BASE_URL}/manifest.webmanifest`);

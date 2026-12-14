@@ -26,6 +26,23 @@ function formatDuration(months: number, isCurrent: boolean): string {
   return isCurrent ? `${months}m+` : `${months}m`;
 }
 
+function renderHighlightText(text: string): React.ReactNode {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="border-border bg-surface-raised text-foreground rounded-[2px] border px-1 py-0.5 font-mono text-[12px]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
 function CareerDetailBody({
   entry,
   index,
@@ -115,7 +132,7 @@ function CareerDetailBody({
               >
                 &gt;
               </span>
-              <span>{item}</span>
+              <span>{renderHighlightText(item)}</span>
             </li>
           ))}
         </ul>
