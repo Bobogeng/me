@@ -61,6 +61,14 @@ function withProjectBilingualDefaults(project: PortfolioProject): PortfolioProje
     roleId: project.roleId || idCopy?.roleId,
     scopeId: project.scopeId || idCopy?.scopeId,
     architectureNoteId: project.architectureNoteId || idCopy?.architectureNoteId,
+    overviewId:
+      project.overviewId && project.overviewId.length > 0 ? project.overviewId : idCopy?.overviewId,
+    highlightsId:
+      project.highlightsId && project.highlightsId.length > 0
+        ? project.highlightsId
+        : idCopy?.highlightsId,
+    outcomesId:
+      project.outcomesId && project.outcomesId.length > 0 ? project.outcomesId : idCopy?.outcomesId,
   };
 }
 
@@ -197,7 +205,7 @@ const getCachedSiteProfile = unstable_cache(querySiteProfile, ["portfolio-site-p
 
 const getCachedPublishedProjects = unstable_cache(
   queryPublishedProjects,
-  ["portfolio-published-projects-v4"],
+  ["portfolio-published-projects-v5"],
   {
     tags: [CONTENT_CACHE_TAGS.projects],
     revalidate: CACHE_REVALIDATE_SECONDS,

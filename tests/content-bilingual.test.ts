@@ -56,6 +56,25 @@ test("bilingual seed covers every public project, NDA dossier, and career entry"
     );
   }
 
+  for (const flagship of PROJECTS_SEED.slice(0, 9)) {
+    const entry = PROJECT_ID_COPY[flagship.slug];
+    assert.equal(
+      entry.overviewId?.length,
+      flagship.overview?.length,
+      `Overview paragraph count mismatch for flagship "${flagship.slug}"`
+    );
+    assert.equal(
+      entry.highlightsId?.length,
+      flagship.highlights?.length,
+      `Highlights count mismatch for flagship "${flagship.slug}"`
+    );
+    assert.equal(
+      entry.outcomesId?.length,
+      flagship.outcomes?.length,
+      `Outcomes count mismatch for flagship "${flagship.slug}"`
+    );
+  }
+
   for (const nda of CONFIDENTIAL_PROJECTS_SEED) {
     const entry = NDA_ID_COPY[nda.id];
     assert.ok(entry, `Missing Indonesian translation for NDA id "${nda.id}"`);

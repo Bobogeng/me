@@ -137,8 +137,10 @@ export interface PortfolioProject {
   scopeId?: string;
   /** Key shipped features & engineering deliverables */
   highlights?: readonly ProjectHighlight[];
+  highlightsId?: readonly ProjectHighlight[];
   /** Factual delivery outcomes & operational impact */
   outcomes?: readonly string[];
+  outcomesId?: readonly string[];
   /** Layered technical architecture breakdown */
   architectureStack?: readonly ProjectArchitectureLayer[];
   architectureNote: string;
@@ -202,7 +204,9 @@ export type HomepageProject = Omit<
   | "scope"
   | "scopeId"
   | "highlights"
+  | "highlightsId"
   | "outcomes"
+  | "outcomesId"
   | "architectureStack"
 >;
 

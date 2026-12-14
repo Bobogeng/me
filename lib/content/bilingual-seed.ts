@@ -67,6 +67,9 @@ export interface ProjectIdCopy {
   roleId?: string;
   scopeId?: string;
   architectureNoteId?: string;
+  overviewId?: readonly string[];
+  highlightsId?: readonly { title: string; detail: string }[];
+  outcomesId?: readonly string[];
 }
 
 export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
@@ -76,6 +79,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Solo Mobile Engineer & Fullstack Contributor",
     scopeId: "Flutter ESS · Clean Architecture + BLoC · Modul Web HRIS",
     architectureNoteId: "Flutter Clean Architecture + BLoC · REST API Laravel",
+    overviewId: [
+      "SiHRIS menopang operasional HR harian bagi PT. Amanah Karya Indonesia beserta organisasi klien, menyatukan absensi langsung dengan validasi GPS dan wajah, pengajuan cuti, klaim reimbursement, serta notifikasi operasional dalam satu pengalaman self-service.",
+      "Di sisi mobile, saya merancang dan merilis aplikasi Flutter secara solo memakai Clean Architecture modular dan state management BLoC agar logika domain, repositori API, dan lapisan antarmuka mudah diuji maupun dikembangkan. Di sisi web, saya membangun modul pendukung Laravel, React, dan Next.js untuk penggajian, RBAC, persetujuan bertingkat, serta landing page SiHRIS berbasis API.",
+    ],
+    highlightsId: [
+      {
+        title: "Aplikasi Flutter Clean Architecture (Solo Build)",
+        detail:
+          "Klien ESS Flutter modular dengan BLoC mencakup absensi GPS/kamera real-time, manajemen shift, pengajuan cuti, klaim reimbursement, dan kotak masuk notifikasi.",
+      },
+      {
+        title: "Modul Web Payroll, RBAC & Persetujuan Bertingkat",
+        detail:
+          "Modul administrasi web dan situs publik dibangun dengan Laravel, React, dan Next.js untuk siklus penggajian, izin akses granular, serta alur persetujuan.",
+      },
+      {
+        title: "Otomasi GitLab CI/CD & Rilis Firebase",
+        detail:
+          "Menyiapkan pipeline GitLab CI/CD bertahap dengan Firebase App Distribution agar tim QA dan pemangku kepentingan menerima build terversi secara otomatis.",
+      },
+    ],
+    outcomesId: [
+      "Dipakai harian di produksi oleh ribuan karyawan lintas organisasi klien.",
+      "Clean Architecture modular mengisolasi perubahan fitur dan mempercepat pengujian regresi.",
+      "Otomasi GitLab CI/CD + Firebase App Distribution menghapus proses build rilis manual.",
+    ],
   },
   "craftboard-heroes": {
     summaryId:
@@ -83,6 +112,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Lead Game Programmer",
     scopeId: "Unity 6 URP · WebGL & Desktop · Mekanik Quick Draw",
     architectureNoteId: "Unity 6 URP · Object Pooling Tanpa GC · Build WebGL Brotli",
+    overviewId: [
+      "Craftboard Heroes mengubah imajinasi masa kecil menjadi mekanik tempur yang dapat dimainkan. Saat taman bermain tua berubah hidup oleh monster kardus, pemain melawan balik memakai pedang, senjata api, dan perisai kardus buatan tangan dari lem, cat, dan stiker.",
+      "Sistem khas Quick Draw memperlambat pergerakan musuh dan proyektil sementara pemain menelusuri blueprint senjata di layar untuk menempa atau memulihkan daya tahan senjata di tengah pertarungan — menyeimbangkan risiko, posisi, dan pergantian senjata instan.",
+    ],
+    highlightsId: [
+      {
+        title: "Sistem Blueprint Slow-Motion Quick Draw",
+        detail:
+          "Popup interaktif penelusuran blueprint di layar yang memperlambat waktu medan tempur saat menempa senjata kardus dengan strategi daya tahan senjata.",
+      },
+      {
+        title: "Arena Taman Bermain 3D Bergaya & Gelombang Musuh",
+        detail:
+          "Pertarungan isometrik top-down 3D di Unity 6 Universal Render Pipeline dengan gelombang monster yang makin menantang serta pertarungan bos.",
+      },
+      {
+        title: "Build WebGL Siap Browser & Desktop",
+        detail:
+          "Merancang alur produksi bersih dari MainMenu hingga Arena yang diterbitkan dan dapat dimainkan langsung di browser melalui itch.io.",
+      },
+    ],
+    outcomesId: [
+      "Dirilis sebagai build WebGL & Desktop yang dapat dimainkan langsung di itch.io di bawah OnTable Studio.",
+      "Dilengkapi dokumen Game Design, Art Design, dan Technical Design lengkap sebagai acuan produksi.",
+      "Feedback loop time-dilation dan tracing gestur responsif yang telah diuji pada sesi playtesting cepat.",
+    ],
   },
   "ketik-mancing": {
     summaryId:
@@ -90,6 +145,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Lead Game Programmer",
     scopeId: "Juara 2 Nasional KMIPN VII · Game Edukasi Unity URP",
     architectureNoteId: "Unity URP · Sistem Mengetik Real-Time · Ensiklopedia Lokal",
+    overviewId: [
+      "Ketik Mancing memadukan progres memancing yang santai dengan latihan mengetik cepat berbahasa Indonesia — meraih Juara 2 Nasional kategori Optimalisasi Teknologi pada KMIPN VII Padang (Oktober 2025).",
+      "Dibangun di Unity dengan URP, C#, DOTween, dan TextMeshPro, game ini mengatur fase memancing berbasis state: berburu cacing umpan melawan waktu, melempar kail di spot memancing Indonesia, mengetik kata/kalimat untuk menarik tangkapan, serta mendata habitat, panjang, berat, dan bintang kelangkaan di Jurnal Ikan.",
+    ],
+    highlightsId: [
+      {
+        title: "Juara 2 Nasional — KMIPN VII Padang (Okt 2025)",
+        detail:
+          "Diakui tingkat nasional pada kategori Optimalisasi Teknologi karena mengubah latihan keterampilan mengetik menjadi loop permainan memancing yang memikat.",
+      },
+      {
+        title: "Gameplay Multi-Fase Berbasis State",
+        detail:
+          "Alur mulus lintas minigame mengetik cari umpan, tantangan melempar & menarik kail, penilaian kelangkaan, dan pemilihan lokasi spot memancing.",
+      },
+      {
+        title: "Jurnal Ikan Interaktif & Poles Visual",
+        detail:
+          "Mencatat spesies terbuka lengkap dengan catatan habitat, panjang, berat, dan bintang kelangkaan, diperkaya animasi DOTween serta kontrol AudioMixer.",
+      },
+    ],
+    outcomesId: [
+      "Meraih Juara 2 Nasional (Optimalisasi Teknologi) pada kompetisi KMIPN VII di Padang (2025).",
+      "Vertical slice lengkap yang dapat dimainkan dengan 8 tampilan gameplay & jurnal berbeda yang terus dikembangkan.",
+      "Arsitektur GameManager berbasis state memudahkan penambahan lokasi memancing Indonesia dan bank kata baru.",
+    ],
   },
   "mflash-odoo-19-erp": {
     summaryId:
@@ -97,6 +178,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Lead Odoo 19 ERP Engineer",
     scopeId: "26+ Addon Kustom · Multi-Cabang · RBAC Jabatan & REST API",
     architectureNoteId: "Odoo 19 Self-Hosted · PostgreSQL 16 · Isolasi Multi-Cabang",
+    overviewId: [
+      "mflash-erp adalah implementasi penuh ERP Odoo 19 kustom untuk operasional bengkel servis otomotif dan ritel suku cadang multi-cabang — menghubungkan penerimaan servis, jadwal shift teknisi, penetapan harga suku cadang, transfer inventori antar-cabang, faktur akuntansi, serta loyalitas pelanggan dalam satu database.",
+      "Melalui 26+ modul addon kustom `mflash_*` (18+ modul inti berjalan harian di produksi live), saya membangun alur ORM Python, menu RBAC berbasis jabatan, generasi SKU/barcode otomatis, buku panduan bilingual, portal pelacakan servis publik tanpa login, serta REST API loyalitas untuk aplikasi Android pelanggan (`madinah-mobile`).",
+    ],
+    highlightsId: [
+      {
+        title: "Repair Order, Harga & Stok Multi-Cabang End-to-End",
+        detail:
+          "Menyatukan repair order, penyaringan shift teknisi, harga jasa/suku cadang, baris faktur terpadu, tagihan pembelian, serta transfer stok antar-cabang.",
+      },
+      {
+        title: "Tata Kelola, RBAC Berbasis Jabatan & Laporan Keuangan",
+        detail:
+          "Hak akses peran dan visibilitas navbar terikat ke jabatan HR, gerbang persetujuan master data & biaya, pemetaan pembayaran CoA, penutupan periode, serta dashboard penjualan eksekutif.",
+      },
+      {
+        title: "API Loyalitas Pelanggan, Pelacak Publik & Aplikasi Android",
+        detail:
+          "Membangun REST API keanggotaan/loyalitas (`mflash_membership_api`), halaman status perbaikan tanpa login (`mflash_repair_tracking`), dan integrasi Android native.",
+      },
+    ],
+    outcomesId: [
+      "26+ modul kustom Odoo 19 `mflash_*` dibangun lintas cabang repositori, dengan 18+ aktif di operasional bengkel harian.",
+      "Menstandarkan manajemen suku cadang lewat generasi SKU/barcode otomatis dan template impor/ekspor massal.",
+      "Skrip deployment Docker + Redis + Nginx yang dapat diulang serta buku panduan operator bilingual.",
+    ],
   },
   "rakit-ai-platform": {
     summaryId:
@@ -104,6 +211,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Founder & Principal Architect",
     scopeId: "Next.js 16 · NestJS 12 · BullMQ · Social AI Studio",
     architectureNoteId: "Monorepo Open-Core · NestJS + Next.js + BullMQ + S3 Vault",
+    overviewId: [
+      "Rakit adalah platform bisnis AI modular unggulan Coding Folks yang dirancang agar berjalan mulus baik sebagai stack self-hosted Docker Compose maupun Cloud SaaS multi-tenant dari satu basis kode monorepo.",
+      "Fase 1 hingga Fase 3 telah rampung: inti bersama (autentikasi sesi, workspace, RBAC, jejak audit, AI gateway dengan metering pemakaian, vault aset S3, dan workflow agen) menopang Social Studio — lengkap dengan penulisan caption AI, alur persetujuan tim, kalender jadwal, worker publikasi BullMQ, inbox komentar/DM terpadu, analitik multi-jejaring, serta pemantauan kompetitor.",
+    ],
+    highlightsId: [
+      {
+        title: "Fase 1 Shared Core & AI Gateway",
+        detail:
+          "Identitas multi-workspace, RBAC granular, log audit append-only, registri modul, gateway penyedia AI dengan pelacakan kuota, dan penyimpanan aset kompatibel S3.",
+      },
+      {
+        title: "Fase 2–3 Social Studio Lengkap & Worker Publikasi",
+        detail:
+          "Publikasi lintas platform (Meta, LinkedIn, X, Threads, Pinterest, TikTok, YouTube), worker penjadwalan BullMQ, persetujuan tim, inbox terpadu, analitik, serta wawasan kompetitor.",
+      },
+      {
+        title: "Self-Hosting Produksi & Penjaga Arsitektur",
+        detail:
+          "Monorepo pnpm Turborepo yang dijaga aturan dependency-cruiser, pengujian Vitest/Playwright E2E, serta panduan instalasi & backup Docker self-host siap pakai.",
+      },
+    ],
+    outcomesId: [
+      "Menuntaskan Fase 1 (Shared Core), Fase 2 (Social Studio MVP), dan Fase 3 (Ekspansi 10-slice Studio).",
+      "Satu basis kode melayani deployment Docker self-hosted sekaligus workspace SaaS multi-tenant.",
+      "Didokumentasikan melalui 19+ Architecture Decision Records (ADR) dengan spesifikasi otomatis OpenAPI `/api/docs`.",
+    ],
   },
   "teskra-studio": {
     summaryId:
@@ -111,6 +244,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Lead Fullstack & PWA Architect",
     scopeId: "PWA Offline-First · Canvas 2D · Backend Hono & R2",
     architectureNoteId: "PWA Offline-First (<156 kB) · Hono + Postgres 16 + Cloudflare R2",
+    overviewId: [
+      "Teskra adalah studio web progresif local-first yang dibangun di bawah Coding Folks bagi perajin manik-manik, pengrajin kristik, dan animator pixel-art — berjalan lancar tanpa internet dengan ukuran JavaScript awal di bawah 156 kB gzip.",
+      "Di luar perangkat kanvas lengkap (seleksi mengambang non-destruktif, kurva Bézier piksel, tracing referensi, upscaling EPX 2×, fokus papan `A1–Bn`, dan panduan cetak PDF), v3.5 menghadirkan Teskra Community: publikasi pola, remix 1-klik dengan atribusi, profil kreator `@handle`, autentikasi NIST SP 800-63B-4 + HIBP k-Anonymity, serta API Hono + PostgreSQL 16 + Cloudflare R2.",
+    ],
+    highlightsId: [
+      {
+        title: "Mesin Palet Autentik Multi-Kerajinan",
+        detail:
+          "Mendukung Fuse Beads (Perler, Hama, Artkal, Mard-Coco), Seed Beads (Miyuki Delica 11/0 `DBxxxx`, Toho 11/0), Cross-Stitch (DMC/Anchor + impor/ekspor `.oxs`), Tapestry Crochet, dan animasi sprite.",
+      },
+      {
+        title: "Kanvas Performa Tinggi & Panduan Cetak PDF",
+        detail:
+          "Hadir dengan bundle awal di bawah 156 kB gzip lengkap dengan seleksi mengambang, kurva Bézier piksel, konversi gambar ke manik, upscaling EPX 2×, dan panduan papan cetak PDF.",
+      },
+      {
+        title: "Teskra Community & Keamanan Diperketat",
+        detail:
+          "Backend full-stack Hono + PostgreSQL 16 + Cloudflare R2 dengan atribusi remix, handle kreator, moderasi otomatis 3-laporan, dan pemeriksaan kata sandi NIST + HIBP.",
+      },
+    ],
+    outcomesId: [
+      "Bundle awal sangat ramping `< 156 kB` gzip dengan dukungan penuh PWA offline-first & App Shortcuts.",
+      "Menyatukan 5 kerajinan tradisional dan pixel-art digital dalam satu studio langsung di browser.",
+      "Backend publikasi & remix komunitas end-to-end berjalan di Hono, PostgreSQL 16, dan Cloudflare R2.",
+    ],
   },
   "claude-switcher": {
     summaryId:
@@ -118,6 +277,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Creator & Rust/Tauri Engineer",
     scopeId: "Desktop Windows Open-Source · Tauri 2 + Rust · Multi-Akun",
     architectureNoteId: "Tauri 2 + Rust Win32 IPC · Isolasi Direktori AppData",
+    overviewId: [
+      "Engineer yang berpindah-pindah antara workspace Claude Desktop pribadi, agensi, dan klien sering kehilangan fokus akibat proses keluar-masuk akun berulang. Dibangun di bawah Coding Folks sebagai utilitas open-source berlisensi MIT, Claude Switcher menjaga beberapa slot akun terisolasi tetap aktif berdampingan langsung dari system tray Windows.",
+      "Memadukan backend native Rust + Tauri 2 dengan panel tray React + TypeScript yang ringkas, aplikasi ini memantau pemakaian RAM dan sisa kapasitas tiap instans secara real-time, mendukung pintasan instan `Ctrl+Alt+K`, antarmuka bilingual EN/ID, serta rilis installer otomatis lewat GitHub Actions.",
+    ],
+    highlightsId: [
+      {
+        title: "Slot Akun Terisolasi Berdampingan",
+        detail:
+          "Menjalankan dan mengganti beberapa profil Claude Desktop terisolasi secara bersamaan di Windows 10/11 dengan aksi satu klik Tampilkan, Buka, dan Perbaiki.",
+      },
+      {
+        title: "Telemetri RAM Langsung & UX Tray Native",
+        detail:
+          "Menampilkan konsumsi RAM tiap profil dan sisa ruang memori sistem secara real-time dengan hotkey global (`Ctrl+Alt+K`) serta mode gelap/terang.",
+      },
+      {
+        title: "UI Bilingual & Rilis GitHub Otomatis",
+        detail:
+          "Menyediakan pergantian bahasa Indonesia/Inggris dan pipeline CI GitHub Actions yang menghasilkan installer Windows siap rilis secara otomatis.",
+      },
+    ],
+    outcomesId: [
+      "Diterbitkan secara publik berlisensi MIT di github.com/Coding-Folks/claude-switcher.",
+      "Workflow CI & rilis otomatis GitHub Actions meniadakan proses build installer manual.",
+      "Runtime ringan Tauri 2 + Rust menjaga jejak memori sangat minim di system tray.",
+    ],
   },
   sakinahplan: {
     summaryId:
@@ -125,6 +310,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Tech Lead & Fullstack Flutter Engineer",
     scopeId: "Flutter Android/iOS/PWA · Fastify 5 + Prisma 7 · 58 Layar",
     architectureNoteId: "Flutter Multi-Platform · Fastify 5 + Prisma 7 + PostgreSQL",
+    overviewId: [
+      "SakinahPlan memberi pasangan (CPP & CPW) buku catatan terenkripsi bersama untuk tabungan pernikahan (Kantong Jago, portofolio Bibit, pelacakan mahar emas), daftar periksa administrasi KUA, anggaran vendor, dan persiapan ijab kabul.",
+      "Sebagai Founder & Lead Developer di Coding Folks, saya merancang sistem desain FigCraft lengkap 58 layar (memakai hijau zamrud untuk CPP, marun untuk CPW, dan emas khusus untuk mahar & akad) bersama API Fastify 5 + Prisma 7 + PostgreSQL 16 dengan trigger audit append-only serta pipeline CI iOS/Android otomatis.",
+    ],
+    highlightsId: [
+      {
+        title: "Sistem Desain & Merek FigCraft 58 Layar",
+        detail:
+          "Palet bermakna data terinspirasi Buku Nikah (hijau CPP, marun CPW, emas mahar) pada mode gelap & terang dengan tipografi angka finansial tabular.",
+      },
+      {
+        title: "Fastify 5, Prisma 7 & Buku Audit Terenkripsi",
+        detail:
+          "Backend PostgreSQL 16 type-safe dengan enkripsi dokumen AES-256-GCM, undangan deep-link pasangan, serta trigger audit database append-only.",
+      },
+      {
+        title: "Flutter Lintas Platform & Verifikasi CI",
+        detail:
+          "Menargetkan Android, iOS, dan Web PWA dari satu basis kode Flutter dengan pemindaian rahasia Gitleaks, CI integrasi Postgres, dan build otomatis.",
+      },
+    ],
+    outcomesId: [
+      "Cetak biru UI 58 layar mode gelap & terang serta sistem token lengkap ditetapkan sebelum eksekusi sprint.",
+      "Trigger audit database append-only menjamin transparansi pencatatan keuangan antar pasangan.",
+      "CI GitHub Actions terpadu mencakup pemindaian keamanan, migrasi backend, dan build Flutter.",
+    ],
   },
   "kasaba-kspps-saas": {
     summaryId:
@@ -132,6 +343,32 @@ export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
     roleId: "Fullstack Engineer",
     scopeId: "Add-On SaaS Multi-Tenant · Pembiayaan Syariah · Portal OTP",
     architectureNoteId: "SaaS Multi-Tenant · CoA PSAK & e-Faktur · Pengingat WA/Email",
+    overviewId: [
+      "Kasaba adalah platform akuntansi cloud multi-tenant untuk UKM Indonesia dengan bagan akun sesuai PSAK dan integrasi e-Faktur DJP. Saya membangun add-on khusus koperasi syariah (KSPPS) di mana isolasi tenant ketat dan akurasi perhitungan keuangan bersifat krusial.",
+      "Deliverables mencakup alur kerja akad pembiayaan syariah, jadwal perhitungan bagi hasil, portal mandiri anggota berautentikasi OTP, notifikasi tagihan otomatis lewat WhatsApp dan email, laporan keuangan PDF siap unduh, penguatan UAT, serta perluasan pengujian regresi otomatis.",
+    ],
+    highlightsId: [
+      {
+        title: "Akad Pembiayaan Syariah & Perhitungan Bagi Hasil",
+        detail:
+          "Manajemen siklus hidup akad pembiayaan KSPPS terstruktur dan buku besar bagi hasil deterministik yang terisolasi bersih per tenant.",
+      },
+      {
+        title: "Portal Anggota OTP & Laporan PDF",
+        detail:
+          "Portal mandiri anggota dilindungi verifikasi OTP dengan pembuatan laporan keuangan PDF secara instan.",
+      },
+      {
+        title: "Pengingat Otomatis & Penguatan Tes Otomatis",
+        detail:
+          "Mengintegrasikan pengingat angsuran WhatsApp dan email sekaligus memperluas suite tes otomatis untuk mengawal kasus tepi UAT.",
+      },
+    ],
+    outcomesId: [
+      "Merilis modul produksi KSPPS multi-tenant yang terintegrasi mulus ke dalam SaaS akuntansi Kasaba.",
+      "Notifikasi otomatis WhatsApp/email mengurangi tindak lanjut manual kepada anggota koperasi.",
+      "Perluasan cakupan tes otomatis menjaga keakuratan kalkulasi finansial di setiap rilis.",
+    ],
   },
   "kompetisiku-platform": {
     summaryId:

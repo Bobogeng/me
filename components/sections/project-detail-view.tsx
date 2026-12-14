@@ -53,6 +53,23 @@ function StatusDot({
   );
 }
 
+function renderInlineCode(text: string): React.ReactNode {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="border-border bg-surface-raised text-foreground rounded-[2px] border px-1 py-0.5 font-mono text-[12px]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
 function DossierRow({
   label,
   children,
@@ -81,8 +98,21 @@ export async function ProjectDetailView({
 }: ProjectDetailViewProps): Promise<React.JSX.Element> {
   const [locale, t] = await Promise.all([getLocale(), getTranslations("portfolio.projectDetail")]);
   const moduleCode = `MOD-${String(index).padStart(2, "0")}`;
+  const isId = locale === "id";
   const overviewParagraphs =
-    project.overview && project.overview.length > 0 ? project.overview : [project.summary];
+    isId && project.overviewId && project.overviewId.length > 0
+      ? project.overviewId
+      : project.overview && project.overview.length > 0
+        ? project.overview
+        : [pickLocaleText(locale, project.summary, project.summaryId)];
+  const outcomes =
+    isId && project.outcomesId && project.outcomesId.length > 0
+      ? project.outcomesId
+      : project.outcomes;
+  const highlights =
+    isId && project.highlightsId && project.highlightsId.length > 0
+      ? project.highlightsId
+      : project.highlights;
   const roleLabel = pickLocaleText(
     locale,
     project.role ??
@@ -394,13 +424,15 @@ export async function ProjectDetailView({
                         : "text-text-secondary text-[15px]"
                     )}
                   >
-                    {idx === 0 ? pickLocaleText(locale, paragraph, project.summaryId) : paragraph}
+                    {idx === 0 && !(isId && project.overviewId?.length)
+                      ? renderInlineCode(pickLocaleText(locale, paragraph, project.summaryId))
+                      : renderInlineCode(paragraph)}
                   </p>
                 </ScrollReveal>
               ))}
             </div>
 
-            {project.outcomes && project.outcomes.length > 0 && (
+            {outcomes && outcomes.length > 0 && (
               <ScrollReveal variant="ledger-cascade" delay={340}>
                 <RetroPanel
                   chamfer="sm"
@@ -412,12 +444,12 @@ export async function ProjectDetailView({
                   }
                   headerRight={
                     <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
-                      [{String(project.outcomes.length).padStart(2, "0")}]
+                      [{String(outcomes.length).padStart(2, "0")}]
                     </span>
                   }
                 >
                   <ul className="divide-border divide-y">
-                    {project.outcomes.map((outcome, idx) => (
+                    {outcomes.map((outcome, idx) => (
                       <li
                         key={outcome}
                         style={{ "--row-idx": idx } as CSSProperties}
@@ -427,7 +459,7 @@ export async function ProjectDetailView({
                           aria-hidden="true"
                           className="bg-accent-orange mt-2 size-1.5 shrink-0"
                         />
-                        <span>{outcome}</span>
+                        <span>{renderInlineCode(outcome)}</span>
                       </li>
                     ))}
                   </ul>
@@ -488,10 +520,10 @@ export async function ProjectDetailView({
                   </DossierRow>
                 )}
 
-                {project.highlights && project.highlights.length > 0 && (
+                {highlights && highlights.length > 0 && (
                   <DossierRow label={t("rowDeliverables")}>
                     <ul className="space-y-4">
-                      {project.highlights.map((item, idx) => (
+                      {highlights.map((item, idx) => (
                         <li key={item.title} className="flex items-start gap-3">
                           <span className="text-accent-orange pt-0.5 font-mono text-[11px] tabular-nums">
                             {String(idx + 1).padStart(2, "0")}
@@ -499,7 +531,7 @@ export async function ProjectDetailView({
                           <div>
                             <p className="text-foreground font-medium">{item.title}</p>
                             <p className="text-text-secondary mt-0.5 text-sm leading-6">
-                              {item.detail}
+                              {renderInlineCode(item.detail)}
                             </p>
                           </div>
                         </li>
