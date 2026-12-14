@@ -27,11 +27,6 @@ const NDA_TABLE_DEFAULTS: TableQueryDefaults = {
   filterKeys: ["sector", "status"],
 };
 
-const STATUS_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All statuses" },
-  ...PUBLISH_STATUS_OPTIONS,
-];
-
 export function NdaListClient({
   ndaList: initialNdaList,
 }: {
@@ -44,6 +39,11 @@ export function NdaListClient({
   const [pendingDelete, setPendingDelete] = useState<ConfidentialProject | null>(null);
   const [deleting, setDeleting] = useState(false);
   const table = useUrlTableState(NDA_TABLE_DEFAULTS);
+
+  const statusFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [{ value: "", label: t("allStatuses") }, ...PUBLISH_STATUS_OPTIONS],
+    [t]
+  );
 
   const handleConfirmDelete = async (): Promise<void> => {
     if (!pendingDelete) return;
@@ -70,8 +70,8 @@ export function NdaListClient({
 
   const sectorOptions = useMemo<RetroSelectOption[]>(() => {
     const uniq = Array.from(new Set(ndaList.map((i) => i.sector.trim()).filter(Boolean))).sort();
-    return [{ value: "", label: "All sectors" }, ...uniq.map((s) => ({ value: s, label: s }))];
-  }, [ndaList]);
+    return [{ value: "", label: t("allSectors") }, ...uniq.map((s) => ({ value: s, label: s }))];
+  }, [ndaList, t]);
 
   const queryResult = useMemo(
     () =>
@@ -123,7 +123,7 @@ export function NdaListClient({
     },
     {
       id: "title",
-      header: "NDA Dossier",
+      header: t("colTitle"),
       sortable: true,
       renderCell: (item) => (
         <div className="max-w-[18rem] min-w-0 sm:max-w-[22rem] lg:max-w-[26rem]">
@@ -142,7 +142,7 @@ export function NdaListClient({
     },
     {
       id: "sector",
-      header: "Sector",
+      header: t("colSector"),
       sortable: true,
       widthClass: "w-36",
       renderCell: (item) => (
@@ -156,7 +156,7 @@ export function NdaListClient({
     },
     {
       id: "year",
-      header: "Year",
+      header: t("colYear"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-24",
@@ -166,7 +166,7 @@ export function NdaListClient({
     },
     {
       id: "status",
-      header: "Status",
+      header: t("colStatus"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-24",
@@ -184,7 +184,7 @@ export function NdaListClient({
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("colActions"),
       align: "right",
       widthClass: "w-28",
       renderCell: (item) => (
@@ -193,7 +193,7 @@ export function NdaListClient({
             href={`/admin/nda/${encodeURIComponent(item.id)}`}
             className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex h-8 items-center border px-2.5 text-[11px] uppercase transition-colors"
           >
-            EDIT
+            {t("btnEdit")}
           </Link>
           <RetroActionMenu
             label={`More actions for ${item.title}`}
@@ -202,13 +202,13 @@ export function NdaListClient({
               {
                 type: "link",
                 id: "edit",
-                label: "Edit Dossier",
+                label: t("actionEdit"),
                 href: `/admin/nda/${encodeURIComponent(item.id)}`,
                 icon: <Pencil className="size-3.5" />,
               },
               {
                 id: "copy-link",
-                label: "Copy Editor Link",
+                label: t("copyEditorLink"),
                 icon: <Link2 className="size-3.5" />,
                 onSelect: () => {
                   void navigator.clipboard?.writeText(
@@ -219,7 +219,7 @@ export function NdaListClient({
               },
               {
                 id: "copy-id",
-                label: "Copy Dossier ID",
+                label: t("copyDossierId"),
                 icon: <Copy className="size-3.5" />,
                 onSelect: () => {
                   void navigator.clipboard?.writeText(item.id);
@@ -229,7 +229,7 @@ export function NdaListClient({
               { type: "separator", id: "sep-danger" },
               {
                 id: "delete",
-                label: "Delete Dossier...",
+                label: t("actionDelete"),
                 tone: "danger",
                 icon: <Trash2 className="size-3.5" />,
                 onSelect: () => setPendingDelete(item),
@@ -244,9 +244,9 @@ export function NdaListClient({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "NDA Dossiers" }]}
-        title="Confidential NDA Dossiers"
-        subtitle={`${ndaList.length} redacted enterprise engagements`}
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
+        title={t("title")}
+        subtitle={t("subtitle")}
         actions={
           <RetroButton href="/admin/nda/new" variant="primary" size="md">
             <span>+ {t("newButton")}</span>
@@ -261,7 +261,7 @@ export function NdaListClient({
         getRowId={(item) => item.id}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Search NDA title, sector, or stack..."
+        searchPlaceholder={t("searchPlaceholder")}
         filters={
           <>
             <RetroSelect
@@ -276,7 +276,7 @@ export function NdaListClient({
             <RetroSelect
               value={table.state.filters.status ?? ""}
               onValueChange={(v) => table.setFilter("status", v)}
-              options={STATUS_FILTER_OPTIONS}
+              options={statusFilterOptions}
               searchable={false}
               menuTitle="FILTER // STATUS"
               ariaLabel="Filter NDA dossiers by status"
@@ -310,7 +310,7 @@ export function NdaListClient({
               href={`/admin/nda/${encodeURIComponent(item.id)}`}
               className="border-accent-orange/50 text-accent-orange mt-1 inline-flex h-8 items-center border px-3 font-mono text-[11px] uppercase"
             >
-              EDIT
+              {t("btnEdit")}
             </Link>
           </div>
         )}

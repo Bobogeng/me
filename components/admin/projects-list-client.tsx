@@ -35,21 +35,6 @@ const PROJECT_TABLE_DEFAULTS: TableQueryDefaults = {
   filterKeys: ["cat", "work", "status", "tech"],
 };
 
-const CATEGORY_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All categories" },
-  ...CATEGORY_OPTIONS,
-];
-
-const WORK_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All delivery states" },
-  ...WORK_STATUS_OPTIONS,
-];
-
-const PUBLISH_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All visibility" },
-  ...PUBLISH_STATUS_OPTIONS,
-];
-
 export function ProjectsListClient({
   projects: initialProjects,
 }: {
@@ -62,6 +47,19 @@ export function ProjectsListClient({
   const [pendingDelete, setPendingDelete] = useState<PortfolioProject | null>(null);
   const [deleting, setDeleting] = useState(false);
   const table = useUrlTableState(PROJECT_TABLE_DEFAULTS);
+
+  const categoryFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [{ value: "", label: t("allCategories") }, ...CATEGORY_OPTIONS],
+    [t]
+  );
+  const workFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [{ value: "", label: t("allWorkStates") }, ...WORK_STATUS_OPTIONS],
+    [t]
+  );
+  const publishFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [{ value: "", label: t("allVisibility") }, ...PUBLISH_STATUS_OPTIONS],
+    [t]
+  );
 
   const handleConfirmDelete = async (): Promise<void> => {
     if (!pendingDelete) return;
@@ -168,7 +166,7 @@ export function ProjectsListClient({
     },
     {
       id: "title",
-      header: "Project",
+      header: t("colTitle"),
       sortable: true,
       renderCell: (p) => {
         const thumb = p.shots?.front || p.previewImage;
@@ -218,7 +216,7 @@ export function ProjectsListClient({
     },
     {
       id: "category",
-      header: "Category",
+      header: t("colCategory"),
       sortable: true,
       widthClass: "w-28",
       renderCell: (p) => (
@@ -229,7 +227,7 @@ export function ProjectsListClient({
     },
     {
       id: "year",
-      header: "Year",
+      header: t("colYear"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-20",
@@ -241,7 +239,7 @@ export function ProjectsListClient({
     },
     {
       id: "status",
-      header: "Status",
+      header: t("colStatus"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-32",
@@ -258,7 +256,7 @@ export function ProjectsListClient({
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("colActions"),
       align: "right",
       widthClass: "w-28",
       renderCell: (p) => (
@@ -267,7 +265,7 @@ export function ProjectsListClient({
             href={`/admin/projects/${encodeURIComponent(p.id)}`}
             className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex h-8 items-center border px-2.5 text-[11px] uppercase transition-colors"
           >
-            EDIT
+            {t("btnEdit")}
           </Link>
           <RetroActionMenu
             label={`More actions for ${p.title}`}
@@ -276,7 +274,7 @@ export function ProjectsListClient({
               {
                 type: "link",
                 id: "view",
-                label: "View Case Study",
+                label: t("actionViewLive"),
                 href: `/projects/${p.slug}`,
                 external: true,
                 icon: <ExternalLink className="size-3.5" />,
@@ -284,13 +282,13 @@ export function ProjectsListClient({
               {
                 type: "link",
                 id: "edit",
-                label: "Open Rich Editor",
+                label: t("actionEdit"),
                 href: `/admin/projects/${encodeURIComponent(p.id)}`,
                 icon: <Pencil className="size-3.5" />,
               },
               {
                 id: "copy-url",
-                label: "Copy Public URL",
+                label: t("copyPublicUrl"),
                 icon: <Copy className="size-3.5" />,
                 onSelect: () => {
                   void navigator.clipboard?.writeText(
@@ -301,7 +299,7 @@ export function ProjectsListClient({
               },
               {
                 id: "copy-edit-link",
-                label: "Copy Editor Link",
+                label: t("copyEditorLink"),
                 icon: <Link2 className="size-3.5" />,
                 onSelect: () => {
                   void navigator.clipboard?.writeText(
@@ -313,7 +311,7 @@ export function ProjectsListClient({
               { type: "separator", id: "sep-danger" },
               {
                 id: "delete",
-                label: "Delete Project...",
+                label: t("actionDelete"),
                 tone: "danger",
                 icon: <Trash2 className="size-3.5" />,
                 onSelect: () => setPendingDelete(p),
@@ -345,13 +343,13 @@ export function ProjectsListClient({
         getRowId={(p) => p.id}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Search title, slug, summary, or tech stack..."
+        searchPlaceholder={t("searchPlaceholder")}
         filters={
           <>
             <RetroSelect
               value={table.state.filters.cat ?? ""}
               onValueChange={(v) => table.setFilter("cat", v)}
-              options={CATEGORY_FILTER_OPTIONS}
+              options={categoryFilterOptions}
               clearable
               menuTitle="FILTER // CATEGORY"
               ariaLabel="Filter projects by category"
@@ -360,7 +358,7 @@ export function ProjectsListClient({
             <RetroSelect
               value={table.state.filters.work ?? ""}
               onValueChange={(v) => table.setFilter("work", v)}
-              options={WORK_FILTER_OPTIONS}
+              options={workFilterOptions}
               searchable={false}
               menuTitle="FILTER // DELIVERY"
               ariaLabel="Filter projects by delivery status"
@@ -369,7 +367,7 @@ export function ProjectsListClient({
             <RetroSelect
               value={table.state.filters.status ?? ""}
               onValueChange={(v) => table.setFilter("status", v)}
-              options={PUBLISH_FILTER_OPTIONS}
+              options={publishFilterOptions}
               searchable={false}
               menuTitle="FILTER // VISIBILITY"
               ariaLabel="Filter projects by visibility"
@@ -382,7 +380,7 @@ export function ProjectsListClient({
                 suggestions={techSuggestions}
                 creatable={false}
                 maxItems={4}
-                placeholder="Filter tech tags..."
+                placeholder={t("techFilterPlaceholder")}
                 menuTitle="FILTER // TECH STACK"
                 ariaLabel="Filter projects by tech stack"
               />
@@ -429,7 +427,7 @@ export function ProjectsListClient({
                 href={`/admin/projects/${encodeURIComponent(p.id)}`}
                 className="border-accent-orange/50 text-accent-orange inline-flex h-8 items-center border px-3 text-[11px] uppercase"
               >
-                EDIT
+                {t("btnEdit")}
               </Link>
               <RetroActionMenu
                 label={`Actions for ${p.title}`}
@@ -438,14 +436,14 @@ export function ProjectsListClient({
                   {
                     type: "link",
                     id: "view",
-                    label: "View Case Study",
+                    label: t("actionViewLive"),
                     href: `/projects/${p.slug}`,
                     external: true,
                     icon: <ExternalLink className="size-3.5" />,
                   },
                   {
                     id: "copy-url",
-                    label: "Copy Public URL",
+                    label: t("copyPublicUrl"),
                     icon: <Copy className="size-3.5" />,
                     onSelect: () => {
                       void navigator.clipboard?.writeText(

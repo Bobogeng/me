@@ -32,16 +32,6 @@ const NOTES_TABLE_DEFAULTS: TableQueryDefaults = {
   filterKeys: ["cat", "status", "tag"],
 };
 
-const NOTE_CAT_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All topics" },
-  ...NOTE_CATEGORY_OPTIONS,
-];
-
-const NOTE_STATUS_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All statuses" },
-  ...PUBLISH_STATUS_OPTIONS,
-];
-
 export function NotesListClient({
   initialNotes,
 }: {
@@ -56,6 +46,15 @@ export function NotesListClient({
   const [deleting, setDeleting] = useState(false);
 
   const table = useUrlTableState(NOTES_TABLE_DEFAULTS);
+
+  const noteCatFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [{ value: "", label: t("allTopics") }, ...NOTE_CATEGORY_OPTIONS],
+    [t]
+  );
+  const noteStatusFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [{ value: "", label: t("allStatuses") }, ...PUBLISH_STATUS_OPTIONS],
+    [t]
+  );
 
   const tagSuggestions = useMemo(
     () =>
@@ -170,7 +169,7 @@ export function NotesListClient({
   const columns: readonly RetroTableColumn<EngineeringNote>[] = [
     {
       id: "title",
-      header: "Engineering Note",
+      header: t("colTitle"),
       sortable: true,
       renderCell: (note) => (
         <div className="max-w-[18rem] min-w-0 sm:max-w-[22rem] lg:max-w-[26rem]">
@@ -192,7 +191,7 @@ export function NotesListClient({
     },
     {
       id: "category",
-      header: "Topic",
+      header: t("colCategory"),
       sortable: true,
       widthClass: "w-32",
       renderCell: (note) => (
@@ -203,7 +202,7 @@ export function NotesListClient({
     },
     {
       id: "readingMinutes",
-      header: "Read",
+      header: t("colRead"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-20",
@@ -215,7 +214,7 @@ export function NotesListClient({
     },
     {
       id: "status",
-      header: "Status",
+      header: t("colStatus"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-28",
@@ -240,14 +239,14 @@ export function NotesListClient({
                   : "text-muted-foreground font-mono text-[11px] whitespace-nowrap uppercase"
             }
           >
-            {isScheduled ? "SCHEDULED" : note.status}
+            {isScheduled ? t("scheduledBadge") : note.status}
           </span>
         );
       },
     },
     {
       id: "publishedAt",
-      header: "Published",
+      header: t("colPublished"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-28",
@@ -259,7 +258,7 @@ export function NotesListClient({
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("colActions"),
       align: "right",
       widthClass: "w-28",
       renderCell: (note) => (
@@ -268,7 +267,7 @@ export function NotesListClient({
             href={`/admin/notes/${encodeURIComponent(note.id)}`}
             className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex h-8 items-center border px-2.5 text-[11px] uppercase transition-colors"
           >
-            EDIT
+            {t("btnEdit")}
           </Link>
           <RetroActionMenu
             label={`More actions for ${note.title}`}
@@ -277,7 +276,7 @@ export function NotesListClient({
               {
                 type: "link",
                 id: "read",
-                label: "Read Live Note",
+                label: t("actionViewLive"),
                 href: `/notes/${note.slug}`,
                 external: true,
                 icon: <ExternalLink className="size-3.5" />,
@@ -285,13 +284,13 @@ export function NotesListClient({
               {
                 type: "link",
                 id: "edit",
-                label: "Edit Markdown",
+                label: t("actionEdit"),
                 href: `/admin/notes/${encodeURIComponent(note.id)}`,
                 icon: <Pencil className="size-3.5" />,
               },
               {
                 id: "copy-preview",
-                label: "Copy Draft Preview (72h)",
+                label: t("copyPreviewLink"),
                 icon: <Link2 className="size-3.5" />,
                 onSelect: () => {
                   void copyDraftPreviewLink(note);
@@ -299,7 +298,7 @@ export function NotesListClient({
               },
               {
                 id: "copy-url",
-                label: "Copy Note URL",
+                label: t("copyNoteUrl"),
                 icon: <Copy className="size-3.5" />,
                 onSelect: () => {
                   void navigator.clipboard?.writeText(
@@ -311,7 +310,7 @@ export function NotesListClient({
               { type: "separator", id: "sep-danger" },
               {
                 id: "delete",
-                label: "Delete Note...",
+                label: t("actionDelete"),
                 tone: "danger",
                 icon: <Trash2 className="size-3.5" />,
                 onSelect: () => setPendingDelete(note),
@@ -343,13 +342,13 @@ export function NotesListClient({
         getRowId={(n) => n.id}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Search note title, slug, excerpt, or tags..."
+        searchPlaceholder={t("searchPlaceholder")}
         filters={
           <>
             <RetroSelect
               value={table.state.filters.cat ?? ""}
               onValueChange={(v) => table.setFilter("cat", v)}
-              options={NOTE_CAT_FILTER_OPTIONS}
+              options={noteCatFilterOptions}
               clearable
               menuTitle="FILTER // TOPIC"
               ariaLabel="Filter notes by topic"
@@ -358,7 +357,7 @@ export function NotesListClient({
             <RetroSelect
               value={table.state.filters.status ?? ""}
               onValueChange={(v) => table.setFilter("status", v)}
-              options={NOTE_STATUS_FILTER_OPTIONS}
+              options={noteStatusFilterOptions}
               searchable={false}
               menuTitle="FILTER // STATUS"
               ariaLabel="Filter notes by status"
@@ -371,7 +370,7 @@ export function NotesListClient({
                 suggestions={tagSuggestions}
                 creatable={false}
                 maxItems={4}
-                placeholder="Filter tags..."
+                placeholder={t("tagFilterPlaceholder")}
                 menuTitle="FILTER // TAGS"
                 ariaLabel="Filter notes by tags"
               />
@@ -411,7 +410,7 @@ export function NotesListClient({
                 href={`/admin/notes/${encodeURIComponent(note.id)}`}
                 className="border-accent-orange/50 text-accent-orange inline-flex h-8 items-center border px-3 text-[11px] uppercase"
               >
-                EDIT
+                {t("btnEdit")}
               </Link>
               <RetroActionMenu
                 label={`Actions for ${note.title}`}
@@ -420,14 +419,14 @@ export function NotesListClient({
                   {
                     type: "link",
                     id: "read",
-                    label: "Read Live Note",
+                    label: t("actionViewLive"),
                     href: `/notes/${note.slug}`,
                     external: true,
                     icon: <ExternalLink className="size-3.5" />,
                   },
                   {
                     id: "copy-url",
-                    label: "Copy Note URL",
+                    label: t("copyNoteUrl"),
                     icon: <Copy className="size-3.5" />,
                     onSelect: () => {
                       void navigator.clipboard?.writeText(
@@ -439,7 +438,7 @@ export function NotesListClient({
                   { type: "separator", id: "sep-danger" },
                   {
                     id: "delete",
-                    label: "Delete Note...",
+                    label: t("actionDelete"),
                     tone: "danger",
                     icon: <Trash2 className="size-3.5" />,
                     onSelect: () => setPendingDelete(note),

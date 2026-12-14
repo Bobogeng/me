@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Archive, CheckCircle2, Copy, Download, Eye, Trash2 } from "lucide-react";
+import { Archive, Check, CheckCircle2, Copy, Download, Eye, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import type { AdminInquiryItem } from "@/components/admin/admin-types";
@@ -26,13 +26,6 @@ const INQUIRY_TABLE_DEFAULTS: TableQueryDefaults = {
   filterKeys: ["status", "type"],
 };
 
-const STATUS_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All statuses" },
-  { value: "new", label: "New", meta: "OPEN" },
-  { value: "replied", label: "Replied", meta: "DONE" },
-  { value: "archived", label: "Archived" },
-];
-
 export function InquiriesListClient({
   initialInquiries,
 }: {
@@ -42,20 +35,32 @@ export function InquiriesListClient({
   const t = useTranslations("admin.inquiries");
   const { showToast } = useAdminShell();
   const [inquiries, setInquiries] = useState<AdminInquiryItem[]>([...initialInquiries]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<AdminInquiryItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const table = useUrlTableState(INQUIRY_TABLE_DEFAULTS);
+
+  const statusFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [
+      { value: "", label: t("allStatuses") },
+      { value: "new", label: t("statusNew"), meta: "OPEN" },
+      { value: "replied", label: t("statusReplied"), meta: "DONE" },
+      { value: "archived", label: t("statusArchived") },
+    ],
+    [t]
+  );
 
   const typeOptions = useMemo<RetroSelectOption[]>(() => {
     const unique = Array.from(
       new Set(inquiries.map((i) => i.projectType.trim()).filter(Boolean))
     ).sort((a, b) => a.localeCompare(b));
     return [
-      { value: "", label: "All project types" },
-      ...unique.map((t) => ({ value: t, label: t })),
+      { value: "", label: t("allProjectTypes") },
+      ...unique.map((val) => ({ value: val, label: val })),
     ];
-  }, [inquiries]);
+  }, [inquiries, t]);
 
   const queryResult = useMemo(
     () =>
@@ -93,6 +98,66 @@ export function InquiriesListClient({
     });
   }
 
+  const toggleSelectRow = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const pageRowIds = useMemo(() => queryResult.pageRows.map((r) => r.id), [queryResult.pageRows]);
+  const allPageSelected = pageRowIds.length > 0 && pageRowIds.every((id) => selectedIds.has(id));
+
+  const toggleSelectPage = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allPageSelected) {
+        for (const id of pageRowIds) next.delete(id);
+      } else {
+        for (const id of pageRowIds) next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const handleBulkStatus = async (status: "replied" | "archived") => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    try {
+      const res = await fetch("/api/admin/inquiries", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, status }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        updatedIds?: string[];
+        count?: number;
+      };
+      if (!res.ok) {
+        showToast("err", "Could not update inquiry status.");
+        return;
+      }
+      const updatedSet = new Set(data.updatedIds ?? ids);
+      setInquiries((prev) =>
+        prev.map((item) => (updatedSet.has(item.id) ? { ...item, status } : item))
+      );
+      setSelectedIds(new Set());
+      showToast(
+        "ok",
+        t("bulkUpdatedToast", {
+          count: data.count ?? updatedSet.size,
+          status: status === "replied" ? t("statusReplied") : t("statusArchived"),
+        })
+      );
+      router.refresh();
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const updateStatus = async (id: string, status: "new" | "replied" | "archived") => {
     const res = await fetch("/api/admin/inquiries", {
       method: "PATCH",
@@ -104,7 +169,7 @@ export function InquiriesListClient({
       return;
     }
     setInquiries((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
-    showToast("ok", `Inquiry marked as ${status.toUpperCase()}.`);
+    showToast("ok", t("statusUpdated"));
     router.refresh();
   };
 
@@ -120,7 +185,12 @@ export function InquiriesListClient({
         return;
       }
       setInquiries((prev) => prev.filter((item) => item.id !== pendingDelete.id));
-      showToast("ok", `Deleted inquiry ${pendingDelete.ticketId}.`);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(pendingDelete.id);
+        return next;
+      });
+      showToast("ok", t("deletedToast"));
       setPendingDelete(null);
       router.refresh();
     } finally {
@@ -133,24 +203,24 @@ export function InquiriesListClient({
       {
         type: "link",
         id: "open-detail",
-        label: "Open Full Brief",
+        label: t("openFullBrief"),
         href: `/admin/inquiries/${inq.id}`,
         icon: <Eye className="size-3.5" />,
       },
       {
         id: "copy-email",
-        label: "Copy Sender Email",
+        label: t("copyEmail"),
         icon: <Copy className="size-3.5" />,
         onSelect: () => {
           void navigator.clipboard?.writeText(inq.email);
-          showToast("ok", `Copied ${inq.email} to clipboard.`);
+          showToast("ok", `${t("copiedEmail")}: ${inq.email}`);
         },
       },
     ];
     if (inq.status !== "replied") {
       items.push({
         id: "replied",
-        label: "Mark as Replied",
+        label: t("markReplied"),
         tone: "positive",
         icon: <CheckCircle2 className="size-3.5" />,
         onSelect: () => void updateStatus(inq.id, "replied"),
@@ -159,7 +229,7 @@ export function InquiriesListClient({
     if (inq.status !== "archived") {
       items.push({
         id: "archive",
-        label: "Archive Inquiry",
+        label: t("markArchived"),
         icon: <Archive className="size-3.5" />,
         onSelect: () => void updateStatus(inq.id, "archived"),
       });
@@ -168,7 +238,7 @@ export function InquiriesListClient({
       { type: "separator", id: "sep-danger" },
       {
         id: "delete",
-        label: "Delete Inquiry...",
+        label: t("deleteInquiry"),
         tone: "danger",
         icon: <Trash2 className="size-3.5" />,
         onSelect: () => setPendingDelete(inq),
@@ -177,10 +247,54 @@ export function InquiriesListClient({
     return items;
   };
 
+  const statusLabel = (s: AdminInquiryItem["status"]): string =>
+    s === "new" ? t("statusNew") : s === "replied" ? t("statusReplied") : t("statusArchived");
+
   const columns: readonly RetroTableColumn<AdminInquiryItem>[] = [
     {
+      id: "select",
+      header: (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={allPageSelected}
+          aria-label={t("selectAllAria")}
+          onClick={toggleSelectPage}
+          className={cn(
+            "inline-flex size-4 cursor-pointer items-center justify-center border transition-colors",
+            allPageSelected
+              ? "border-accent-orange bg-accent-orange text-accent-orange-foreground"
+              : "border-border-strong bg-surface-deep hover:border-accent-orange"
+          )}
+        >
+          {allPageSelected ? <Check className="size-3" aria-hidden="true" /> : null}
+        </button>
+      ),
+      widthClass: "w-10",
+      renderCell: (inq) => {
+        const checked = selectedIds.has(inq.id);
+        return (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={checked}
+            aria-label={t("selectRowAria", { ticket: inq.ticketId })}
+            onClick={() => toggleSelectRow(inq.id)}
+            className={cn(
+              "inline-flex size-4 cursor-pointer items-center justify-center border transition-colors",
+              checked
+                ? "border-accent-orange bg-accent-orange text-accent-orange-foreground"
+                : "border-border-strong bg-surface-deep hover:border-accent-orange"
+            )}
+          >
+            {checked ? <Check className="size-3" aria-hidden="true" /> : null}
+          </button>
+        );
+      },
+    },
+    {
       id: "ticketId",
-      header: "Ticket",
+      header: t("colTicket"),
       sortable: true,
       widthClass: "w-32",
       renderCell: (inq) => (
@@ -205,7 +319,7 @@ export function InquiriesListClient({
     },
     {
       id: "name",
-      header: "Sender",
+      header: t("colSender"),
       sortable: true,
       renderCell: (inq) => (
         <div className="max-w-[15rem] min-w-0 sm:max-w-[19rem]">
@@ -226,7 +340,7 @@ export function InquiriesListClient({
     },
     {
       id: "projectType",
-      header: "Project Type",
+      header: t("colScope"),
       sortable: true,
       hideOnMobile: true,
       renderCell: (inq) => (
@@ -244,7 +358,7 @@ export function InquiriesListClient({
     },
     {
       id: "status",
-      header: "Status",
+      header: t("colStatus"),
       sortable: true,
       widthClass: "w-24",
       renderCell: (inq) => (
@@ -258,13 +372,13 @@ export function InquiriesListClient({
                 : "border-border text-muted-foreground"
           )}
         >
-          {inq.status}
+          {statusLabel(inq.status)}
         </span>
       ),
     },
     {
       id: "createdAt",
-      header: "Received",
+      header: t("colReceived"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-28",
@@ -276,7 +390,7 @@ export function InquiriesListClient({
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("colActions"),
       align: "right",
       widthClass: "w-32",
       renderCell: (inq) => (
@@ -285,7 +399,7 @@ export function InquiriesListClient({
             href={`/admin/inquiries/${inq.id}`}
             className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex h-8 items-center border px-2.5 uppercase transition-colors"
           >
-            OPEN
+            {t("btnOpen")}
           </Link>
           <RetroActionMenu
             label={`More actions for inquiry ${inq.ticketId}`}
@@ -325,6 +439,47 @@ export function InquiriesListClient({
         }
       />
 
+      {selectedIds.size > 0 ? (
+        <div
+          role="region"
+          aria-label="Bulk inquiry actions"
+          className="border-accent-orange/60 bg-accent-orange/10 flex flex-wrap items-center justify-between gap-3 border px-4 py-2.5 font-mono text-xs uppercase"
+        >
+          <span className="text-accent-orange font-semibold tabular-nums">
+            {t("bulkSelected", { count: selectedIds.size })}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkStatus("replied")}
+              className="border-status-positive/50 bg-status-positive/15 text-status-positive hover:bg-status-positive/25 inline-flex h-8 cursor-pointer items-center gap-1.5 border px-3 disabled:opacity-50"
+            >
+              <CheckCircle2 className="size-3.5" aria-hidden="true" />
+              <span>{t("bulkMarkReplied")}</span>
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkStatus("archived")}
+              className="border-border bg-surface-deep text-foreground hover:border-accent-orange inline-flex h-8 cursor-pointer items-center gap-1.5 border px-3 disabled:opacity-50"
+            >
+              <Archive className="size-3.5" aria-hidden="true" />
+              <span>{t("bulkArchive")}</span>
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => setSelectedIds(new Set())}
+              className="border-border text-muted-foreground hover:text-foreground inline-flex h-8 cursor-pointer items-center gap-1 border px-2.5 disabled:opacity-50"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+              <span>{t("bulkClear")}</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <RetroDataTable
         ariaLabel="Admin inquiries table"
         columns={columns}
@@ -332,13 +487,13 @@ export function InquiriesListClient({
         getRowId={(inq) => inq.id}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Search ticket, sender, email, company, or brief..."
+        searchPlaceholder={t("searchPlaceholder")}
         filters={
           <>
             <RetroSelect
               value={table.state.filters.status ?? ""}
               onValueChange={(v) => table.setFilter("status", v)}
-              options={STATUS_FILTER_OPTIONS}
+              options={statusFilterOptions}
               searchable={false}
               menuTitle="FILTER // STATUS"
               ariaLabel="Filter inquiries by status"
@@ -349,7 +504,7 @@ export function InquiriesListClient({
               onValueChange={(v) => table.setFilter("type", v)}
               options={typeOptions}
               clearable
-              menuTitle="FILTER // PROJECT TYPE"
+              menuTitle="FILTER // SCOPE"
               ariaLabel="Filter inquiries by project type"
               triggerClassName="w-48"
             />
@@ -370,7 +525,7 @@ export function InquiriesListClient({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 font-mono text-xs">
               <span className="text-foreground font-semibold">{inq.ticketId}</span>
-              <span className="text-accent-orange uppercase">{inq.status}</span>
+              <span className="text-accent-orange uppercase">{statusLabel(inq.status)}</span>
             </div>
             <p className="text-foreground truncate text-sm font-medium" title={inq.name}>
               {inq.name} {inq.company ? `· ${inq.company}` : ""}
@@ -383,7 +538,7 @@ export function InquiriesListClient({
                 href={`/admin/inquiries/${inq.id}`}
                 className="border-accent-orange/50 text-accent-orange inline-flex h-8 items-center border px-3 uppercase"
               >
-                OPEN BRIEF
+                {t("openFullBrief")}
               </Link>
               <RetroActionMenu
                 label={`Actions for inquiry ${inq.ticketId}`}
@@ -393,8 +548,8 @@ export function InquiriesListClient({
             </div>
           </div>
         )}
-        emptyTitle="No inquiries found"
-        emptyDescription="Submissions from bobogeng.com/#contact appear here instantly."
+        emptyTitle={t("emptyTitle")}
+        emptyDescription={t("emptyDesc")}
       />
 
       <RetroConfirmDialog

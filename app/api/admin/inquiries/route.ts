@@ -51,23 +51,62 @@ export async function PATCH(request: Request): Promise<NextResponse> {
   const session = await getCurrentAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let body: { id?: unknown; status?: unknown };
+  let body: { id?: unknown; ids?: unknown; status?: unknown };
   try {
-    body = (await request.json()) as { id?: unknown; status?: unknown };
+    body = (await request.json()) as { id?: unknown; ids?: unknown; status?: unknown };
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const id = typeof body.id === "string" ? body.id : String(body.id ?? "");
   const status = typeof body.status === "string" ? body.status : "";
-  if (!/^\d+$/.test(id) || !VALID_STATUSES.has(status)) {
+  if (!VALID_STATUSES.has(status)) {
+    return NextResponse.json({ error: "Valid inquiry status is required." }, { status: 400 });
+  }
+
+  const pool = getDbPool();
+
+  if (Array.isArray(body.ids)) {
+    const cleanIds = Array.from(
+      new Set(body.ids.map((item) => String(item ?? "").trim()).filter((v) => /^\d+$/.test(v)))
+    ).slice(0, 50);
+
+    if (cleanIds.length === 0) {
+      return NextResponse.json(
+        { error: "At least one valid inquiry id is required." },
+        { status: 400 }
+      );
+    }
+
+    const updated = await pool.query<{ id: string }>(
+      `UPDATE inquiries
+       SET status = $1, updated_at = now()
+       WHERE id = ANY($2::bigint[])
+       RETURNING id::text AS id`,
+      [status, cleanIds]
+    );
+
+    const updatedIds = updated.rows.map((r) => r.id);
+    if (updatedIds.length > 0) {
+      await writeAdminAuditLog({
+        actorEmail: session.email,
+        action: "inquiry.bulk_status_updated",
+        entityType: "inquiry",
+        entityId: `batch:${updatedIds.length}`,
+        metadata: { status, count: updatedIds.length, ids: updatedIds.slice(0, 20) },
+      });
+    }
+
+    return NextResponse.json({ ok: true, updatedIds, count: updatedIds.length, status });
+  }
+
+  const id = typeof body.id === "string" ? body.id : String(body.id ?? "");
+  if (!/^\d+$/.test(id)) {
     return NextResponse.json(
       { error: "Valid inquiry id and status are required." },
       { status: 400 }
     );
   }
 
-  const pool = getDbPool();
   const updated = await pool.query(
     `UPDATE inquiries SET status = $1, updated_at = now() WHERE id = $2::bigint RETURNING id::text AS id`,
     [status, id]

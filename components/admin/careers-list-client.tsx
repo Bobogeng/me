@@ -27,11 +27,6 @@ const CAREERS_TABLE_DEFAULTS: TableQueryDefaults = {
   filterKeys: ["type", "status"],
 };
 
-const STATUS_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All statuses" },
-  ...PUBLISH_STATUS_OPTIONS,
-];
-
 export function CareersListClient({
   careers: initialCareers,
 }: {
@@ -44,6 +39,11 @@ export function CareersListClient({
   const [pendingDelete, setPendingDelete] = useState<CareerEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const table = useUrlTableState(CAREERS_TABLE_DEFAULTS);
+
+  const statusFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [{ value: "", label: t("allStatuses") }, ...PUBLISH_STATUS_OPTIONS],
+    [t]
+  );
 
   const handleConfirmDelete = async (): Promise<void> => {
     if (!pendingDelete) return;
@@ -70,10 +70,10 @@ export function CareersListClient({
       new Set(careers.map((c) => c.employmentType.trim()).filter(Boolean))
     ).sort();
     return [
-      { value: "", label: "All contract types" },
-      ...uniq.map((t) => ({ value: t, label: t })),
+      { value: "", label: t("allContracts") },
+      ...uniq.map((val) => ({ value: val, label: val })),
     ];
-  }, [careers]);
+  }, [careers, t]);
 
   const queryResult = useMemo(
     () =>
@@ -125,7 +125,7 @@ export function CareersListClient({
     },
     {
       id: "role",
-      header: "Role & Company",
+      header: t("colRole"),
       sortable: true,
       renderCell: (entry) => (
         <div className="max-w-[18rem] min-w-0 sm:max-w-[22rem] lg:max-w-[26rem]">
@@ -147,7 +147,7 @@ export function CareersListClient({
     },
     {
       id: "company",
-      header: "Period",
+      header: t("colPeriod"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-44",
@@ -164,7 +164,7 @@ export function CareersListClient({
     },
     {
       id: "durationMonths",
-      header: "Duration",
+      header: t("colDuration"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-24",
@@ -176,7 +176,7 @@ export function CareersListClient({
     },
     {
       id: "status",
-      header: "Status",
+      header: t("colStatus"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-24",
@@ -194,7 +194,7 @@ export function CareersListClient({
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("colActions"),
       align: "right",
       widthClass: "w-28",
       renderCell: (entry) => (
@@ -203,7 +203,7 @@ export function CareersListClient({
             href={`/admin/careers/${encodeURIComponent(entry.id)}`}
             className="border-accent-orange/50 text-accent-orange hover:bg-accent-orange/15 inline-flex h-8 items-center border px-2.5 text-[11px] uppercase transition-colors"
           >
-            EDIT
+            {t("btnEdit")}
           </Link>
           <RetroActionMenu
             label={`More actions for ${entry.role}`}
@@ -212,13 +212,13 @@ export function CareersListClient({
               {
                 type: "link",
                 id: "edit",
-                label: "Edit Career Entry",
+                label: t("actionEdit"),
                 href: `/admin/careers/${encodeURIComponent(entry.id)}`,
                 icon: <Pencil className="size-3.5" />,
               },
               {
                 id: "copy-link",
-                label: "Copy Editor Link",
+                label: t("copyEditorLink"),
                 icon: <Link2 className="size-3.5" />,
                 onSelect: () => {
                   void navigator.clipboard?.writeText(
@@ -229,7 +229,7 @@ export function CareersListClient({
               },
               {
                 id: "copy-id",
-                label: "Copy Entry ID",
+                label: t("copyEntryId"),
                 icon: <Copy className="size-3.5" />,
                 onSelect: () => {
                   void navigator.clipboard?.writeText(entry.id);
@@ -239,7 +239,7 @@ export function CareersListClient({
               { type: "separator", id: "sep-danger" },
               {
                 id: "delete",
-                label: "Delete Role...",
+                label: t("actionDelete"),
                 tone: "danger",
                 icon: <Trash2 className="size-3.5" />,
                 onSelect: () => setPendingDelete(entry),
@@ -271,7 +271,7 @@ export function CareersListClient({
         getRowId={(entry) => entry.id}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Search role, company, location, or tech stack..."
+        searchPlaceholder={t("searchPlaceholder")}
         filters={
           <>
             <RetroSelect
@@ -286,7 +286,7 @@ export function CareersListClient({
             <RetroSelect
               value={table.state.filters.status ?? ""}
               onValueChange={(v) => table.setFilter("status", v)}
-              options={STATUS_FILTER_OPTIONS}
+              options={statusFilterOptions}
               searchable={false}
               menuTitle="FILTER // STATUS"
               ariaLabel="Filter careers by status"
@@ -323,7 +323,7 @@ export function CareersListClient({
               href={`/admin/careers/${encodeURIComponent(entry.id)}`}
               className="border-accent-orange/50 text-accent-orange mt-1 inline-flex h-8 items-center border px-3 font-mono text-[11px] uppercase"
             >
-              EDIT
+              {t("btnEdit")}
             </Link>
           </div>
         )}

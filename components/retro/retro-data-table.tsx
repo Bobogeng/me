@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 export interface RetroTableColumn<T> {
   id: string;
-  header: string;
+  header: ReactNode;
   sortable?: boolean;
   align?: "left" | "center" | "right";
   widthClass?: string;
