@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
-import { Eye, RotateCcw, X } from "lucide-react";
+import { Eye, RotateCcw, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import { RetroConfirmDialog } from "@/components/retro/retro-confirm-dialog";
@@ -27,22 +27,6 @@ const REVISION_TABLE_DEFAULTS: TableQueryDefaults = {
   filterKeys: ["entity", "reason"],
 };
 
-const ENTITY_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All entity types" },
-  { value: "project", label: "Projects" },
-  { value: "note", label: "Eng. Notes" },
-  { value: "nda", label: "NDA Dossiers" },
-  { value: "career", label: "Careers" },
-  { value: "profile", label: "Site Profile" },
-];
-
-const REASON_FILTER_OPTIONS: readonly RetroSelectOption[] = [
-  { value: "", label: "All snapshots" },
-  { value: "before_delete", label: "Deleted (Trash)", meta: "RECOVER" },
-  { value: "before_update", label: "Pre-edit backups" },
-  { value: "before_restore", label: "Pre-restore backups" },
-];
-
 export function RevisionsPageClient({
   initialRevisions,
 }: {
@@ -52,10 +36,34 @@ export function RevisionsPageClient({
   const locale = useLocale();
   const t = useTranslations("admin.revisions");
   const { showToast } = useAdminShell();
-  const [revisions] = useState<ContentRevisionItem[]>([...initialRevisions]);
+  const [revisions, setRevisions] = useState<ContentRevisionItem[]>([...initialRevisions]);
   const [inspectRev, setInspectRev] = useState<ContentRevisionItem | null>(null);
   const [pendingRestore, setPendingRestore] = useState<ContentRevisionItem | null>(null);
   const [restoring, setRestoring] = useState(false);
+  const [pruneOpen, setPruneOpen] = useState(false);
+  const [pruning, setPruning] = useState(false);
+
+  const entityFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [
+      { value: "", label: t("allEntities") },
+      { value: "project", label: "Projects" },
+      { value: "note", label: "Eng. Notes" },
+      { value: "nda", label: "NDA Dossiers" },
+      { value: "career", label: "Careers" },
+      { value: "profile", label: "Site Profile" },
+    ],
+    [t]
+  );
+
+  const reasonFilterOptions = useMemo<readonly RetroSelectOption[]>(
+    () => [
+      { value: "", label: t("filterAll") },
+      { value: "before_delete", label: t("filterDeleted"), meta: "RECOVER" },
+      { value: "before_update", label: "Pre-edit" },
+      { value: "before_restore", label: "Pre-restore" },
+    ],
+    [t]
+  );
 
   const table = useUrlTableState(REVISION_TABLE_DEFAULTS);
 
@@ -124,10 +132,43 @@ export function RevisionsPageClient({
     }
   };
 
+  const handleConfirmPrune = async (): Promise<void> => {
+    setPruning(true);
+    try {
+      const res = await fetch("/api/admin/revisions?days=90", { method: "DELETE" });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        deletedCount?: number;
+        olderThanDays?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error ?? t("pruneFailed"));
+        return;
+      }
+      const deletedCount = data.deletedCount ?? 0;
+      const days = data.olderThanDays ?? 90;
+      if (deletedCount > 0) {
+        const listRes = await fetch("/api/admin/revisions?limit=100");
+        if (listRes.ok) {
+          const refreshed = (await listRes.json()) as { revisions?: ContentRevisionItem[] };
+          if (refreshed.revisions) setRevisions(refreshed.revisions);
+        }
+        showToast("ok", t("prunedToast", { count: deletedCount, days }));
+        router.refresh();
+      } else {
+        showToast("ok", t("pruneEmptyToast", { days }));
+      }
+      setPruneOpen(false);
+    } finally {
+      setPruning(false);
+    }
+  };
+
   const columns: readonly RetroTableColumn<ContentRevisionItem>[] = [
     {
       id: "createdAt",
-      header: "Snapshot Time",
+      header: t("colTime"),
       sortable: true,
       widthClass: "w-44",
       renderCell: (rev) => (
@@ -141,7 +182,7 @@ export function RevisionsPageClient({
     },
     {
       id: "entityType",
-      header: "Type",
+      header: t("colType"),
       sortable: true,
       widthClass: "w-28",
       renderCell: (rev) => (
@@ -152,7 +193,7 @@ export function RevisionsPageClient({
     },
     {
       id: "entityTitle",
-      header: "Record",
+      header: t("colRecord"),
       sortable: true,
       renderCell: (rev) => (
         <div className="max-w-[18rem] min-w-0 sm:max-w-[22rem]">
@@ -168,7 +209,7 @@ export function RevisionsPageClient({
     },
     {
       id: "reason",
-      header: "Trigger",
+      header: t("colTrigger"),
       sortable: true,
       hideOnMobile: true,
       widthClass: "w-32",
@@ -193,7 +234,7 @@ export function RevisionsPageClient({
     },
     {
       id: "actions",
-      header: "Actions",
+      header: t("colActions"),
       align: "right",
       widthClass: "w-44",
       renderCell: (rev) => (
@@ -212,7 +253,7 @@ export function RevisionsPageClient({
             className="border-accent-orange/50 bg-accent-orange/10 text-accent-orange hover:bg-accent-orange/20 inline-flex h-8 cursor-pointer items-center gap-1 border px-2.5 uppercase"
           >
             <RotateCcw className="size-3" aria-hidden="true" />
-            <span>RESTORE</span>
+            <span>{t("restoreConfirm")}</span>
           </button>
         </div>
       ),
@@ -225,6 +266,17 @@ export function RevisionsPageClient({
         breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: t("title") }]}
         title={t("title")}
         subtitle={t("subtitle")}
+        actions={
+          <button
+            type="button"
+            disabled={pruning || revisions.length === 0}
+            onClick={() => setPruneOpen(true)}
+            className="border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20 inline-flex h-10 cursor-pointer items-center gap-2 border px-3.5 font-mono text-xs uppercase transition-colors disabled:opacity-45"
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            <span>{t("pruneButton")}</span>
+          </button>
+        }
       />
 
       {/* Quick Telemetry Strip */}
@@ -234,7 +286,7 @@ export function RevisionsPageClient({
           <p className="font-display text-foreground mt-1.5 text-3xl font-semibold tabular-nums">
             <RetroRollingNumber value={revisions.length} padZero={2} triggerOnView={false} />
           </p>
-          <p className="text-text-secondary mt-1 font-mono text-xs">Stored Snapshots</p>
+          <p className="text-text-secondary mt-1 font-mono text-xs">{t("kpiStored")}</p>
         </div>
         <button
           type="button"
@@ -258,14 +310,12 @@ export function RevisionsPageClient({
               triggerOnView={false}
             />
           </p>
-          <p className="text-text-secondary mt-1 font-mono text-xs">
-            Deleted Items (Click to Filter)
-          </p>
+          <p className="text-text-secondary mt-1 font-mono text-xs">{t("kpiTrash")}</p>
         </button>
         <div className="border-border bg-card col-span-2 border p-4 sm:col-span-1">
           <p className="text-muted-foreground font-mono text-[10px] uppercase">REV-03 // SAFETY</p>
           <p className="font-display text-status-positive mt-1.5 text-3xl font-semibold">AUTO</p>
-          <p className="text-text-secondary mt-1 font-mono text-xs">40 Snapshots Retained / Item</p>
+          <p className="text-text-secondary mt-1 font-mono text-xs">{t("kpiSafety")}</p>
         </div>
       </div>
 
@@ -276,13 +326,13 @@ export function RevisionsPageClient({
         getRowId={(r) => r.id}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Search revision ID, title, slug, or operator..."
+        searchPlaceholder={t("searchPlaceholder")}
         filters={
           <>
             <RetroSelect
               value={table.state.filters.entity ?? ""}
               onValueChange={(v) => table.setFilter("entity", v)}
-              options={ENTITY_FILTER_OPTIONS}
+              options={entityFilterOptions}
               searchable={false}
               menuTitle="FILTER // ENTITY"
               ariaLabel="Filter revisions by entity type"
@@ -291,7 +341,7 @@ export function RevisionsPageClient({
             <RetroSelect
               value={table.state.filters.reason ?? ""}
               onValueChange={(v) => table.setFilter("reason", v)}
-              options={REASON_FILTER_OPTIONS}
+              options={reasonFilterOptions}
               searchable={false}
               menuTitle="FILTER // SNAPSHOT TYPE"
               ariaLabel="Filter revisions by snapshot trigger"
@@ -310,8 +360,8 @@ export function RevisionsPageClient({
         totalAll={queryResult.totalAll}
         onPageChange={table.setPage}
         onPageSizeChange={table.setSize}
-        emptyTitle="No snapshots recorded yet"
-        emptyDescription="Every time you update or delete a Project, Note, NDA Dossier, Career, or Profile, a restorable snapshot is stored here automatically."
+        emptyTitle={t("empty")}
+        emptyDescription={t("emptyDesc")}
       />
 
       <Dialog.Root
@@ -360,9 +410,24 @@ export function RevisionsPageClient({
             ? `${pendingRestore.entityType.toUpperCase()} · ${new Date(pendingRestore.createdAt).toLocaleString()}`
             : undefined
         }
-        confirmLabel="Restore to Live"
+        confirmLabel={t("restoreConfirm")}
         busy={restoring}
         onConfirm={handleConfirmRestore}
+      />
+
+      <RetroConfirmDialog
+        open={pruneOpen}
+        onOpenChange={(open) => {
+          if (!open) setPruneOpen(false);
+        }}
+        title={t("pruneTitle")}
+        description={t("pruneDesc")}
+        itemLabel="RETENTION // > 90 DAYS"
+        itemSublabel=">= 5 snapshots preserved per item · 180d trash protection"
+        requirePhrase="PRUNE"
+        confirmLabel={t("pruneConfirm")}
+        busy={pruning}
+        onConfirm={handleConfirmPrune}
       />
     </div>
   );

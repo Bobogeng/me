@@ -1,3 +1,7 @@
+import {
+  DEFAULT_MIN_REVISIONS_PER_ENTITY,
+  parseRetentionDays,
+} from "@/lib/admin/revision-retention";
 import { writeAdminAuditLog } from "@/lib/auth/session";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
 import { revalidatePortfolioContent } from "@/lib/content/repository";
@@ -413,4 +417,59 @@ export async function restoreContentRevision(
     entityId: rev.entity_id,
     entityTitle: rev.entity_title,
   };
+}
+
+/**
+ * Safely prunes revision snapshots older than `olderThanDays` while ALWAYS keeping
+ * the newest `keepMinPerEntity` snapshots per record AND retaining trash snapshots
+ * (`before_delete`) for at least 180 days so accidental deletion recovery stays safe.
+ */
+export async function pruneOldContentRevisions(params: {
+  olderThanDays?: number;
+  keepMinPerEntity?: number;
+  actorEmail: string;
+}): Promise<{ ok: boolean; deletedCount: number; olderThanDays: number }> {
+  const olderThanDays = parseRetentionDays(params.olderThanDays);
+  const keepMin = Math.max(
+    2,
+    Math.min(20, params.keepMinPerEntity ?? DEFAULT_MIN_REVISIONS_PER_ENTITY)
+  );
+  const trashMinDays = Math.max(180, olderThanDays);
+
+  const ready = await ensureDbReady();
+  if (!ready) {
+    return { ok: false, deletedCount: 0, olderThanDays };
+  }
+
+  const pool = getDbPool();
+  const res = await pool.query<{ id: string }>(
+    `WITH ranked AS (
+       SELECT
+         id,
+         reason,
+         created_at,
+         ROW_NUMBER() OVER (PARTITION BY entity_type, entity_id ORDER BY created_at DESC) AS rn
+       FROM content_revisions
+     )
+     DELETE FROM content_revisions
+     WHERE id IN (
+       SELECT id FROM ranked
+       WHERE rn > $1
+         AND created_at < now() - ($2::int * interval '1 day')
+         AND (reason <> 'before_delete' OR created_at < now() - ($3::int * interval '1 day'))
+     )
+     RETURNING id::text AS id`,
+    [keepMin, olderThanDays, trashMinDays]
+  );
+
+  const deletedCount = res.rowCount ?? res.rows.length;
+  await writeAdminAuditLog({
+    actorEmail: params.actorEmail,
+    action: "revisions.pruned",
+    entityType: "revision",
+    entityId: `retention:${olderThanDays}d`,
+    metadata: { deletedCount, olderThanDays, keepMinPerEntity: keepMin },
+  });
+
+  return { ok: true, deletedCount, olderThanDays };
 }

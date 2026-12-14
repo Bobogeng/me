@@ -414,6 +414,11 @@ async function runHttpChecks() {
   const sitemapXml = await sitemapRes.text();
   assert.match(sitemapXml, /hreflang="id"/i, "sitemap.xml must emit hreflang=id alternates");
   assert.match(sitemapXml, /\/id\/notes\//, "sitemap.xml must include /id/notes/ alternates");
+  assert.match(
+    sitemapXml,
+    /<image:image>\s*<image:loc>https:\/\//i,
+    "sitemap.xml must emit image sitemap entries for project screenshots"
+  );
 
   const uses = await fetch(`${BASE_URL}/uses`, { headers: enHeaders });
   assert.equal(uses.status, 200, "GET /uses must return 200");
@@ -875,6 +880,21 @@ async function runBrowserChecks() {
     await sleep(150);
     console.log("    ✓ Command Palette (Ctrl+K) verified.");
 
+    // 3b. Keyboard Shortcuts HUD (?) opens cleanly and dismisses on Escape
+    await cdp.pressKey("?", "Slash");
+    await cdp.waitForSelector('[data-testid="keyboard-shortcuts-modal"]', 5000);
+    const shortcutsText = await cdp.eval(
+      `document.querySelector('[data-testid="keyboard-shortcuts-modal"]')?.textContent || ""`
+    );
+    assert.match(shortcutsText, /Workstation Hotkeys|Tombol Cepat Workstation/i);
+    await cdp.pressKey("Escape");
+    await sleep(150);
+    const shortcutsClosed = await cdp.eval(
+      `!document.querySelector('[data-testid="keyboard-shortcuts-modal"]')`
+    );
+    assert.equal(shortcutsClosed, true, "Keyboard Shortcuts HUD must close on Escape");
+    console.log("    ✓ Keyboard Shortcuts HUD (?) verified.");
+
     // 4. Engineering Note Reader UX (Progress Bar + Sticky TOC + Handles + Icons + Code Copy + Clean Markdown)
     await cdp.navigate(`${BASE_URL}/notes/odoo-19-multi-branch-automotive-erp`);
     const noteState = await cdp.eval(`(() => {
@@ -1109,6 +1129,8 @@ async function runBrowserChecks() {
     assert.match(projIdState.text, /KEMBALI KE PROYEK/);
     assert.match(projIdState.text, /Tampilan & Antarmuka/);
     assert.match(projIdState.text, /Ringkasan & Spesifikasi Teknis/);
+    assert.match(projIdState.text, /implementasi penuh ERP Odoo 19/i);
+    assert.match(projIdState.text, /operasional bengkel harian/i);
     assert.equal(
       projIdState.hasArch,
       true,

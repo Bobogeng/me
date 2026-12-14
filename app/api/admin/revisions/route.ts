@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { parseRetentionDays } from "@/lib/admin/revision-retention";
 import {
   listContentRevisions,
+  pruneOldContentRevisions,
   restoreContentRevision,
   type RevisionEntityType,
   type RevisionReason,
@@ -65,5 +67,33 @@ export async function POST(request: Request): Promise<NextResponse> {
     entityType: result.entityType,
     entityId: result.entityId,
     entityTitle: result.entityTitle,
+  });
+}
+
+export async function DELETE(request: Request): Promise<NextResponse> {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+  const session = await getCurrentAdminSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { searchParams } = new URL(request.url);
+  const olderThanDays = parseRetentionDays(searchParams.get("days"));
+  const result = await pruneOldContentRevisions({
+    olderThanDays,
+    actorEmail: session.email,
+  });
+
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: "Database unavailable for revision pruning." },
+      { status: 503 }
+    );
+  }
+
+  return NextResponse.json({
+    ok: true,
+    deletedCount: result.deletedCount,
+    olderThanDays: result.olderThanDays,
   });
 }
