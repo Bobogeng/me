@@ -8,8 +8,10 @@ import {
   getAllProjectSlugs,
   getProjectBySlug,
   getProjectNeighbours,
+  getPublishedNotes,
   getSiteProfile,
 } from "@/lib/content/repository";
+import { resolveRelatedNotesForProject } from "@/lib/notes/relations";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
 import {
   buildLocaleAlternates,
@@ -88,16 +90,18 @@ export default async function ProjectDetailPage({
   }
   setRequestLocale(locale);
 
-  const [project, neighbours, profile] = await Promise.all([
+  const [project, neighbours, profile, notes] = await Promise.all([
     getProjectBySlug(slug),
     getProjectNeighbours(slug),
     getSiteProfile(),
+    getPublishedNotes(),
   ]);
 
   if (!project || !neighbours) {
     notFound();
   }
 
+  const relatedNotes = resolveRelatedNotesForProject(project, notes, 2);
   const jsonLd = buildProjectJsonLd(project, profile, locale);
 
   return (
@@ -113,6 +117,7 @@ export default async function ProjectDetailPage({
         index={neighbours.index}
         total={neighbours.total}
         profile={profile}
+        relatedNotes={relatedNotes}
       />
     </>
   );

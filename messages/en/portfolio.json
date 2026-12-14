@@ -82,7 +82,10 @@
     "systemSuffix": "SYSTEM",
     "previewPrefix": "PREVIEW",
     "screenCaptureTag": "SCREEN CAPTURE",
-    "screenPlaceholdersTag": "SCREEN PLACEHOLDERS (16:9)"
+    "screenPlaceholdersTag": "SCREEN PLACEHOLDERS (16:9)",
+    "relatedNotesHeading": "ENGINEERING DEEP-DIVES",
+    "relatedNotesSub": "Architecture notes and field logs documenting this system",
+    "readDeepDive": "Read engineering note"
   },
   "careers": {
     "eyebrow": "Careers",

@@ -10,9 +10,11 @@ import {
   getAllNoteSlugs,
   getNoteBySlug,
   getPublishedNotes,
+  getPublishedProjects,
   getSiteProfile,
 } from "@/lib/content/repository";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
+import { resolveAdjacentNotes, resolveRelatedProjectsForNote } from "@/lib/notes/relations";
 import {
   buildBreadcrumbJsonLd,
   buildLocaleAlternates,
@@ -84,15 +86,18 @@ export default async function NoteDetailPage({
   }
   setRequestLocale(locale);
 
-  const [note, allNotes, profile] = await Promise.all([
+  const [note, allNotes, allProjects, profile] = await Promise.all([
     getNoteBySlug(slug),
     getPublishedNotes(),
+    getPublishedProjects(),
     getSiteProfile(),
   ]);
 
   if (!note) notFound();
 
   const related = allNotes.filter((item) => item.slug !== note.slug).slice(0, 2);
+  const adjacent = resolveAdjacentNotes(allNotes, note.slug);
+  const relatedProjects = resolveRelatedProjectsForNote(note, allProjects, 2);
   const localizedPath = localizePath(locale, `/notes/${note.slug}`);
   const canonicalUrl = `${SITE_URL}${localizedPath}`;
   const title = pickLocaleText(locale, note.title, note.titleId);
@@ -147,6 +152,9 @@ export default async function NoteDetailPage({
       <NoteDetailContent
         note={note}
         related={related}
+        previousNote={adjacent?.previous}
+        nextNote={adjacent?.next}
+        relatedProjects={relatedProjects}
         canonicalUrl={canonicalUrl}
         brandName={profile.brandName}
         location={profile.location}

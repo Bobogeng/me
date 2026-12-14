@@ -82,7 +82,10 @@
     "systemSuffix": "SISTEM",
     "previewPrefix": "PRATINJAU",
     "screenCaptureTag": "TANGKAPAN LAYAR",
-    "screenPlaceholdersTag": "SLOT LAYAR (16:9)"
+    "screenPlaceholdersTag": "SLOT LAYAR (16:9)",
+    "relatedNotesHeading": "CATATAN TEKNIS TERKAIT",
+    "relatedNotesSub": "Artikel arsitektur dan catatan lapangan yang membedah sistem ini",
+    "readDeepDive": "Baca catatan teknis"
   },
   "careers": {
     "eyebrow": "Karier",

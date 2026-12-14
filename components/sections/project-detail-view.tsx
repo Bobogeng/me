@@ -19,6 +19,7 @@ import { TechTag } from "@/components/retro/tech-tag";
 import { FooterSection } from "@/components/sections/footer-section";
 import { Link } from "@/i18n/navigation";
 import { hasArchitectureBlueprint } from "@/lib/content/architecture-blueprints";
+import type { EngineeringNote } from "@/lib/content/notes-seed";
 import type { PortfolioProject, SiteProfile } from "@/lib/content/schema";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ interface ProjectDetailViewProps {
   index: number;
   total: number;
   profile: SiteProfile;
+  relatedNotes?: readonly EngineeringNote[];
 }
 
 function StatusDot({
@@ -75,6 +77,7 @@ export async function ProjectDetailView({
   index,
   total,
   profile,
+  relatedNotes = [],
 }: ProjectDetailViewProps): Promise<React.JSX.Element> {
   const [locale, t] = await Promise.all([getLocale(), getTranslations("portfolio.projectDetail")]);
   const moduleCode = `MOD-${String(index).padStart(2, "0")}`;
@@ -534,6 +537,47 @@ export async function ProjectDetailView({
             <ScrollReveal variant="shutter-down" delay={260}>
               <ArchitectureDiagram slug={project.slug} />
             </ScrollReveal>
+          </div>
+        ) : null}
+
+        {relatedNotes.length > 0 ? (
+          <div
+            data-testid="project-related-notes"
+            className="border-border mt-12 border-t border-dashed pt-10"
+          >
+            <div className="mb-5">
+              <p className="text-foreground inline-flex items-center gap-2 font-mono text-xs uppercase">
+                <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+                <span>{t("relatedNotesHeading")}</span>
+              </p>
+              <p className="text-text-secondary mt-1.5 text-sm">{t("relatedNotesSub")}</p>
+            </div>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {relatedNotes.map((note) => (
+                <Link
+                  key={note.id}
+                  href={`/notes/${note.slug}`}
+                  className="border-border bg-surface-deep/65 hover:border-accent-orange/65 focus-visible:ring-accent-orange group flex flex-col justify-between gap-4 border p-5 transition-colors outline-none focus-visible:ring-2"
+                >
+                  <div>
+                    <p className="text-accent-orange font-mono text-[11px] uppercase tabular-nums">
+                      {note.category} · {note.readingMinutes}{" "}
+                      {locale === "id" ? "MNT BACA" : "MIN READ"}
+                    </p>
+                    <h3 className="text-foreground group-hover:text-accent-orange mt-2 text-base font-medium transition-colors">
+                      {pickLocaleText(locale, note.title, note.titleId)}
+                    </h3>
+                    <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
+                      {pickLocaleText(locale, note.excerpt, note.excerptId)}
+                    </p>
+                  </div>
+                  <span className="text-accent-orange inline-flex items-center gap-1.5 font-mono text-xs">
+                    <span>{t("readDeepDive")}</span>
+                    <RetroArrowUpRight className="size-3.5" />
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
         ) : null}
       </SectionFrame>

@@ -11,9 +11,11 @@ import { hasArchitectureBlueprint } from "@/lib/content/architecture-blueprints"
 import {
   getNoteBySlugIncludingDrafts,
   getPublishedNotes,
+  getPublishedProjects,
   getSiteProfile,
 } from "@/lib/content/repository";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
+import { resolveRelatedProjectsForNote } from "@/lib/notes/relations";
 import { localizePath, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -66,15 +68,17 @@ export default async function NoteDraftPreviewPage({
     notFound();
   }
 
-  const [note, allNotes, profile] = await Promise.all([
+  const [note, allNotes, allProjects, profile] = await Promise.all([
     getNoteBySlugIncludingDrafts(slug),
     getPublishedNotes(),
+    getPublishedProjects(),
     getSiteProfile(),
   ]);
 
   if (!note) notFound();
 
   const related = allNotes.filter((item) => item.slug !== note.slug).slice(0, 2);
+  const relatedProjects = resolveRelatedProjectsForNote(note, allProjects, 2);
   const localizedPath = localizePath(locale, `/notes/${note.slug}`);
   const canonicalUrl = `${SITE_URL}${localizedPath}`;
   const isId = locale === "id";
@@ -153,6 +157,7 @@ export default async function NoteDraftPreviewPage({
       <NoteDetailContent
         note={note}
         related={related}
+        relatedProjects={relatedProjects}
         canonicalUrl={canonicalUrl}
         brandName={profile.brandName}
         location={profile.location}

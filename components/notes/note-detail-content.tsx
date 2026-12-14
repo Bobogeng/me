@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
+import { AdjacentNotesNav } from "@/components/notes/adjacent-notes-nav";
 import { NoteCtaButton } from "@/components/notes/note-cta-button";
 import { NoteEngagementBar } from "@/components/notes/note-engagement-bar";
 import { NoteSubscribeBox } from "@/components/notes/note-subscribe-box";
@@ -18,11 +19,15 @@ import { SectionFrame } from "@/components/retro/section-frame";
 import { TechTag } from "@/components/retro/tech-tag";
 import { Link } from "@/i18n/navigation";
 import type { EngineeringNote } from "@/lib/content/notes-seed";
+import type { PortfolioProject } from "@/lib/content/schema";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
 
 export function NoteDetailContent({
   note,
   related,
+  previousNote,
+  nextNote,
+  relatedProjects = [],
   canonicalUrl,
   brandName,
   location,
@@ -31,6 +36,9 @@ export function NoteDetailContent({
 }: {
   note: EngineeringNote;
   related: readonly EngineeringNote[];
+  previousNote?: EngineeringNote;
+  nextNote?: EngineeringNote;
+  relatedProjects?: readonly PortfolioProject[];
   canonicalUrl: string;
   brandName: string;
   location: string;
@@ -192,7 +200,69 @@ export function NoteDetailContent({
 
       <NoteFloatingQuickToc headings={headings} canonicalUrl={canonicalUrl} />
 
-      {related.length > 0 && (
+      {relatedProjects.length > 0 && (
+        <SectionFrame
+          surfaceClassName="bg-background"
+          marksTop
+          borderBottom
+          innerClassName="px-6 py-12 sm:px-10"
+        >
+          <div data-testid="note-related-projects" className="space-y-5">
+            <div>
+              <p className="text-foreground inline-flex items-center gap-2 font-mono text-xs uppercase">
+                <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+                <span>{t("relatedProjectsHeading")}</span>
+              </p>
+              <p className="text-text-secondary mt-1.5 text-sm">{t("relatedProjectsSub")}</p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {relatedProjects.map((project) => (
+                <Link
+                  key={project.id}
+                  href={`/projects/${project.slug}`}
+                  className="border-border bg-surface-deep/65 hover:border-accent-orange/65 focus-visible:ring-accent-orange group flex flex-col justify-between gap-4 border p-5 transition-colors outline-none focus-visible:ring-2"
+                >
+                  <div>
+                    <p className="text-accent-orange font-mono text-[11px] uppercase tabular-nums">
+                      {project.category} · {project.year}
+                    </p>
+                    <h3 className="text-foreground group-hover:text-accent-orange mt-2 text-base font-medium transition-colors">
+                      {project.title}
+                    </h3>
+                    <p className="text-text-secondary mt-2 line-clamp-2 text-sm leading-6">
+                      {pickLocaleText(locale, project.summary, project.summaryId)}
+                    </p>
+                  </div>
+                  <div className="border-border flex items-center justify-between gap-3 border-t border-dashed pt-3 font-mono text-xs">
+                    <span className="text-muted-foreground truncate">
+                      {project.techStack.slice(0, 3).join(" · ")}
+                    </span>
+                    <span className="text-accent-orange inline-flex shrink-0 items-center gap-1">
+                      <span>{t("openProjectCaseStudy")}</span>
+                      <RetroArrowUpRight className="size-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </SectionFrame>
+      )}
+
+      {previousNote && nextNote ? (
+        <SectionFrame
+          surfaceClassName="bg-surface-deep"
+          marksTop
+          innerClassName="px-6 py-12 sm:px-10"
+        >
+          <p className="text-foreground mb-5 inline-flex items-center gap-2 font-mono text-xs uppercase">
+            <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
+            <span>{t("moreNotes")}</span>
+          </p>
+          <AdjacentNotesNav previous={previousNote} next={nextNote} disableShortcuts={isPreview} />
+        </SectionFrame>
+      ) : related.length > 0 ? (
         <SectionFrame
           surfaceClassName="bg-surface-deep"
           marksTop
@@ -226,7 +296,7 @@ export function NoteDetailContent({
             ))}
           </div>
         </SectionFrame>
-      )}
+      ) : null}
     </>
   );
 }
