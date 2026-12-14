@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildDirectInquiryReplyMessage,
   buildInquiryAutoReplyMessage,
+  buildNewNoteBroadcastMessage,
+  buildNoteSubscriptionConfirmMessage,
+  buildTestOpsEmailMessage,
   escapeHtml,
   getEmailAutoReplyStatus,
 } from "../lib/notifications/email.ts";
@@ -59,4 +63,44 @@ test("buildInquiryAutoReplyMessage builds safe bilingual EN & ID messages with H
   );
   assert.match(en.html, /href="https:\/\/bobogeng\.com"[^>]*color:#ff6600/);
   assert.equal(escapeHtml(`A & "B" <C>`), "A &amp; &quot;B&quot; &lt;C&gt;");
+});
+
+test("direct inquiry reply, subscription confirm, broadcast, and ops test emails escape HTML & preserve amber links", () => {
+  const direct = buildDirectInquiryReplyMessage({
+    ticketId: "INQ-0099",
+    recipientName: "Alex",
+    recipientEmail: "alex@example.com",
+    subject: "Re: [INQ-0099] Odoo ERP",
+    bodyText: "Hello <Alex>,\n\nLet's meet tomorrow.",
+    locale: "en",
+  });
+  assert.equal(direct.subject, "Re: [INQ-0099] Odoo ERP");
+  assert.ok(direct.html.includes("&lt;Alex&gt;"));
+  assert.match(direct.html, /href="https:\/\/bobogeng\.com"[^>]*color:#ff6600/);
+
+  const confirm = buildNoteSubscriptionConfirmMessage({
+    email: "sub@example.com",
+    confirmUrl: "https://bobogeng.com/api/notes/subscribe/confirm?token=abc",
+    locale: "id",
+  });
+  assert.match(confirm.subject, /Konfirmasi Langganan/);
+  assert.match(confirm.html, /lang="id"/);
+  assert.match(confirm.html, /subscribe\/confirm\?token=abc/);
+
+  const broadcast = buildNewNoteBroadcastMessage({
+    email: "sub@example.com",
+    noteTitle: "Odoo 19 Zero-Downtime <Rollout>",
+    noteExcerpt: "Real production checklist.",
+    noteUrl: "https://bobogeng.com/notes/odoo-19-rollout",
+    unsubscribeUrl: "https://bobogeng.com/api/notes/unsubscribe?token=xyz",
+    readingMinutes: 8,
+    category: "ERP",
+    locale: "en",
+  });
+  assert.ok(broadcast.html.includes("&lt;Rollout&gt;"));
+  assert.match(broadcast.html, /api\/notes\/unsubscribe\?token=xyz/);
+
+  const ops = buildTestOpsEmailMessage();
+  assert.match(ops.subject, /Resend Email Delivery Check OK/);
+  assert.match(ops.html, /OPERATIONAL/);
 });

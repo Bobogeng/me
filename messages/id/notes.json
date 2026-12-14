@@ -38,5 +38,19 @@
   "viewsLabel": "DIBACA",
   "helpfulLabel": "Bermanfaat",
   "helpfulActive": "Ditandai bermanfaat",
-  "helpfulAria": "Tandai catatan teknis ini bermanfaat"
+  "helpfulAria": "Tandai catatan teknis ini bermanfaat",
+  "subscribeHeader": "CATATAN // LANGGANAN EMAIL",
+  "subscribeTitle": "Dapatkan catatan teknis baru lewat email",
+  "subscribeDesc": "Terima notifikasi setiap kali artikel arsitektur produksi baru terbit — Odoo 19, Flutter, Rust/Tauri, dan Linux self-hosted. Tanpa spam, double opt-in.",
+  "subscribeEmailLabel": "Alamat email",
+  "subscribePlaceholder": "nama@perusahaan.com",
+  "subscribeButton": "Berlangganan",
+  "subscribing": "Mengirim...",
+  "subscribePending": "Tautan konfirmasi terkirim! Periksa kotak masuk Anda untuk mengaktifkan langganan.",
+  "subscribeAlready": "Alamat email ini sudah berlangganan dan terkonfirmasi.",
+  "subscribeError": "Langganan belum dapat diproses. Silakan coba lagi atau gunakan RSS.",
+  "subscribePrivacy": "Double opt-in · Berhenti 1 klik kapan saja · Tanpa piksel pelacak.",
+  "subscribeConfirmedBanner": "Langganan terkonfirmasi! Catatan teknis baru akan dikirim ke email Anda.",
+  "subscribeUnsubscribedBanner": "Anda telah berhenti berlangganan email Catatan Teknis.",
+  "subscribeInvalidBanner": "Tautan konfirmasi atau berhenti berlangganan tidak valid atau kedaluwarsa."
 }

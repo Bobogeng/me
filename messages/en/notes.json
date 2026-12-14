@@ -38,5 +38,19 @@
   "viewsLabel": "VIEWS",
   "helpfulLabel": "Helpful",
   "helpfulActive": "Marked helpful",
-  "helpfulAria": "Mark this engineering note as helpful"
+  "helpfulAria": "Mark this engineering note as helpful",
+  "subscribeHeader": "NOTES // DISPATCH SUBSCRIPTION",
+  "subscribeTitle": "Get new engineering notes by email",
+  "subscribeDesc": "Receive an email whenever a new production architecture write-up is published — Odoo 19, Flutter, Rust/Tauri, and self-hosted Linux. Zero spam, double opt-in.",
+  "subscribeEmailLabel": "Email address",
+  "subscribePlaceholder": "you@company.com",
+  "subscribeButton": "Subscribe",
+  "subscribing": "Sending...",
+  "subscribePending": "Confirmation link sent! Check your inbox to activate your subscription.",
+  "subscribeAlready": "This email is already subscribed and confirmed.",
+  "subscribeError": "Could not complete subscription. Please try again or use RSS.",
+  "subscribePrivacy": "Double opt-in · 1-click unsubscribe anytime · Zero tracking pixels.",
+  "subscribeConfirmedBanner": "Subscription confirmed! You will receive new engineering notes in your inbox.",
+  "subscribeUnsubscribedBanner": "You have been unsubscribed from Engineering Notes email updates.",
+  "subscribeInvalidBanner": "That confirmation or unsubscribe link is invalid or has expired."
 }

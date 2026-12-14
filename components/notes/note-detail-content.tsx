@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { RetroArrowUpRight } from "@/components/icons/retro-ui-icons";
 import { NoteCtaButton } from "@/components/notes/note-cta-button";
 import { NoteEngagementBar } from "@/components/notes/note-engagement-bar";
+import { NoteSubscribeBox } from "@/components/notes/note-subscribe-box";
 import {
   NoteFloatingQuickToc,
   NoteShareBar,
@@ -141,6 +142,12 @@ export function NoteDetailContent({
             ) : null}
 
             {!isPreview ? <NoteEngagementBar slug={note.slug} /> : null}
+
+            {!isPreview ? (
+              <div className="mt-8">
+                <NoteSubscribeBox compact />
+              </div>
+            ) : null}
 
             <div className="mt-10">
               <RetroPanel

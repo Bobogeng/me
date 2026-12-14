@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { RetroRssIcon } from "@/components/icons/retro-ui-icons";
+import { NoteSubscribeBox } from "@/components/notes/note-subscribe-box";
 import { NotesListClient } from "@/components/notes/notes-list-client";
 import { SectionFrame } from "@/components/retro/section-frame";
 import { Link } from "@/i18n/navigation";
@@ -118,7 +119,12 @@ export default async function NotesPage({
         borderBottom
         innerClassName="px-6 py-12 sm:px-10 sm:py-16"
       >
-        <NotesListClient notes={notes} />
+        <div className="space-y-12">
+          <NotesListClient notes={notes} />
+          <div className="mx-auto max-w-3xl">
+            <NoteSubscribeBox showQueryBanner />
+          </div>
+        </div>
       </SectionFrame>
     </main>
   );

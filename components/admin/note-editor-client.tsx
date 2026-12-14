@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { CalendarClock, ExternalLink, Link2, Trash2, X } from "lucide-react";
+import { CalendarClock, ExternalLink, Link2, Mail, Trash2, X } from "lucide-react";
 import { AdminPageHeader, useAdminShell } from "@/components/admin/admin-shell";
 import {
   buildUniqueOptions,
@@ -61,13 +61,15 @@ export function NoteEditorClient({
   existingTags: readonly (readonly string[])[];
 }): React.JSX.Element {
   const router = useRouter();
-  const { showToast, r2Configured } = useAdminShell();
+  const { showToast, r2Configured, confirmedSubscribers, emailConfigured } = useAdminShell();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const textareaIdRef = useRef<HTMLTextAreaElement>(null);
 
   const [saving, setSaving] = useState(false);
   const [renderNowMs] = useState(() => Date.now());
   const [copyingPreview, setCopyingPreview] = useState(false);
+  const [confirmNotifyOpen, setConfirmNotifyOpen] = useState(false);
+  const [notifying, setNotifying] = useState(false);
   const [showImageUploader, setShowImageUploader] = useState(false);
   const [inlineImgUrl, setInlineImgUrl] = useState("");
   const [inlineImgAlt, setInlineImgAlt] = useState("");
@@ -192,6 +194,37 @@ export function NoteEditorClient({
       showToast("err", "Failed to generate draft preview link.");
     } finally {
       setCopyingPreview(false);
+    }
+  };
+
+  const handleNotifySubscribers = async (): Promise<void> => {
+    if (!note) return;
+    setNotifying(true);
+    try {
+      const res = await fetch("/api/admin/notes/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ noteId: note.id }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        total?: number;
+        sent?: number;
+        failed?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error ?? "Failed to broadcast note to subscribers.");
+        return;
+      }
+      setConfirmNotifyOpen(false);
+      showToast(
+        "ok",
+        `Broadcast complete: ${data.sent ?? 0}/${data.total ?? 0} delivered${data.failed ? ` (${data.failed} failed)` : ""}.`
+      );
+      router.refresh();
+    } finally {
+      setNotifying(false);
     }
   };
 
@@ -471,6 +504,26 @@ export function NoteEditorClient({
               <Link2 className="size-3.5" aria-hidden="true" />
               <span>Preview (ID)</span>
             </button>
+            {note.status === "published" &&
+            (!note.scheduledPublishAt ||
+              new Date(note.scheduledPublishAt).getTime() <= renderNowMs) ? (
+              <button
+                type="button"
+                disabled={notifying || !emailConfigured || confirmedSubscribers === 0}
+                title={
+                  !emailConfigured
+                    ? "Configure RESEND_API_KEY first"
+                    : confirmedSubscribers === 0
+                      ? "No confirmed subscribers yet"
+                      : `Email ${confirmedSubscribers} confirmed subscribers`
+                }
+                onClick={() => setConfirmNotifyOpen(true)}
+                className="border-status-positive/50 bg-status-positive/10 text-status-positive hover:border-status-positive hover:bg-status-positive/20 inline-flex h-10 cursor-pointer items-center gap-1.5 border px-3 font-mono text-[11px] uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Mail className="size-3.5" aria-hidden="true" />
+                <span>Notify Subscribers ({confirmedSubscribers})</span>
+              </button>
+            ) : null}
             <RetroButton href={`/notes/${note.slug}`} target="_blank" variant="secondary" size="md">
               <ExternalLink className="size-3.5" />
               <span>Read Live Note</span>
@@ -704,6 +757,19 @@ export function NoteEditorClient({
       />
 
       <RevisionHistoryPanel entityType="note" entityId={note.id} refreshKey={revRefreshKey} />
+
+      <RetroConfirmDialog
+        open={confirmNotifyOpen}
+        onOpenChange={setConfirmNotifyOpen}
+        title="Broadcast Engineering Note to Subscribers?"
+        description={`This sends a localized email announcement via Resend to ${confirmedSubscribers} confirmed subscriber(s), each with a 1-click RFC 8058 unsubscribe link.`}
+        itemLabel={note.title}
+        itemSublabel={`/notes/${note.slug} · ${confirmedSubscribers} confirmed recipient(s)`}
+        requirePhrase="SEND"
+        confirmLabel="Dispatch Broadcast"
+        busy={notifying}
+        onConfirm={handleNotifySubscribers}
+      />
 
       <RetroConfirmDialog
         open={confirmDeleteOpen}
