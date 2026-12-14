@@ -23,7 +23,7 @@ import { RollingText } from "@/components/ui/rolling-text";
 import { Link } from "@/i18n/navigation";
 import type { SiteProfile, SocialPlatform } from "@/lib/content/schema";
 import { getCvDownloadProps } from "@/lib/cv";
-import { dispatchOpenInquiry } from "@/lib/events";
+import { dispatchOpenInquiry, dispatchOpenShortcuts } from "@/lib/events";
 import { pickLocaleText } from "@/lib/i18n/locale-text";
 import { cn } from "@/lib/utils";
 
@@ -172,6 +172,15 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
                 <span>{t("footer.openStatus")}</span>
                 <RetroArrowUpRight className="size-3.5" />
               </Link>
+
+              <button
+                type="button"
+                data-testid="footer-shortcuts-trigger"
+                onClick={() => dispatchOpenShortcuts()}
+                className="text-muted-foreground hover:text-accent-orange focus-visible:ring-accent-orange inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-sm font-mono text-xs transition-colors duration-150 outline-none focus-visible:ring-2"
+              >
+                <span>{t("footer.openShortcuts")}</span>
+              </button>
 
               <PwaInstallButton />
             </div>

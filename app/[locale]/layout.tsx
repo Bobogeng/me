@@ -166,7 +166,7 @@ export default async function LocaleLayout({
   }));
   const paletteCareers = careers.map((c) => ({
     id: c.id,
-    role: c.role,
+    role: pickLocaleText(locale, c.role, c.roleId),
     company: c.company,
     period: c.period,
   }));

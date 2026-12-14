@@ -20,6 +20,7 @@ import {
   OPEN_INQUIRY_EVENT,
   dispatchOpenCommandPalette,
   dispatchOpenInquiry,
+  dispatchOpenShortcuts,
 } from "@/lib/events";
 import { getPwaInstallSnapshot, subscribePwaInstall, triggerPwaInstallPrompt } from "@/lib/pwa";
 import { scrollToHashTarget, setPendingHomeHash } from "@/lib/scroll-anchor";
@@ -208,7 +209,7 @@ export function CommandPalette({
         group: "ACTIONS",
         code: "ACT-07",
         label: copiedEmail ? t("palette.emailCopied") : `${t("palette.copyEmail")} (${email})`,
-        sublabel: "Direct comms address",
+        sublabel: t("palette.copyEmailSub"),
         keywords: `copy email mailto contact ${email}`,
         badge: copiedEmail ? "COPIED" : "CLIP",
         icon: "copy",
@@ -236,12 +237,26 @@ export function CommandPalette({
           router.push("/admin");
         },
       },
+      {
+        id: "act-shortcuts",
+        group: "ACTIONS",
+        code: "ACT-09",
+        label: t("palette.openShortcuts"),
+        sublabel: t("palette.openShortcutsSub"),
+        keywords: "keyboard shortcuts hotkeys help hud pintasan tombol cepat ?",
+        badge: "?",
+        icon: "doc",
+        run: () => {
+          close();
+          dispatchOpenShortcuts();
+        },
+      },
       ...(canInstallPwa
         ? [
             {
               id: "act-install-pwa",
               group: "ACTIONS" as const,
-              code: "ACT-09",
+              code: "ACT-10",
               label: t("pwa.installApp"),
               sublabel: t("pwa.installSub"),
               keywords: "install pwa app desktop mobile homescreen offline standalone",
@@ -270,9 +285,9 @@ export function CommandPalette({
         id: "sec-home",
         group: "SECTIONS",
         code: "CH-00",
-        label: "Home — Command Deck",
-        sublabel: "Hero viewport, metrics & Bayer 4×4 graphite rig",
-        keywords: "home top hero overview metrics",
+        label: t("palette.homeLabel"),
+        sublabel: t("palette.homeSub"),
+        keywords: "home top hero overview metrics beranda",
         icon: "arrow",
         run: () => jumpToSection("top"),
       },
@@ -281,7 +296,7 @@ export function CommandPalette({
         group: "SECTIONS",
         code: "CH-01",
         label: `01 / ${t("nav.about")}`,
-        sublabel: "Profile specs, portrait & 7 verified awards",
+        sublabel: t("palette.aboutSub"),
         keywords: "about bio profile specs awards certifications tentang",
         icon: "arrow",
         run: () => jumpToSection("about"),
@@ -291,7 +306,7 @@ export function CommandPalette({
         group: "SECTIONS",
         code: "CH-02",
         label: `02 / ${t("nav.projects")}`,
-        sublabel: `${projects.length} public systems + 4 NDA enterprise dossiers`,
+        sublabel: t("palette.projectsSub", { count: projects.length }),
         keywords: "projects portfolio archive work case study nda proyek",
         icon: "arrow",
         run: () => jumpToSection("projects"),
@@ -301,7 +316,7 @@ export function CommandPalette({
         group: "SECTIONS",
         code: "CH-03",
         label: `03 / ${t("nav.careers")}`,
-        sublabel: `${careers.length} engineering roles (2021 — 2026)`,
+        sublabel: t("palette.careersSub", { count: careers.length }),
         keywords: "careers experience jobs history work timeline karier",
         icon: "arrow",
         run: () => jumpToSection("careers"),
@@ -311,7 +326,7 @@ export function CommandPalette({
         group: "SECTIONS",
         code: "CH-04",
         label: `04 / ${t("nav.contact")}`,
-        sublabel: "GitHub, LinkedIn, YouTube & direct inquiry",
+        sublabel: t("palette.contactSub"),
         keywords: "contact socials github linkedin youtube footer kontak",
         icon: "arrow",
         run: () => jumpToSection("contact"),
@@ -321,7 +336,7 @@ export function CommandPalette({
         group: "SECTIONS",
         code: "CH-05",
         label: `05 / ${t("nav.notes")}`,
-        sublabel: `${notes.length} engineering field logs & architecture breakdowns`,
+        sublabel: t("palette.notesSub", { count: notes.length }),
         keywords: "notes blog articles catatan teknis",
         icon: "arrow",
         run: () => {
@@ -576,11 +591,21 @@ export function CommandPalette({
                 groupedOrder.map((group) => {
                   const groupItems = filtered.filter((item) => item.group === group);
                   if (groupItems.length === 0) return null;
+                  const groupHeading =
+                    group === "ACTIONS"
+                      ? t("palette.groupActions")
+                      : group === "SECTIONS"
+                        ? t("palette.groupSections")
+                        : group === "NOTES"
+                          ? t("palette.groupNotes")
+                          : group === "PROJECTS"
+                            ? t("palette.groupProjects")
+                            : t("palette.groupCareers");
                   return (
                     <div key={group} className="mb-2 last:mb-0">
                       <p className="text-muted-foreground px-4 py-1.5 font-mono text-[10px] tracking-[0.1em] uppercase">
                         {"// "}
-                        {group}
+                        {groupHeading}
                       </p>
                       <ul>
                         {groupItems.map((item) => {
