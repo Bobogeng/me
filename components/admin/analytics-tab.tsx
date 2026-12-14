@@ -77,7 +77,7 @@ export function AnalyticsTab({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {[
           {
             code: "AN-01",
@@ -99,6 +99,12 @@ export function AnalyticsTab({
           },
           {
             code: "AN-04",
+            label: t("helpfulReactions"),
+            val: analytics.totals.helpfulReactions,
+            suffix: undefined as string | undefined,
+          },
+          {
+            code: "AN-05",
             label: "CV + Brief Conv.",
             val: analytics.totals.conversionRatePct,
             suffix: "%",
@@ -319,6 +325,57 @@ export function AnalyticsTab({
           )}
         </RetroPanel>
       </div>
+      {/* Most Helpful Notes Ranking */}
+      <RetroPanel
+        chamfer="sm"
+        headerLeft={
+          <>
+            <span aria-hidden="true" className="bg-status-positive size-1.5 shrink-0" />
+            <span>{t("mostHelpfulNotes")}</span>
+          </>
+        }
+        headerRight={
+          <span className="text-muted-foreground font-mono text-[10px]">
+            {analytics.totals.helpfulReactions} TOTAL VOTES
+          </span>
+        }
+        showVents={false}
+      >
+        {analytics.topHelpfulNotes.length === 0 ? (
+          <p className="text-muted-foreground p-5 font-mono text-xs">{t("noReactionsYet")}</p>
+        ) : (
+          <ul className="divide-border divide-y font-mono text-xs">
+            {analytics.topHelpfulNotes.map((row, idx) => (
+              <li
+                key={row.slug}
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+              >
+                <Link
+                  href={`/notes/${row.slug}`}
+                  target="_blank"
+                  className="text-foreground hover:text-accent-orange truncate transition-colors"
+                >
+                  /notes/{row.slug}
+                </Link>
+                <div className="flex shrink-0 items-center gap-4 tabular-nums">
+                  <span className="text-muted-foreground text-[11px]">
+                    {row.views} {t("viewsShort")}
+                  </span>
+                  <span className="text-status-positive font-semibold">
+                    ▲{" "}
+                    <RetroRollingNumber
+                      value={row.reactions}
+                      align="right"
+                      delayMs={80 + idx * 55}
+                      durationMs={760}
+                    />
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </RetroPanel>
     </div>
   );
 }

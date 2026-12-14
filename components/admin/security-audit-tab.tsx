@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Fingerprint, Plus, Trash2 } from "lucide-react";
+import { Fingerprint, Mail, Plus, Trash2 } from "lucide-react";
 import type { AdminPasskeyItem } from "@/app/api/admin/auth/passkey/route";
 import type { AdminAuditLogItem, ShowToastFn } from "@/components/admin/admin-types";
 import {
@@ -50,6 +50,8 @@ export function SecurityAuditTab({
   initialRecoveryRemaining,
   telegramConfigured,
   r2Configured,
+  emailConfigured,
+  emailProvider,
   showToast,
 }: {
   actorEmail: string;
@@ -60,9 +62,12 @@ export function SecurityAuditTab({
   initialRecoveryRemaining: number;
   telegramConfigured: boolean;
   r2Configured: boolean;
+  emailConfigured: boolean;
+  emailProvider: string;
   showToast: ShowToastFn;
 }): React.JSX.Element {
   const [testingAlert, setTestingAlert] = useState(false);
+  const [testingEmail, setTestingEmail] = useState(false);
 
   const [recoveryRemaining, setRecoveryRemaining] = useState(initialRecoveryRemaining);
   const [totpSetup, setTotpSetup] = useState<{ secret: string; qrSvg: string } | null>(null);
@@ -294,6 +299,29 @@ export function SecurityAuditTab({
     }
   };
 
+  const handleTestEmail = async (): Promise<void> => {
+    setTestingEmail(true);
+    try {
+      const res = await fetch("/api/admin/email/test", { method: "POST" });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        recipient?: string;
+        provider?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error ?? "Test email failed.");
+        return;
+      }
+      showToast(
+        "ok",
+        `Test email delivered to ${data.recipient ?? actorEmail} via ${data.provider ?? emailProvider}.`
+      );
+    } finally {
+      setTestingEmail(false);
+    }
+  };
+
   const handleStartTotpSetup = async (): Promise<void> => {
     setTotpBusy(true);
     try {
@@ -427,6 +455,10 @@ export function SecurityAuditTab({
             <span className={telegramConfigured ? "text-status-positive" : "text-accent-orange"}>
               {telegramConfigured ? "CONFIGURED" : "AWAITING TELEGRAM_BOT_TOKEN IN VPS .ENV"}
             </span>{" "}
+            · Email Delivery:{" "}
+            <span className={emailConfigured ? "text-status-positive" : "text-accent-orange"}>
+              {emailConfigured ? `ACTIVE (${emailProvider})` : "STANDBY"}
+            </span>{" "}
             · R2 Media:{" "}
             <span className={r2Configured ? "text-status-positive" : "text-text-secondary"}>
               {r2Configured ? "ACTIVE (media.bobogeng.com)" : "LOCAL FALLBACK"}
@@ -443,6 +475,16 @@ export function SecurityAuditTab({
           >
             <RetroSendIcon className="size-4" />
             <span>{testingAlert ? "Sending..." : "Send Test Telegram Alert"}</span>
+          </RetroButton>
+          <RetroButton
+            type="button"
+            variant="secondary"
+            size="md"
+            disabled={testingEmail}
+            onClick={handleTestEmail}
+          >
+            <Mail className="size-4" aria-hidden="true" />
+            <span>{testingEmail ? "Sending..." : "Send Test Email"}</span>
           </RetroButton>
           <RetroButton href="/api/cv?inline=1" target="_blank" variant="secondary" size="md">
             <span>Preview Live CV PDF</span>

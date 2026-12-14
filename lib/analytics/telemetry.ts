@@ -24,6 +24,12 @@ export interface AnalyticsDimensionRank {
   count: number;
 }
 
+export interface AnalyticsNoteReactionRank {
+  slug: string;
+  reactions: number;
+  views: number;
+}
+
 export interface AnalyticsSummary {
   windowDays: number;
   totals: {
@@ -31,11 +37,13 @@ export interface AnalyticsSummary {
     cvDownloads: number;
     inquiries: number;
     ctaClicks: number;
+    helpfulReactions: number;
     conversionRatePct: number;
   };
   dailySeries: AnalyticsDailyPoint[];
   topProjects: AnalyticsPathRank[];
   topNotes: AnalyticsPathRank[];
+  topHelpfulNotes: AnalyticsNoteReactionRank[];
   topRoutes: AnalyticsPathRank[];
   topCountries: AnalyticsDimensionRank[];
   topReferrers: AnalyticsDimensionRank[];
@@ -109,10 +117,18 @@ export async function getAnalyticsSummary(windowDays = 30): Promise<AnalyticsSum
   if (!isDatabaseConfigured()) {
     return {
       windowDays: clampedDays,
-      totals: { pageviews: 0, cvDownloads: 0, inquiries: 0, ctaClicks: 0, conversionRatePct: 0 },
+      totals: {
+        pageviews: 0,
+        cvDownloads: 0,
+        inquiries: 0,
+        ctaClicks: 0,
+        helpfulReactions: 0,
+        conversionRatePct: 0,
+      },
       dailySeries: emptySeries,
       topProjects: [],
       topNotes: [],
+      topHelpfulNotes: [],
       topRoutes: [],
       topCountries: [],
       topReferrers: [],
@@ -123,41 +139,50 @@ export async function getAnalyticsSummary(windowDays = 30): Promise<AnalyticsSum
     await ensureDbReady();
     const pool = getDbPool();
 
-    const [totalsRes, dailyRes, routesRes, dimsRes] = await Promise.all([
-      pool.query<{ event_type: AnalyticsEventType; total: string }>(
-        `SELECT event_type, COALESCE(SUM(count), 0)::text AS total
-         FROM analytics_events
-         WHERE day >= CURRENT_DATE - ($1::int - 1)
-         GROUP BY event_type`,
-        [clampedDays]
-      ),
-      pool.query<{ day: string; event_type: AnalyticsEventType; total: string }>(
-        `SELECT to_char(day, 'YYYY-MM-DD') AS day, event_type, COALESCE(SUM(count), 0)::text AS total
-         FROM analytics_events
-         WHERE day >= CURRENT_DATE - ($1::int - 1)
-         GROUP BY day, event_type
-         ORDER BY day ASC`,
-        [chartDays]
-      ),
-      pool.query<{ path: string; total: string }>(
-        `SELECT path, COALESCE(SUM(count), 0)::text AS total
-         FROM analytics_events
-         WHERE event_type = 'pageview' AND day >= CURRENT_DATE - ($1::int - 1)
-         GROUP BY path
-         ORDER BY SUM(count) DESC
-         LIMIT 40`,
-        [clampedDays]
-      ),
-      pool.query<{ dimension: "country" | "referrer"; value: string; total: string }>(
-        `SELECT dimension, value, COALESCE(SUM(count), 0)::text AS total
-         FROM analytics_dimensions
-         WHERE day >= CURRENT_DATE - ($1::int - 1)
-         GROUP BY dimension, value
-         ORDER BY SUM(count) DESC
-         LIMIT 40`,
-        [clampedDays]
-      ),
-    ]);
+    const [totalsRes, dailyRes, routesRes, dimsRes, reactionsTotalRes, reactionsRankRes] =
+      await Promise.all([
+        pool.query<{ event_type: AnalyticsEventType; total: string }>(
+          `SELECT event_type, COALESCE(SUM(count), 0)::text AS total
+           FROM analytics_events
+           WHERE day >= CURRENT_DATE - ($1::int - 1)
+           GROUP BY event_type`,
+          [clampedDays]
+        ),
+        pool.query<{ day: string; event_type: AnalyticsEventType; total: string }>(
+          `SELECT to_char(day, 'YYYY-MM-DD') AS day, event_type, COALESCE(SUM(count), 0)::text AS total
+           FROM analytics_events
+           WHERE day >= CURRENT_DATE - ($1::int - 1)
+           GROUP BY day, event_type
+           ORDER BY day ASC`,
+          [chartDays]
+        ),
+        pool.query<{ path: string; total: string }>(
+          `SELECT path, COALESCE(SUM(count), 0)::text AS total
+           FROM analytics_events
+           WHERE event_type = 'pageview' AND day >= CURRENT_DATE - ($1::int - 1)
+           GROUP BY path
+           ORDER BY SUM(count) DESC
+           LIMIT 40`,
+          [clampedDays]
+        ),
+        pool.query<{ dimension: "country" | "referrer"; value: string; total: string }>(
+          `SELECT dimension, value, COALESCE(SUM(count), 0)::text AS total
+           FROM analytics_dimensions
+           WHERE day >= CURRENT_DATE - ($1::int - 1)
+           GROUP BY dimension, value
+           ORDER BY SUM(count) DESC
+           LIMIT 40`,
+          [clampedDays]
+        ),
+        pool.query<{ total: string }>(`SELECT COUNT(*)::text AS total FROM note_reactions`),
+        pool.query<{ note_slug: string; reactions: string }>(
+          `SELECT note_slug, COUNT(*)::text AS reactions
+           FROM note_reactions
+           GROUP BY note_slug
+           ORDER BY COUNT(*) DESC, note_slug ASC
+           LIMIT 8`
+        ),
+      ]);
 
     const totalsMap = new Map<AnalyticsEventType, number>();
     for (const row of totalsRes.rows) {
@@ -168,6 +193,7 @@ export async function getAnalyticsSummary(windowDays = 30): Promise<AnalyticsSum
     const cvDownloads = totalsMap.get("cv_download") ?? 0;
     const inquiries = totalsMap.get("inquiry_submit") ?? 0;
     const ctaClicks = totalsMap.get("cta_click") ?? 0;
+    const helpfulReactions = Number.parseInt(reactionsTotalRes.rows[0]?.total ?? "0", 10) || 0;
     const conversionRatePct =
       pageviews > 0 ? Math.round(((cvDownloads + inquiries) / pageviews) * 1000) / 10 : 0;
 
@@ -187,6 +213,12 @@ export async function getAnalyticsSummary(windowDays = 30): Promise<AnalyticsSum
       path: r.path,
       count: Number.parseInt(r.total, 10) || 0,
     }));
+    const viewsByPath = new Map(ranked.map((r) => [r.path, r.count]));
+    const topHelpfulNotes: AnalyticsNoteReactionRank[] = reactionsRankRes.rows.map((r) => ({
+      slug: r.note_slug,
+      reactions: Number.parseInt(r.reactions, 10) || 0,
+      views: viewsByPath.get(`/notes/${r.note_slug}`) ?? 0,
+    }));
 
     const topCountries: AnalyticsDimensionRank[] = [];
     const topReferrers: AnalyticsDimensionRank[] = [];
@@ -201,10 +233,18 @@ export async function getAnalyticsSummary(windowDays = 30): Promise<AnalyticsSum
 
     return {
       windowDays: clampedDays,
-      totals: { pageviews, cvDownloads, inquiries, ctaClicks, conversionRatePct },
+      totals: {
+        pageviews,
+        cvDownloads,
+        inquiries,
+        ctaClicks,
+        helpfulReactions,
+        conversionRatePct,
+      },
       dailySeries: Array.from(seriesMap.values()),
       topProjects: ranked.filter((r) => r.path.startsWith("/projects/")).slice(0, 8),
       topNotes: ranked.filter((r) => r.path.startsWith("/notes/")).slice(0, 8),
+      topHelpfulNotes,
       topRoutes: ranked.slice(0, 10),
       topCountries,
       topReferrers,
@@ -212,10 +252,18 @@ export async function getAnalyticsSummary(windowDays = 30): Promise<AnalyticsSum
   } catch {
     return {
       windowDays: clampedDays,
-      totals: { pageviews: 0, cvDownloads: 0, inquiries: 0, ctaClicks: 0, conversionRatePct: 0 },
+      totals: {
+        pageviews: 0,
+        cvDownloads: 0,
+        inquiries: 0,
+        ctaClicks: 0,
+        helpfulReactions: 0,
+        conversionRatePct: 0,
+      },
       dailySeries: emptySeries,
       topProjects: [],
       topNotes: [],
+      topHelpfulNotes: [],
       topRoutes: [],
       topCountries: [],
       topReferrers: [],

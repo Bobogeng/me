@@ -317,6 +317,10 @@
     "uniquePaths": "Rute Aktif",
     "cvDownloads": "Unduhan CV",
     "briefClicks": "Buka Form Brief",
+    "helpfulReactions": "Suara Membantu",
+    "mostHelpfulNotes": "CATATAN TEKNIS PALING MEMBANTU (SEPANJANG WAKTU)",
+    "noReactionsYet": "Suara pembaca dari catatan teknis akan muncul di sini setelah ada reaksi.",
+    "viewsShort": "tayangan",
     "topPages": "Halaman Terpopuler",
     "topCountries": "Negara Teratas (Cloudflare)",
     "topReferrers": "Referrer Eksternal Teratas",
@@ -369,6 +373,7 @@
     "passwordHeading": "Rotasi Kata Sandi Operator",
     "telegramHeading": "Peringatan Telegram Ops",
     "sendTestAlert": "Kirim tes notifikasi",
+    "sendTestEmail": "Kirim email uji coba",
     "auditHeading": "Jejak Audit Admin",
     "exportCsv": "Ekspor CSV",
     "exportJson": "Ekspor JSON"

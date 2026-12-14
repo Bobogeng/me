@@ -317,6 +317,10 @@
     "uniquePaths": "Active Paths",
     "cvDownloads": "CV Downloads",
     "briefClicks": "Brief Opens",
+    "helpfulReactions": "Helpful Votes",
+    "mostHelpfulNotes": "MOST HELPFUL ENGINEERING NOTES (ALL-TIME)",
+    "noReactionsYet": "Helpful votes from engineering notes appear here once readers react.",
+    "viewsShort": "views",
     "topPages": "Top Pages",
     "topCountries": "Top Countries (Cloudflare)",
     "topReferrers": "Top External Referrers",
@@ -369,6 +373,7 @@
     "passwordHeading": "Rotate Operator Password",
     "telegramHeading": "Telegram Ops Alerting",
     "sendTestAlert": "Send test alert",
+    "sendTestEmail": "Send test email",
     "auditHeading": "Admin Audit Trail",
     "exportCsv": "Export CSV",
     "exportJson": "Export JSON"
