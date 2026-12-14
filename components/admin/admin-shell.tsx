@@ -16,6 +16,9 @@ interface AdminShellContextValue {
   showToast: ShowToastFn;
   r2Configured: boolean;
   telegramConfigured: boolean;
+  emailConfigured: boolean;
+  emailProvider: string;
+  confirmedSubscribers: number;
 }
 
 const AdminShellContext = createContext<AdminShellContextValue | null>(null);
@@ -215,6 +218,9 @@ export function AdminShell({
         showToast,
         r2Configured: stats.r2Configured,
         telegramConfigured: stats.telegramConfigured,
+        emailConfigured: stats.emailConfigured,
+        emailProvider: stats.emailProvider,
+        confirmedSubscribers: stats.confirmedSubscribers,
       }}
     >
       <div className="space-y-6">

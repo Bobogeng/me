@@ -153,6 +153,7 @@ ALTER TABLE notes ADD COLUMN IF NOT EXISTS title_id text;
 ALTER TABLE notes ADD COLUMN IF NOT EXISTS excerpt_id text;
 ALTER TABLE notes ADD COLUMN IF NOT EXISTS content_md_id text;
 ALTER TABLE notes ADD COLUMN IF NOT EXISTS scheduled_publish_at timestamptz;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS scheduled_notified_at timestamptz;
 
 CREATE TABLE IF NOT EXISTS note_reactions (
   note_slug text NOT NULL,
@@ -161,6 +162,31 @@ CREATE TABLE IF NOT EXISTS note_reactions (
   PRIMARY KEY (note_slug, visitor_hash)
 );
 CREATE INDEX IF NOT EXISTS note_reactions_slug_idx ON note_reactions (note_slug);
+
+CREATE TABLE IF NOT EXISTS inquiry_replies (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  inquiry_id bigint NOT NULL REFERENCES inquiries(id) ON DELETE CASCADE,
+  actor_email text NOT NULL,
+  recipient_email text NOT NULL,
+  subject text NOT NULL,
+  body text NOT NULL,
+  provider text NOT NULL DEFAULT 'resend',
+  provider_message_id text NOT NULL DEFAULT '',
+  sent_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS inquiry_replies_inquiry_idx ON inquiry_replies (inquiry_id, sent_at DESC);
+
+CREATE TABLE IF NOT EXISTS note_subscribers (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email text NOT NULL UNIQUE,
+  locale text NOT NULL DEFAULT 'en' CHECK (locale IN ('en', 'id')),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'unsubscribed')),
+  subscribed_at timestamptz NOT NULL DEFAULT now(),
+  confirmed_at timestamptz,
+  unsubscribed_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS note_subscribers_status_idx ON note_subscribers (status, updated_at DESC);
 
 CREATE TABLE IF NOT EXISTS content_revisions (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

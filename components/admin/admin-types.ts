@@ -35,6 +35,18 @@ export interface AdminInquiryItem {
   createdAt: string;
 }
 
+export interface AdminInquiryReplyItem {
+  id: string;
+  inquiryId: string;
+  actorEmail: string;
+  recipientEmail: string;
+  subject: string;
+  body: string;
+  provider: string;
+  providerMessageId: string;
+  sentAt: string;
+}
+
 export interface AdminAuditLogItem {
   id: string;
   actorEmail: string;

@@ -1,5 +1,9 @@
 import { getLocale } from "next-intl/server";
-import type { AdminAuditLogItem, AdminInquiryItem } from "@/components/admin/admin-types";
+import type {
+  AdminAuditLogItem,
+  AdminInquiryItem,
+  AdminInquiryReplyItem,
+} from "@/components/admin/admin-types";
 import { redirect } from "@/i18n/navigation";
 import { getAnalyticsSummary, type AnalyticsSummary } from "@/lib/analytics/telemetry";
 import { getCurrentAdminSession, type AdminSession } from "@/lib/auth/session";
@@ -13,6 +17,7 @@ import type {
 import { SITE_PROFILE_SEED } from "@/lib/content/seed";
 import { ensureDbReady } from "@/lib/db/bootstrap";
 import { getDbPool } from "@/lib/db/pool";
+import { getEmailAutoReplyStatus } from "@/lib/notifications/email";
 import { isTelegramConfigured } from "@/lib/notifications/telegram";
 import { isR2Configured } from "@/lib/storage/r2";
 
@@ -23,9 +28,12 @@ export interface AdminShellStats {
   careers: number;
   notes: number;
   deletedRevisions: number;
+  confirmedSubscribers: number;
   totpEnabled: boolean;
   r2Configured: boolean;
   telegramConfigured: boolean;
+  emailConfigured: boolean;
+  emailProvider: string;
 }
 
 export async function requireAdminSession(): Promise<AdminSession> {
@@ -47,6 +55,7 @@ export async function getAdminShellStats(userId: string): Promise<AdminShellStat
     careers: string;
     notes: string;
     deleted_revisions: string;
+    confirmed_subscribers: string;
     totp_enabled: boolean | null;
   }>(
     `SELECT
@@ -56,11 +65,13 @@ export async function getAdminShellStats(userId: string): Promise<AdminShellStat
        (SELECT count(*)::text FROM careers) AS careers,
        (SELECT count(*)::text FROM notes) AS notes,
        (SELECT count(*)::text FROM content_revisions WHERE reason = 'before_delete') AS deleted_revisions,
+       (SELECT count(*)::text FROM note_subscribers WHERE status = 'confirmed') AS confirmed_subscribers,
        (SELECT totp_enabled FROM admin_users WHERE id = $1::bigint LIMIT 1) AS totp_enabled`,
     [userId]
   );
 
   const row = res.rows[0];
+  const emailStatus = getEmailAutoReplyStatus();
   return {
     newInquiries: Number.parseInt(row?.new_inquiries ?? "0", 10) || 0,
     projects: Number.parseInt(row?.projects ?? "0", 10) || 0,
@@ -68,9 +79,12 @@ export async function getAdminShellStats(userId: string): Promise<AdminShellStat
     careers: Number.parseInt(row?.careers ?? "0", 10) || 0,
     notes: Number.parseInt(row?.notes ?? "0", 10) || 0,
     deletedRevisions: Number.parseInt(row?.deleted_revisions ?? "0", 10) || 0,
+    confirmedSubscribers: Number.parseInt(row?.confirmed_subscribers ?? "0", 10) || 0,
     totpEnabled: Boolean(row?.totp_enabled),
     r2Configured: isR2Configured(),
     telegramConfigured: isTelegramConfigured(),
+    emailConfigured: emailStatus.configured,
+    emailProvider: emailStatus.provider,
   };
 }
 
@@ -154,6 +168,56 @@ export async function getAdminInquiryById(id: string): Promise<AdminInquiryItem 
     status: r.status,
     createdAt: r.created_at.toISOString(),
   };
+}
+
+export async function listInquiryReplies(inquiryId: string): Promise<AdminInquiryReplyItem[]> {
+  if (!/^\d+$/.test(inquiryId)) return [];
+  const pool = getDbPool();
+  const res = await pool.query<{
+    id: string;
+    inquiry_id: string;
+    actor_email: string;
+    recipient_email: string;
+    subject: string;
+    body: string;
+    provider: string;
+    provider_message_id: string;
+    sent_at: Date;
+  }>(
+    `SELECT id::text AS id,
+            inquiry_id::text AS inquiry_id,
+            actor_email,
+            recipient_email,
+            subject,
+            body,
+            provider,
+            provider_message_id,
+            sent_at
+     FROM inquiry_replies
+     WHERE inquiry_id = $1::bigint
+     ORDER BY sent_at ASC`,
+    [inquiryId]
+  );
+
+  return res.rows.map((r) => ({
+    id: r.id,
+    inquiryId: r.inquiry_id,
+    actorEmail: r.actor_email,
+    recipientEmail: r.recipient_email,
+    subject: r.subject,
+    body: r.body,
+    provider: r.provider,
+    providerMessageId: r.provider_message_id,
+    sentAt: r.sent_at.toISOString(),
+  }));
+}
+
+export async function countConfirmedNoteSubscribers(): Promise<number> {
+  const pool = getDbPool();
+  const res = await pool.query<{ cnt: string }>(
+    `SELECT count(*)::text AS cnt FROM note_subscribers WHERE status = 'confirmed'`
+  );
+  return Number.parseInt(res.rows[0]?.cnt ?? "0", 10) || 0;
 }
 
 export async function listAdminProjects(): Promise<PortfolioProject[]> {
