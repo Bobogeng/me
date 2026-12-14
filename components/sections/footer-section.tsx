@@ -14,6 +14,7 @@ import {
   RetroSendIcon,
   RetroYouTubeIcon,
 } from "@/components/icons/retro-ui-icons";
+import { PwaInstallButton } from "@/components/retro/pwa-install-button";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RetroPanel } from "@/components/retro/retro-panel";
 import { ScrollReveal } from "@/components/retro/scroll-reveal";
@@ -171,6 +172,8 @@ export function FooterSection({ profile }: FooterSectionProps): React.JSX.Elemen
                 <span>{t("footer.openStatus")}</span>
                 <RetroArrowUpRight className="size-3.5" />
               </Link>
+
+              <PwaInstallButton />
             </div>
           </div>
         </ScrollReveal>

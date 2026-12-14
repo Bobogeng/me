@@ -21,6 +21,7 @@ import {
   dispatchOpenCommandPalette,
   dispatchOpenInquiry,
 } from "@/lib/events";
+import { getPwaInstallSnapshot, subscribePwaInstall, triggerPwaInstallPrompt } from "@/lib/pwa";
 import { scrollToHashTarget, setPendingHomeHash } from "@/lib/scroll-anchor";
 import { cn } from "@/lib/utils";
 
@@ -90,8 +91,19 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [canInstallPwa, setCanInstallPwa] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const sync = (): void => setCanInstallPwa(getPwaInstallSnapshot().canPrompt);
+    const raf = window.requestAnimationFrame(sync);
+    const unsub = subscribePwaInstall(sync);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      unsub();
+    };
+  }, []);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -224,6 +236,24 @@ export function CommandPalette({
           router.push("/admin");
         },
       },
+      ...(canInstallPwa
+        ? [
+            {
+              id: "act-install-pwa",
+              group: "ACTIONS" as const,
+              code: "ACT-09",
+              label: t("pwa.installApp"),
+              sublabel: t("pwa.installSub"),
+              keywords: "install pwa app desktop mobile homescreen offline standalone",
+              badge: "PWA",
+              icon: "download" as const,
+              run: () => {
+                close();
+                void triggerPwaInstallPrompt();
+              },
+            },
+          ]
+        : []),
     ];
 
     const jumpToSection = (hashId: string): void => {
@@ -344,7 +374,19 @@ export function CommandPalette({
     }));
 
     return [...actions, ...sections, ...noteItems, ...projectItems, ...careerItems];
-  }, [careers, close, copiedEmail, email, locale, notes, pathname, projects, router, t]);
+  }, [
+    canInstallPwa,
+    careers,
+    close,
+    copiedEmail,
+    email,
+    locale,
+    notes,
+    pathname,
+    projects,
+    router,
+    t,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

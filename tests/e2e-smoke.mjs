@@ -457,6 +457,45 @@ async function runHttpChecks() {
   assert.match(llmsText, /\/uses/);
   assert.match(llmsText, /\/status/);
 
+  // PWA Manifest, Service Worker & Offline Fallback checks
+  const manifestRes = await fetch(`${BASE_URL}/manifest.webmanifest`);
+  assert.equal(manifestRes.status, 200, "GET /manifest.webmanifest must return 200");
+  const manifestJson = await manifestRes.json();
+  assert.equal(manifestJson.display, "standalone", "Manifest display must be standalone");
+  assert.ok(
+    Array.isArray(manifestJson.icons) &&
+      manifestJson.icons.some((i) => i.sizes === "192x192" && i.purpose === "any") &&
+      manifestJson.icons.some((i) => i.sizes === "512x512" && i.purpose === "any") &&
+      manifestJson.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"),
+    "Manifest must expose both 'any' and 'maskable' 192/512 PNG icons for Chrome/Android PWA installability"
+  );
+  assert.ok(
+    Array.isArray(manifestJson.shortcuts) && manifestJson.shortcuts.length >= 3,
+    "Manifest must expose PWA app shortcuts"
+  );
+
+  const swRes = await fetch(`${BASE_URL}/sw.js`);
+  assert.equal(swRes.status, 200, "GET /sw.js must return 200");
+  assert.match(
+    swRes.headers.get("content-type") || "",
+    /javascript/i,
+    "/sw.js must serve JavaScript Content-Type"
+  );
+  assert.match(
+    swRes.headers.get("cache-control") || "",
+    /no-cache/i,
+    "/sw.js must disable browser caching so SW updates roll out cleanly"
+  );
+  assert.equal(
+    swRes.headers.get("service-worker-allowed"),
+    "/",
+    "/sw.js must expose Service-Worker-Allowed: /"
+  );
+
+  const offlineRes = await fetch(`${BASE_URL}/offline.html`);
+  assert.equal(offlineRes.status, 200, "GET /offline.html must return 200");
+  assert.match(await offlineRes.text(), /offline/i);
+
   for (const adminPath of [
     "/admin",
     "/admin/projects",
@@ -584,6 +623,22 @@ async function runBrowserChecks() {
     assert.equal(desktopState.nativeSelects, 0, "Zero native <select> elements allowed");
     assert.equal(desktopState.nativeCheckboxes, 0, "Zero native checkboxes allowed");
     assert.match(desktopState.bodyText, /End-to-End Software/);
+
+    // Verify PWA Service Worker registers cleanly on root scope
+    const swRegistered = await cdp.eval(`(async () => {
+      if (!("serviceWorker" in navigator)) return false;
+      try {
+        const reg = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((r) => setTimeout(() => r(null), 5000))
+        ]);
+        return Boolean(reg && reg.scope && reg.scope.endsWith("/"));
+      } catch {
+        return false;
+      }
+    })()`);
+    assert.equal(swRegistered, true, "PWA Service Worker must register cleanly at root scope '/'");
+    console.log("    ✓ PWA manifest, /offline.html & root Service Worker registration verified.");
 
     // Verify ⌘ K shortcut keycap spacing + direct #contact anchor jump from fresh #top
     const kbdGap = await cdp.eval(`(() => {

@@ -9,6 +9,7 @@ import { Navbar } from "@/components/navbar";
 import { CrtBootLoader } from "@/components/retro/crt-boot-loader";
 import { CrtOverlay } from "@/components/retro/crt-overlay";
 import { GlobalModals } from "@/components/retro/global-modals";
+import { PwaRegistrar } from "@/components/retro/pwa-registrar";
 import { RetroCursorLoader } from "@/components/retro/retro-cursor-loader";
 import { TelemetryBeacon } from "@/components/retro/telemetry-beacon";
 import { getPublicMessages } from "@/i18n/request";
@@ -121,6 +122,11 @@ export async function generateMetadata({
       apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
     },
     manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      title: SITE_NAME,
+      statusBarStyle: "black-translucent",
+    },
     verification: process.env.GOOGLE_SITE_VERIFICATION
       ? { google: process.env.GOOGLE_SITE_VERIFICATION }
       : undefined,
@@ -188,6 +194,7 @@ export default async function LocaleLayout({
           <RetroCursorLoader />
           <CrtOverlay />
           <ConsoleTrademark />
+          <PwaRegistrar />
           <TelemetryBeacon />
           <Navbar />
           <GlobalModals

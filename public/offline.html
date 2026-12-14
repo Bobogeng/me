@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#11100e" />
+    <title>Offline — Bobogeng</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #11100e;
+        color: #f5f0e6;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+      main {
+        width: 100%;
+        max-width: 540px;
+        border: 1px solid #35312c;
+        background: #181613;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 18px;
+        border-bottom: 2px solid #ff6600;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ff6600;
+      }
+      .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        background: #ff6600;
+        margin-right: 8px;
+      }
+      .body {
+        padding: 26px 22px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 22px;
+        line-height: 1.25;
+        color: #f5f0e6;
+      }
+      p {
+        margin: 0 0 14px;
+        font-size: 14px;
+        line-height: 1.65;
+        color: #bdb5a8;
+      }
+      .id-note {
+        font-size: 13px;
+        color: #9e978b;
+        border-left: 2px solid #35312c;
+        padding-left: 12px;
+        margin: 16px 0 22px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      button,
+      a {
+        appearance: none;
+        cursor: pointer;
+        border: 1px solid #ff6600;
+        background: #692700;
+        color: #f5f0e6;
+        padding: 10px 16px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        text-decoration: none;
+      }
+      a.secondary {
+        background: #141210;
+        border-color: #35312c;
+        color: #d6cfc2;
+      }
+      button:hover {
+        background: #803000;
+      }
+      a.secondary:hover {
+        border-color: #ff6600;
+        color: #ff6600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span><span class="dot" aria-hidden="true"></span>SYS // SIGNAL LOST · OFFLINE</span>
+        <span>BOBOGENG.COM</span>
+      </header>
+      <div class="body">
+        <h1>You are currently offline</h1>
+        <p>
+          This page has not been cached yet and cannot reach <strong>bobogeng.com</strong> without
+          an active connection. Previously visited pages remain available once cached.
+        </p>
+        <p class="id-note">
+          Koneksi internet sedang terputus. Halaman ini belum tersimpan di cache lokal — silakan
+          coba muat ulang setelah terhubung kembali.
+        </p>
+        <div class="actions">
+          <button type="button" onclick="window.location.reload()">Retry Connection</button>
+          <a class="secondary" href="/">Return Home</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
