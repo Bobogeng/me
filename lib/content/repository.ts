@@ -184,14 +184,14 @@ async function queryPublishedCareers(): Promise<CareerEntry[]> {
   }
 }
 
-const getCachedSiteProfile = unstable_cache(querySiteProfile, ["portfolio-site-profile-v2"], {
+const getCachedSiteProfile = unstable_cache(querySiteProfile, ["portfolio-site-profile-v3"], {
   tags: [CONTENT_CACHE_TAGS.profile],
   revalidate: CACHE_REVALIDATE_SECONDS,
 });
 
 const getCachedPublishedProjects = unstable_cache(
   queryPublishedProjects,
-  ["portfolio-published-projects-v2"],
+  ["portfolio-published-projects-v3"],
   {
     tags: [CONTENT_CACHE_TAGS.projects],
     revalidate: CACHE_REVALIDATE_SECONDS,

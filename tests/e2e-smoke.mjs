@@ -735,6 +735,8 @@ async function runBrowserChecks() {
     assert.match(idState.bodyText, /Saya membangun sistem web produksi/i);
     assert.match(idState.bodyText, /Lima tahun merilis aplikasi HRIS/i);
     assert.match(idState.bodyText, /SPEC-01 \/\/ PROFIL SISTEM/i);
+    assert.match(idState.bodyText, /Stack inti/i);
+    assert.match(idState.bodyText, /Infrastruktur/i);
     assert.match(idState.bodyText, /Aplikasi employee self-service Flutter/i);
     assert.match(idState.bodyText, /Mendirikan dan memimpin studio rekayasa/i);
     console.log(

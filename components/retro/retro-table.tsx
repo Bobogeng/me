@@ -15,6 +15,7 @@ interface RetroSpecTableProps {
   caption: string;
   keyHeader?: string;
   valueHeader?: string;
+  rowsSuffix?: string;
   rows: readonly RetroSpecRow[];
   className?: string;
 }
@@ -29,6 +30,7 @@ export function RetroSpecTable({
   caption,
   keyHeader = "PARAMETER",
   valueHeader = "SPECIFICATION",
+  rowsSuffix = "ROWS",
   rows,
   className,
 }: RetroSpecTableProps): React.JSX.Element {
@@ -42,7 +44,9 @@ export function RetroSpecTable({
         </>
       }
       headerRight={
-        <span className="text-muted-foreground">[{String(rows.length).padStart(2, "0")} ROWS]</span>
+        <span className="text-muted-foreground">
+          [{String(rows.length).padStart(2, "0")} {rowsSuffix}]
+        </span>
       }
       footerRule
       className={className}

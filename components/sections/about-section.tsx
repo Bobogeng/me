@@ -72,6 +72,7 @@ export async function AboutSection({ profile }: AboutSectionProps): Promise<Reac
               caption={t("specCaption")}
               keyHeader={t("specField")}
               valueHeader={t("specValue")}
+              rowsSuffix={t("specRowsSuffix")}
               rows={profile.specs.map((row) => ({
                 label: pickLocaleText(locale, row.label, row.labelId),
                 value: pickLocaleText(locale, row.value, row.valueId),
