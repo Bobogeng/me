@@ -187,6 +187,15 @@ export function AdminCommandPalette({
         href: "/admin/notes",
       },
       {
+        id: "sec-subscribers",
+        group: "SECTIONS",
+        code: "ADM-03B",
+        label: "Notes Email Subscribers",
+        sublabel: "/admin/subscribers",
+        keywords: "subscribers newsletter email double opt-in resend csv export",
+        href: "/admin/subscribers",
+      },
+      {
         id: "sec-nda",
         group: "SECTIONS",
         code: "ADM-04",

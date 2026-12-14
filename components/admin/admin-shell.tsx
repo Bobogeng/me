@@ -174,6 +174,13 @@ export function AdminShell({
       count: stats.notes,
       accent: false,
     },
+    {
+      href: "/admin/subscribers",
+      label: t("navSubscribers"),
+      exact: false,
+      count: stats.confirmedSubscribers,
+      accent: false,
+    },
     { href: "/admin/nda", label: t("navNda"), exact: false, count: stats.nda, accent: false },
     {
       href: "/admin/careers",

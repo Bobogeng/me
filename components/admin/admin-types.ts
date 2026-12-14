@@ -47,6 +47,17 @@ export interface AdminInquiryReplyItem {
   sentAt: string;
 }
 
+export interface AdminSubscriberItem {
+  id: string;
+  email: string;
+  locale: "en" | "id";
+  status: "pending" | "confirmed" | "unsubscribed";
+  subscribedAt: string;
+  confirmedAt: string | null;
+  unsubscribedAt: string | null;
+  updatedAt: string;
+}
+
 export interface AdminAuditLogItem {
   id: string;
   actorEmail: string;

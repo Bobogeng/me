@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listAdminInquiries } from "@/lib/admin/queries";
+import { listAdminInquiries, listAdminSubscribers } from "@/lib/admin/queries";
 import { getCurrentAdminSession, writeAdminAuditLog } from "@/lib/auth/session";
 import { getDbPool } from "@/lib/db/pool";
 import { buildCsvDocument } from "@/lib/format/csv-export";
@@ -121,6 +121,51 @@ export async function GET(request: Request): Promise<NextResponse> {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="bobogeng-audit-${stamp}.csv"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  if (entity === "subscribers") {
+    const items = await listAdminSubscribers(1000);
+    await writeAdminAuditLog({
+      actorEmail: session.email,
+      action: "subscribers.exported",
+      entityType: "subscriber",
+      entityId: format,
+      metadata: { count: items.length },
+    });
+
+    if (format === "json") {
+      return new NextResponse(
+        JSON.stringify({ exportedAt: new Date().toISOString(), items }, null, 2),
+        {
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Content-Disposition": `attachment; filename="bobogeng-subscribers-${stamp}.json"`,
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
+    const csv = buildCsvDocument(
+      [
+        { key: "id", header: "ID" },
+        { key: "email", header: "Email" },
+        { key: "locale", header: "Locale" },
+        { key: "status", header: "Status" },
+        { key: "subscribedAt", header: "Subscribed At (UTC)" },
+        { key: "confirmedAt", header: "Confirmed At (UTC)" },
+        { key: "unsubscribedAt", header: "Unsubscribed At (UTC)" },
+      ],
+      items as unknown as Record<string, unknown>[]
+    );
+
+    return new NextResponse(csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="bobogeng-subscribers-${stamp}.csv"`,
         "Cache-Control": "no-store",
       },
     });

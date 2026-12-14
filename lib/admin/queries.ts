@@ -3,6 +3,7 @@ import type {
   AdminAuditLogItem,
   AdminInquiryItem,
   AdminInquiryReplyItem,
+  AdminSubscriberItem,
 } from "@/components/admin/admin-types";
 import { redirect } from "@/i18n/navigation";
 import { getAnalyticsSummary, type AnalyticsSummary } from "@/lib/analytics/telemetry";
@@ -218,6 +219,44 @@ export async function countConfirmedNoteSubscribers(): Promise<number> {
     `SELECT count(*)::text AS cnt FROM note_subscribers WHERE status = 'confirmed'`
   );
   return Number.parseInt(res.rows[0]?.cnt ?? "0", 10) || 0;
+}
+
+export async function listAdminSubscribers(limit = 500): Promise<AdminSubscriberItem[]> {
+  const pool = getDbPool();
+  const res = await pool.query<{
+    id: string;
+    email: string;
+    locale: "en" | "id";
+    status: "pending" | "confirmed" | "unsubscribed";
+    subscribed_at: Date;
+    confirmed_at: Date | null;
+    unsubscribed_at: Date | null;
+    updated_at: Date;
+  }>(
+    `SELECT id::text AS id,
+            email,
+            locale,
+            status,
+            subscribed_at,
+            confirmed_at,
+            unsubscribed_at,
+            updated_at
+     FROM note_subscribers
+     ORDER BY updated_at DESC, id DESC
+     LIMIT $1`,
+    [limit]
+  );
+
+  return res.rows.map((r) => ({
+    id: r.id,
+    email: r.email,
+    locale: r.locale === "id" ? "id" : "en",
+    status: r.status,
+    subscribedAt: r.subscribed_at.toISOString(),
+    confirmedAt: r.confirmed_at ? r.confirmed_at.toISOString() : null,
+    unsubscribedAt: r.unsubscribed_at ? r.unsubscribed_at.toISOString() : null,
+    updatedAt: r.updated_at.toISOString(),
+  }));
 }
 
 export async function listAdminProjects(): Promise<PortfolioProject[]> {
