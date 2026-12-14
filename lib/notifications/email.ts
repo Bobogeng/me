@@ -44,6 +44,19 @@ export function buildInquiryAutoReplyMessage(input: InquiryAutoReplyInput): {
   const safeName = escapeHtml(input.name);
   const safeTicket = escapeHtml(input.ticketId);
   const safeType = escapeHtml(input.projectType);
+  const siteLinkHtml =
+    '<a href="https://bobogeng.com" target="_blank" rel="noopener noreferrer" style="color:#ff6600;text-decoration:none;font-weight:600;"><span style="color:#ff6600;text-decoration:none;">bobogeng.com</span></a>';
+  const emailHead = `<head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="supported-color-schemes" content="dark" />
+    <style>
+      a, a:visited, a[x-apple-data-detectors], u + .body a, .ii a[href] {
+        color: #ff6600 !important;
+        text-decoration: none !important;
+      }
+    </style>
+  </head>`;
 
   if (isId) {
     const subject = `[${input.ticketId}] Brief Proyek Diterima — Irsal Fathi Farhat (Bobogeng)`;
@@ -64,7 +77,8 @@ export function buildInquiryAutoReplyMessage(input: InquiryAutoReplyInput): {
 
     const html = `<!doctype html>
 <html lang="id">
-  <body style="margin:0;padding:24px;background:#11100e;color:#f5f0e6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
+  ${emailHead}
+  <body class="body" style="margin:0;padding:24px;background:#11100e;color:#f5f0e6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;margin:0 auto;border:1px solid #35312c;background:#181613;">
       <tr>
         <td style="padding:14px 20px;border-bottom:2px solid #ff6600;font-size:11px;letter-spacing:0.08em;color:#ff6600;text-transform:uppercase;">
@@ -74,14 +88,14 @@ export function buildInquiryAutoReplyMessage(input: InquiryAutoReplyInput): {
       <tr>
         <td style="padding:24px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.65;color:#e7e1d5;">
           <p style="margin:0 0 14px;">Halo <strong>${safeName}</strong>,</p>
-          <p style="margin:0 0 16px;">Terima kasih telah mengirimkan brief proyek Anda melalui <strong>bobogeng.com</strong>. Pesan Anda sudah tercatat di kotak masuk prioritas saya.</p>
+          <p style="margin:0 0 16px;">Terima kasih telah mengirimkan brief proyek Anda melalui ${siteLinkHtml}. Pesan Anda sudah tercatat di kotak masuk prioritas saya.</p>
           <div style="border:1px solid #35312c;background:#11100e;padding:12px 14px;margin:0 0 16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;">
             <div><span style="color:#9e978b;">REFERENSI:</span> <strong style="color:#ff6600;">${safeTicket}</strong></div>
             <div style="margin-top:4px;"><span style="color:#9e978b;">KATEGORI :</span> ${safeType}</div>
             <div style="margin-top:4px;"><span style="color:#9e978b;">SLA BALAS:</span> &lt; 24 Jam Kerja (UTC+7)</div>
           </div>
           <p style="margin:0 0 16px;">Jika ada dokumen tambahan atau tautan referensi, silakan balas langsung ke email ini.</p>
-          <p style="margin:0;color:#bdb5a8;">Salam hangat,<br/><strong style="color:#f5f0e6;">Irsal Fathi Farhat, S. Kom.</strong><br/>Full-Stack, Mobile &amp; ERP Engineer · bobogeng.com</p>
+          <p style="margin:0;color:#bdb5a8;">Salam hangat,<br/><strong style="color:#f5f0e6;">Irsal Fathi Farhat, S. Kom.</strong><br/>Full-Stack, Mobile &amp; ERP Engineer · ${siteLinkHtml}</p>
         </td>
       </tr>
     </table>
@@ -109,7 +123,8 @@ export function buildInquiryAutoReplyMessage(input: InquiryAutoReplyInput): {
 
   const html = `<!doctype html>
 <html lang="en">
-  <body style="margin:0;padding:24px;background:#11100e;color:#f5f0e6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
+  ${emailHead}
+  <body class="body" style="margin:0;padding:24px;background:#11100e;color:#f5f0e6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;margin:0 auto;border:1px solid #35312c;background:#181613;">
       <tr>
         <td style="padding:14px 20px;border-bottom:2px solid #ff6600;font-size:11px;letter-spacing:0.08em;color:#ff6600;text-transform:uppercase;">
@@ -119,14 +134,14 @@ export function buildInquiryAutoReplyMessage(input: InquiryAutoReplyInput): {
       <tr>
         <td style="padding:24px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.65;color:#e7e1d5;">
           <p style="margin:0 0 14px;">Hi <strong>${safeName}</strong>,</p>
-          <p style="margin:0 0 16px;">Thank you for submitting your project brief through <strong>bobogeng.com</strong>. Your inquiry has been recorded in my direct engineering inbox.</p>
+          <p style="margin:0 0 16px;">Thank you for submitting your project brief through ${siteLinkHtml}. Your inquiry has been recorded in my direct engineering inbox.</p>
           <div style="border:1px solid #35312c;background:#11100e;padding:12px 14px;margin:0 0 16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;">
             <div><span style="color:#9e978b;">TICKET ID:</span> <strong style="color:#ff6600;">${safeTicket}</strong></div>
             <div style="margin-top:4px;"><span style="color:#9e978b;">SCOPE    :</span> ${safeType}</div>
             <div style="margin-top:4px;"><span style="color:#9e978b;">RESPONSE :</span> &lt; 24 Business Hours (UTC+7)</div>
           </div>
           <p style="margin:0 0 16px;">If you have supporting architecture docs, Figma files, or timeline constraints, simply reply directly to this email.</p>
-          <p style="margin:0;color:#bdb5a8;">Best regards,<br/><strong style="color:#f5f0e6;">Irsal Fathi Farhat, S. Kom.</strong><br/>Full-Stack, Mobile &amp; ERP Engineer · bobogeng.com</p>
+          <p style="margin:0;color:#bdb5a8;">Best regards,<br/><strong style="color:#f5f0e6;">Irsal Fathi Farhat, S. Kom.</strong><br/>Full-Stack, Mobile &amp; ERP Engineer · ${siteLinkHtml}</p>
         </td>
       </tr>
     </table>

@@ -52,5 +52,11 @@ test("buildInquiryAutoReplyMessage builds safe bilingual EN & ID messages with H
   assert.match(id.subject, /\[INQ-0043\] Brief Proyek Diterima/);
   assert.match(id.text, /Terima kasih telah mengirimkan brief proyek Anda/);
   assert.match(id.html, /lang="id"/);
+  assert.match(id.html, /href="https:\/\/bobogeng\.com"[^>]*color:#ff6600/);
+  assert.ok(
+    !id.html.includes("<strong>bobogeng.com</strong>"),
+    "Avoid bare auto-linked domains in Gmail"
+  );
+  assert.match(en.html, /href="https:\/\/bobogeng\.com"[^>]*color:#ff6600/);
   assert.equal(escapeHtml(`A & "B" <C>`), "A &amp; &quot;B&quot; &lt;C&gt;");
 });
