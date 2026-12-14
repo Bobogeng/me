@@ -9,10 +9,18 @@
   "about": {
     "eyebrow": "Tentang",
     "heading": "Tentang",
+    "channelTag": "CH-01 · SPESIFIKASI PROFIL",
+    "specTitle": "SPEC-01 // PROFIL SISTEM",
+    "specCaption": "Spesifikasi profil rekayasa",
+    "specField": "BIDANG",
+    "specValue": "SPESIFIKASI",
+    "dossierLabel": "DOKUMEN // DAFTAR RIWAYAT HIDUP",
     "dossierMeta": "PDF A4 RAMAH ATS · LANGSUNG DARI DB · REV 2026",
     "downloadCv": "Unduh CV",
     "viewResume": "Buka /resume",
-    "achievements": "PENGHARGAAN & SERTIFIKASI"
+    "achievements": "PENGHARGAAN & SERTIFIKASI",
+    "recordsSuffix": "REKAMAN",
+    "verifiedTag": "// TERVERIFIKASI"
   },
   "projects": {
     "eyebrow": "Proyek",
@@ -66,7 +74,14 @@
     "keyboardHint": "Papan ketik: [←] Sebelumnya · [→] Berikutnya",
     "archTopology": "Topologi Arsitektur Interaktif",
     "notFoundTitle": "Proyek Tidak Ditemukan",
-    "notFoundDescription": "Dokumen proyek ini mungkin sudah diarsipkan atau tidak tersedia."
+    "notFoundDescription": "Dokumen proyek ini mungkin sudah diarsipkan atau tidak tersedia.",
+    "statusProduction": "Produksi",
+    "statusShipped": "Dirilis",
+    "statusInDev": "Pengembangan",
+    "systemSuffix": "SISTEM",
+    "previewPrefix": "PRATINJAU",
+    "screenCaptureTag": "TANGKAPAN LAYAR",
+    "screenPlaceholdersTag": "SLOT LAYAR (16:9)"
   },
   "careers": {
     "eyebrow": "Karier",

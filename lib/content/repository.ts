@@ -40,6 +40,11 @@ function withProfileBilingualDefaults(profile: SiteProfile): SiteProfile {
       profile.aboutParagraphsId && profile.aboutParagraphsId.length > 0
         ? profile.aboutParagraphsId
         : PROFILE_ID_COPY.aboutParagraphsId,
+    specs: profile.specs.map((spec) => ({
+      ...spec,
+      labelId: spec.labelId || PROFILE_ID_COPY.specsId[spec.label]?.labelId,
+      valueId: spec.valueId || PROFILE_ID_COPY.specsId[spec.label]?.valueId,
+    })),
     statistics: profile.statistics.map((stat) => ({
       ...stat,
       labelId: stat.labelId || PROFILE_ID_COPY.statisticsId[stat.id]?.labelId,
@@ -53,6 +58,9 @@ function withProjectBilingualDefaults(project: PortfolioProject): PortfolioProje
   return {
     ...project,
     summaryId: project.summaryId || idCopy?.summaryId,
+    roleId: project.roleId || idCopy?.roleId,
+    scopeId: project.scopeId || idCopy?.scopeId,
+    architectureNoteId: project.architectureNoteId || idCopy?.architectureNoteId,
   };
 }
 

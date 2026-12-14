@@ -36,44 +36,102 @@ export const PROFILE_ID_COPY = {
       detailId: "S1 Informatika · 4× penghargaan",
     },
   } as Record<string, { labelId: string; detailId: string }>,
+  specsId: {
+    Focus: {
+      labelId: "Fokus",
+      valueId: "Web Fullstack, Mobile Flutter, ERP Odoo 19, Game Unity 6 & UI/UX",
+    },
+    "Core stack": {
+      labelId: "Stack inti",
+      valueId: "Laravel, Next.js, React, Flutter, Odoo 19, NestJS, Fastify, Hono, Unity 6, Tauri",
+    },
+    Infrastructure: {
+      labelId: "Infrastruktur",
+      valueId:
+        "PostgreSQL, MySQL, MongoDB, Redis, Docker, GitLab CI, GitHub Actions, Cloudflare R2",
+    },
+    Education: {
+      labelId: "Pendidikan",
+      valueId:
+        "S1 Teknik Informatika · STT Terpadu Nurul Fikri (IPK 3.95, Cumlaude) · SMK Al Muhajirin (TKJ)",
+    },
+    Location: {
+      labelId: "Lokasi",
+      valueId: "Depok, Jawa Barat · Indonesia (WIB / UTC+7)",
+    },
+  } as Record<string, { labelId: string; valueId: string }>,
 } as const;
 
-export const PROJECT_ID_COPY: Record<string, { summaryId: string }> = {
+export interface ProjectIdCopy {
+  summaryId: string;
+  roleId?: string;
+  scopeId?: string;
+  architectureNoteId?: string;
+}
+
+export const PROJECT_ID_COPY: Record<string, ProjectIdCopy> = {
   "sihris-platform": {
     summaryId:
       "Aplikasi employee self-service Flutter yang saya bangun secara solo (Clean Architecture & BLoC) melayani ribuan karyawan untuk absensi GPS/kamera real-time, cuti, reimbursement, dan notifikasi — terintegrasi dengan modul web HRIS Laravel, React, dan Next.js.",
+    roleId: "Solo Mobile Engineer & Fullstack Contributor",
+    scopeId: "Flutter ESS · Clean Architecture + BLoC · Modul Web HRIS",
+    architectureNoteId: "Flutter Clean Architecture + BLoC · REST API Laravel",
   },
   "craftboard-heroes": {
     summaryId:
       "Game survival arena 3D action-roguelike top-down di Unity 6 URP untuk WebGL & Desktop: hadapi gelombang monster dunia kardus dan aktifkan Quick Draw untuk melambatkan waktu sambil menggambar blueprint senjata.",
+    roleId: "Lead Game Programmer",
+    scopeId: "Unity 6 URP · WebGL & Desktop · Mekanik Quick Draw",
+    architectureNoteId: "Unity 6 URP · Object Pooling Tanpa GC · Build WebGL Brotli",
   },
   "ketik-mancing": {
     summaryId:
       "Game edukasi mengetik & memancing berbahasa Indonesia peraih Juara 2 Nasional KMIPN VII (Unity URP): kumpulkan umpan dengan mengetik kata, tarik ikan lewat tantangan cepat, dan lengkapi ensiklopedia spesies lintas lokasi.",
+    roleId: "Lead Game Programmer",
+    scopeId: "Juara 2 Nasional KMIPN VII · Game Edukasi Unity URP",
+    architectureNoteId: "Unity URP · Sistem Mengetik Real-Time · Ensiklopedia Lokal",
   },
   "mflash-odoo-19-erp": {
     summaryId:
       "Suite ERP Odoo 19 self-hosted untuk operasional bengkel & ritel otomotif multi-cabang (26+ addon kustom, 18+ aktif di produksi harian): repair order, transfer cabang, invoice, dashboard penjualan, RBAC jabatan, SKU/barcode otomatis, API loyalty, pelacak servis publik, dan integrasi Android.",
+    roleId: "Lead Odoo 19 ERP Engineer",
+    scopeId: "26+ Addon Kustom · Multi-Cabang · RBAC Jabatan & REST API",
+    architectureNoteId: "Odoo 19 Self-Hosted · PostgreSQL 16 · Isolasi Multi-Cabang",
   },
   "rakit-ai-platform": {
     summaryId:
       "Platform operasional AI modular (Self-Hosted & Cloud SaaS) yang dikembangkan di Coding Folks (Fase 1–3 selesai): inti RBAC multi-workspace, AI gateway, workflow agen, serta Social Studio lintas Meta, LinkedIn, X, Threads, Pinterest, TikTok & YouTube.",
+    roleId: "Founder & Principal Architect",
+    scopeId: "Next.js 16 · NestJS 12 · BullMQ · Social AI Studio",
+    architectureNoteId: "Monorepo Open-Core · NestJS + Next.js + BullMQ + S3 Vault",
   },
   "teskra-studio": {
     summaryId:
       "Studio desain PWA offline-first (< 156 kB gzip JS awal) untuk Fuse Beads (Perler/Hama/Artkal), Seed Beads, Cross-Stitch (.oxs), Tapestry Crochet & Pixel Art — didukung backend komunitas di Hono, PostgreSQL 16 & Cloudflare R2.",
+    roleId: "Lead Fullstack & PWA Architect",
+    scopeId: "PWA Offline-First · Canvas 2D · Backend Hono & R2",
+    architectureNoteId: "PWA Offline-First (<156 kB) · Hono + Postgres 16 + Cloudflare R2",
   },
   "claude-switcher": {
     summaryId:
       "Aplikasi desktop Windows system-tray open-source berbasis Tauri 2 & Rust untuk menjalankan beberapa akun Claude Desktop berdampingan — lengkap dengan telemetri RAM langsung, antarmuka bilingual ID/EN, tema gelap/terang, dan rilis otomatis GitHub.",
+    roleId: "Creator & Rust/Tauri Engineer",
+    scopeId: "Desktop Windows Open-Source · Tauri 2 + Rust · Multi-Akun",
+    architectureNoteId: "Tauri 2 + Rust Win32 IPC · Isolasi Direktori AppData",
   },
   sakinahplan: {
     summaryId:
       "Pendamping persiapan pernikahan & keuangan pasangan berbasis Flutter (Android, iOS, Web PWA), Fastify 5, dan Prisma 7 — didukung sistem desain 58 layar yang terinspirasi warna hijau/marun Buku Nikah Indonesia.",
+    roleId: "Tech Lead & Fullstack Flutter Engineer",
+    scopeId: "Flutter Android/iOS/PWA · Fastify 5 + Prisma 7 · 58 Layar",
+    architectureNoteId: "Flutter Multi-Platform · Fastify 5 + Prisma 7 + PostgreSQL",
   },
   "kasaba-kspps-saas": {
     summaryId:
       "Add-on koperasi syariah (KSPPS) multi-tenant untuk SaaS akuntansi UKM Kasaba (CoA PSAK, e-Faktur DJP): akad pembiayaan, jadwal bagi hasil, portal anggota ber-OTP, pengingat WhatsApp/email, laporan PDF, dan pengujian otomatis.",
+    roleId: "Fullstack Engineer",
+    scopeId: "Add-On SaaS Multi-Tenant · Pembiayaan Syariah · Portal OTP",
+    architectureNoteId: "SaaS Multi-Tenant · CoA PSAK & e-Faktur · Pengingat WA/Email",
   },
   "kompetisiku-platform": {
     summaryId:

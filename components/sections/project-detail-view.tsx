@@ -32,7 +32,13 @@ interface ProjectDetailViewProps {
   profile: SiteProfile;
 }
 
-function StatusDot({ status }: { status: PortfolioProject["workStatus"] }): React.JSX.Element {
+function StatusDot({
+  status,
+  label,
+}: {
+  status: PortfolioProject["workStatus"];
+  label: string;
+}): React.JSX.Element {
   const isPositive = status === "Production" || status === "Shipped";
   return (
     <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase">
@@ -40,7 +46,7 @@ function StatusDot({ status }: { status: PortfolioProject["workStatus"] }): Reac
         aria-hidden="true"
         className={cn("size-1.5 shrink-0", isPositive ? "bg-status-positive" : "bg-accent-orange")}
       />
-      <span className="text-foreground">{status}</span>
+      <span className="text-foreground">{label}</span>
     </span>
   );
 }
@@ -74,11 +80,29 @@ export async function ProjectDetailView({
   const moduleCode = `MOD-${String(index).padStart(2, "0")}`;
   const overviewParagraphs =
     project.overview && project.overview.length > 0 ? project.overview : [project.summary];
-  const roleLabel =
+  const roleLabel = pickLocaleText(
+    locale,
     project.role ??
-    project.credits.find((c) => c.label.toLowerCase() === "role")?.value ??
-    "Lead Engineer";
-  const scopeLabel = project.scope ?? project.architectureNote;
+      project.credits.find((c) => c.label.toLowerCase() === "role")?.value ??
+      "Lead Engineer",
+    project.roleId
+  );
+  const archNoteLabel = pickLocaleText(
+    locale,
+    project.architectureNote,
+    project.architectureNoteId
+  );
+  const scopeLabel = pickLocaleText(
+    locale,
+    project.scope ?? project.architectureNote,
+    project.scopeId ?? project.architectureNoteId
+  );
+  const workStatusLabel =
+    project.workStatus === "Production"
+      ? t("statusProduction")
+      : project.workStatus === "Shipped"
+        ? t("statusShipped")
+        : t("statusInDev");
   const externalLinks = project.links.filter((link) => link.href.startsWith("http"));
   const hasRealScreens =
     project.gallery.length > 0 || Boolean(project.shots) || Boolean(project.previewImage);
@@ -114,7 +138,7 @@ export async function ProjectDetailView({
           </span>
 
           <div className="inline-flex items-center gap-3 tabular-nums">
-            <StatusDot status={project.workStatus} />
+            <StatusDot status={project.workStatus} label={workStatusLabel} />
             <span className="text-muted-foreground">{project.year}</span>
           </div>
         </div>
@@ -145,7 +169,9 @@ export async function ProjectDetailView({
                 <span aria-hidden="true" className="text-muted-foreground">
                   {"//"}
                 </span>
-                <span className="text-foreground">{project.category} SYSTEM</span>
+                <span className="text-foreground">
+                  {project.category} {t("systemSuffix")}
+                </span>
               </div>
 
               <h1
@@ -203,7 +229,9 @@ export async function ProjectDetailView({
                 headerLeft={
                   <>
                     <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                    <span>PREVIEW {"// "}</span>
+                    <span>
+                      {t("previewPrefix")} {"// "}
+                    </span>
                     <span className="text-foreground/90 truncate">{project.slug}</span>
                   </>
                 }
@@ -262,7 +290,7 @@ export async function ProjectDetailView({
                 <span aria-hidden="true" className="bg-accent-orange/80 size-1.5" />
               </dt>
               <dd className="text-foreground font-mono text-sm font-medium tabular-nums">
-                {project.workStatus} · {project.year}
+                {workStatusLabel} · {project.year}
               </dd>
             </div>
           </dl>
@@ -289,7 +317,7 @@ export async function ProjectDetailView({
           <div>
             <p className="text-text-secondary font-mono text-xs tabular-nums">
               <span className="text-accent-orange">01</span> / {t("visualDeck")} ·{" "}
-              {hasRealScreens ? "SCREEN CAPTURE" : "SCREEN PLACEHOLDERS (16:9)"}
+              {hasRealScreens ? t("screenCaptureTag") : t("screenPlaceholdersTag")}
             </p>
             <h2 className="font-display text-foreground mt-2 text-2xl font-semibold tracking-[-0.015em] sm:text-3xl">
               {t("screensHeading")}
@@ -298,7 +326,7 @@ export async function ProjectDetailView({
 
           <span className="text-muted-foreground inline-flex items-center gap-2 font-mono text-[11px] uppercase tabular-nums">
             <RegistrationStarSvg className="text-foreground/45 size-3.5" />
-            <span>{project.architectureNote}</span>
+            <span>{archNoteLabel}</span>
           </span>
           <span
             aria-hidden="true"

@@ -252,7 +252,7 @@ export function InquiryDetailClient({
         title={`${inquiry.ticketId} — ${inquiry.name}`}
         subtitle={`${inquiry.projectType} · Received ${new Date(inquiry.createdAt).toLocaleString()}`}
         backHref="/admin/inquiries"
-        backLabel="All Inquiries"
+        backLabel={t("backToList")}
       />
 
       <RetroPanel
@@ -281,7 +281,9 @@ export function InquiryDetailClient({
         <div className="space-y-6 p-6">
           <dl className="border-border divide-border grid grid-cols-1 divide-y border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
             <div className="bg-surface-deep/60 p-3.5">
-              <dt className="text-muted-foreground font-mono text-[10px] uppercase">Sender</dt>
+              <dt className="text-muted-foreground font-mono text-[10px] uppercase">
+                {t("colSender")}
+              </dt>
               <dd className="text-foreground mt-1 text-sm font-medium">
                 {inquiry.name}
                 {inquiry.company ? ` (${inquiry.company})` : ""}
@@ -295,23 +297,23 @@ export function InquiryDetailClient({
             </div>
             <div className="bg-surface-deep/60 p-3.5">
               <dt className="text-muted-foreground font-mono text-[10px] uppercase">
-                Project Type
+                {t("colScope")}
               </dt>
               <dd className="text-foreground mt-1 font-mono text-xs">{inquiry.projectType}</dd>
             </div>
             <div className="bg-surface-deep/60 p-3.5">
               <dt className="text-muted-foreground font-mono text-[10px] uppercase">
-                Budget / Scope
+                {t("budgetLabel")}
               </dt>
               <dd className="text-foreground mt-1 font-mono text-xs">
-                {inquiry.budgetRange || "Not specified"}
+                {inquiry.budgetRange || t("notSpecified")}
               </dd>
             </div>
           </dl>
 
           <div>
             <p className="text-muted-foreground mb-2 font-mono text-[10.5px] uppercase">
-              Full Project Brief Message
+              {t("fullBriefLabel")}
             </p>
             <div className="border-border bg-surface-deep text-text-secondary border p-5 text-sm leading-relaxed whitespace-pre-wrap">
               {inquiry.message}
@@ -324,7 +326,7 @@ export function InquiryDetailClient({
               className="border-border bg-surface-deep text-text-secondary hover:border-accent-orange hover:text-foreground inline-flex h-9 items-center gap-1.5 border px-3 transition-colors"
             >
               <Mail className="size-3.5" aria-hidden="true" />
-              <span>Open Mail Client</span>
+              <span>{t("openMailClient")}</span>
             </a>
 
             <button
@@ -342,7 +344,7 @@ export function InquiryDetailClient({
               ) : (
                 <Copy className="size-3.5" aria-hidden="true" />
               )}
-              <span>{copied ? "Copied" : "Copy Email"}</span>
+              <span>{copied ? t("copiedEmail") : t("copyEmail")}</span>
             </button>
 
             {inquiry.status !== "replied" ? (
@@ -353,7 +355,7 @@ export function InquiryDetailClient({
                 className="border-status-positive/40 bg-status-positive/10 text-status-positive inline-flex h-9 cursor-pointer items-center gap-1.5 border px-3 disabled:opacity-45"
               >
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                <span>Mark Replied</span>
+                <span>{t("markReplied")}</span>
               </button>
             ) : null}
 
@@ -365,7 +367,7 @@ export function InquiryDetailClient({
                 className="border-border text-text-secondary hover:text-foreground inline-flex h-9 cursor-pointer items-center gap-1.5 border px-3 disabled:opacity-45"
               >
                 <Archive className="size-3.5" aria-hidden="true" />
-                <span>Archive</span>
+                <span>{t("markArchived")}</span>
               </button>
             ) : null}
 
@@ -376,7 +378,7 @@ export function InquiryDetailClient({
               className="border-destructive/40 text-destructive hover:bg-destructive/15 ml-auto inline-flex h-9 cursor-pointer items-center gap-1.5 border px-3 disabled:opacity-45"
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
-              <span>Delete Inquiry...</span>
+              <span>{t("deleteInquiry")}</span>
             </button>
           </div>
         </div>

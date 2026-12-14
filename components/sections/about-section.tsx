@@ -38,7 +38,7 @@ export async function AboutSection({ profile }: AboutSectionProps): Promise<Reac
             </h2>
           </div>
           <span className="text-muted-foreground font-mono text-xs tabular-nums">
-            CH-01 · PROFILE SPEC
+            {t("channelTag")}
           </span>
         </div>
         <span
@@ -68,11 +68,14 @@ export async function AboutSection({ profile }: AboutSectionProps): Promise<Reac
 
           <ScrollReveal variant="ledger-cascade" delay={380}>
             <RetroSpecTable
-              title="SPEC-01 // SYSTEM PROFILE"
-              caption="Engineering profile specifications"
-              keyHeader="FIELD"
-              valueHeader="SPECIFICATION"
-              rows={profile.specs}
+              title={t("specTitle")}
+              caption={t("specCaption")}
+              keyHeader={t("specField")}
+              valueHeader={t("specValue")}
+              rows={profile.specs.map((row) => ({
+                label: pickLocaleText(locale, row.label, row.labelId),
+                value: pickLocaleText(locale, row.value, row.valueId),
+              }))}
             />
           </ScrollReveal>
 
@@ -81,7 +84,7 @@ export async function AboutSection({ profile }: AboutSectionProps): Promise<Reac
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-foreground inline-flex items-center gap-2 font-mono text-xs uppercase">
                   <span aria-hidden="true" className="bg-accent-orange size-1.5 shrink-0" />
-                  <span>DOSSIER {"// CURRICULUM VITAE"}</span>
+                  <span>{t("dossierLabel")}</span>
                 </p>
                 <p className="text-muted-foreground font-mono text-[11px] tabular-nums">
                   {t("dossierMeta")}
@@ -126,7 +129,7 @@ export async function AboutSection({ profile }: AboutSectionProps): Promise<Reac
               </h3>
               <span className="text-muted-foreground font-mono text-xs tabular-nums">
                 [<RetroRollingNumber value={profile.credentials.length} padZero={2} delayMs={120} />{" "}
-                RECORDS]
+                {t("recordsSuffix")}]
               </span>
             </div>
           </ScrollReveal>
@@ -149,7 +152,7 @@ export async function AboutSection({ profile }: AboutSectionProps): Promise<Reac
                       <span className="text-accent-orange">
                         CERT-{String(idx + 1).padStart(2, "0")}
                       </span>
-                      <span className="text-muted-foreground">{"// VERIFIED"}</span>
+                      <span className="text-muted-foreground">{t("verifiedTag")}</span>
                     </>
                   }
                   headerRight={

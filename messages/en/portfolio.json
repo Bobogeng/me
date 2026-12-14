@@ -9,10 +9,18 @@
   "about": {
     "eyebrow": "About",
     "heading": "About",
+    "channelTag": "CH-01 · PROFILE SPEC",
+    "specTitle": "SPEC-01 // SYSTEM PROFILE",
+    "specCaption": "Engineering profile specifications",
+    "specField": "FIELD",
+    "specValue": "SPECIFICATION",
+    "dossierLabel": "DOSSIER // CURRICULUM VITAE",
     "dossierMeta": "ATS-CLEAN A4 PDF · LIVE FROM DB · REV 2026",
     "downloadCv": "Download CV",
     "viewResume": "View /resume",
-    "achievements": "ACHIEVEMENTS & CERTIFICATIONS"
+    "achievements": "ACHIEVEMENTS & CERTIFICATIONS",
+    "recordsSuffix": "RECORDS",
+    "verifiedTag": "// VERIFIED"
   },
   "projects": {
     "eyebrow": "Projects",
@@ -66,7 +74,14 @@
     "keyboardHint": "Keyboard: [←] Previous · [→] Next",
     "archTopology": "Interactive Architecture Topology",
     "notFoundTitle": "Project Not Found",
-    "notFoundDescription": "This project dossier is either archived or does not exist."
+    "notFoundDescription": "This project dossier is either archived or does not exist.",
+    "statusProduction": "Production",
+    "statusShipped": "Shipped",
+    "statusInDev": "In development",
+    "systemSuffix": "SYSTEM",
+    "previewPrefix": "PREVIEW",
+    "screenCaptureTag": "SCREEN CAPTURE",
+    "screenPlaceholdersTag": "SCREEN PLACEHOLDERS (16:9)"
   },
   "careers": {
     "eyebrow": "Careers",

@@ -299,7 +299,13 @@
     "replySentToast": "Balasan terkirim ke {email} dan tercatat.",
     "replySendFailed": "Gagal mengirim balasan email.",
     "replyThreadHeading": "RIWAYAT BALASAN TERKIRIM",
-    "replyThreadEmpty": "Belum ada balasan langsung yang dikirim dari konsol untuk pesan ini."
+    "replyThreadEmpty": "Belum ada balasan langsung yang dikirim dari konsol untuk pesan ini.",
+    "budgetLabel": "Anggaran / Jadwal",
+    "notSpecified": "Tidak dicantumkan",
+    "fullBriefLabel": "Isi Lengkap Brief Proyek",
+    "openMailClient": "Buka Aplikasi Email",
+    "copyEmail": "Salin Email",
+    "copiedEmail": "Tersalin"
   },
   "profile": {
     "title": "Profil Situs & Identitas",

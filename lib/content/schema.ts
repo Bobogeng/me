@@ -26,7 +26,9 @@ export interface SocialLink {
 
 export interface SpecLedgerItem {
   label: string;
+  labelId?: string;
   value: string;
+  valueId?: string;
 }
 
 export interface ProfileStatistic {
@@ -126,10 +128,13 @@ export interface PortfolioProject {
   summaryId?: string;
   /** Extended case-study narrative paragraphs shown on /projects/[slug] */
   overview?: readonly string[];
+  overviewId?: readonly string[];
   /** Primary engineering role on this project */
   role?: string;
+  roleId?: string;
   /** Delivery scope summary for the detail facts strip */
   scope?: string;
+  scopeId?: string;
   /** Key shipped features & engineering deliverables */
   highlights?: readonly ProjectHighlight[];
   /** Factual delivery outcomes & operational impact */
@@ -187,7 +192,15 @@ export interface ConfidentialProject {
 
 export type HomepageProject = Omit<
   PortfolioProject,
-  "overview" | "role" | "scope" | "highlights" | "outcomes" | "architectureStack"
+  | "overview"
+  | "overviewId"
+  | "role"
+  | "roleId"
+  | "scope"
+  | "scopeId"
+  | "highlights"
+  | "outcomes"
+  | "architectureStack"
 >;
 
 export interface PortfolioContent {

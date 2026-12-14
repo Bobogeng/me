@@ -299,7 +299,13 @@
     "replySentToast": "Reply delivered to {email} and logged.",
     "replySendFailed": "Could not dispatch reply email.",
     "replyThreadHeading": "SENT REPLY HISTORY",
-    "replyThreadEmpty": "No direct replies have been sent from the console for this inquiry yet."
+    "replyThreadEmpty": "No direct replies have been sent from the console for this inquiry yet.",
+    "budgetLabel": "Budget / Scope",
+    "notSpecified": "Not specified",
+    "fullBriefLabel": "Full Project Brief Message",
+    "openMailClient": "Open Mail Client",
+    "copyEmail": "Copy Email",
+    "copiedEmail": "Copied"
   },
   "profile": {
     "title": "Site Profile & Identity",
